@@ -1,0 +1,10 @@
+TRIBO — Vale do Freixo
+Versão portátil para Windows 10/11 de 64 bits (x64).
+
+1. Clique com o botão direito no ZIP e escolha Extrair Tudo.
+2. Na pasta TRIBO extraída, dê dois cliques em Jogar TRIBO.exe.
+3. O navegador padrão abrirá na tela do jogo. Clique em Criar conta.
+
+O pacote inclui o servidor local e abre mesmo sem internet.
+O progresso fica em %LOCALAPPDATA%\TRIBO\progresso.sqlite.
+Use a mesma conta ao voltar a jogar neste Windows.

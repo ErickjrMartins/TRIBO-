@@ -39,7 +39,7 @@ const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex')
 const api=express();
 api.disable('x-powered-by');
 api.use(express.json({limit:'8kb'}));
-api.get('/api/config',(_req,res)=>{res.json({online});});
+api.get('/api/config',(_req,res)=>{res.json({online,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1'});});
 const attempts=new Map<string,{count:number;until:number}>();
 const cleanup=setInterval(()=>{
   for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);
@@ -144,6 +144,12 @@ const handleError:express.ErrorRequestHandler=(error,_req,res,_next)=>{
   res.status(500).json({error:'O servidor encontrou um erro. Tente novamente.'});
 };
 api.use(handleError);
-api.listen(Number(process.env.PORT||3001),process.env.TRIBO_HOST||'127.0.0.1',()=>{
+api.listen(Number(process.env.PORT||3001),process.env.TRIBO_HOST||'127.0.0.1',error=>{
+  if(error){
+    console.error('Não foi possível iniciar TRIBO:',error.message);
+    process.exitCode=1;
+    postgres?.end();
+    return;
+  }
   console.log(online?'TRIBO · Supabase':'TRIBO · desenvolvimento local (SQLite)');
 });
