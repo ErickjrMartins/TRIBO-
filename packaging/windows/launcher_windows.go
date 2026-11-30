@@ -15,6 +15,7 @@ import (
 
 const firstPort = 31765
 const lastPort = 31769
+const buildID = "arena-1"
 
 var client = &http.Client{Timeout: 750 * time.Millisecond}
 var shellExecute = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
@@ -37,11 +38,12 @@ func probe(url string) bool {
 	}
 	defer response.Body.Close()
 	var config struct {
-		Game    string
-		Windows bool
+		Game         string
+		Windows      bool
+		WindowsBuild string
 	}
 	return response.StatusCode == 200 && json.NewDecoder(response.Body).Decode(&config) == nil &&
-		config.Game == "tribo" && config.Windows
+		config.Game == "tribo" && config.Windows && config.WindowsBuild == buildID
 }
 
 func launch() error {
@@ -81,7 +83,7 @@ func launch() error {
 		command.Dir = filepath.Join(root, "jogo")
 		command.Env = append(os.Environ(), fmt.Sprintf("PORT=%d", port),
 			"TRIBO_HOST=127.0.0.1", "TRIBO_DB="+filepath.Join(data, "progresso.sqlite"),
-			"TRIBO_WINDOWS=1", "SUPABASE_URL=", "SUPABASE_PUBLIC_KEY=", "DATABASE_URL=")
+			"TRIBO_WINDOWS=1", "TRIBO_WINDOWS_BUILD="+buildID, "SUPABASE_URL=", "SUPABASE_PUBLIC_KEY=", "DATABASE_URL=")
 		command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 		command.Stdout, command.Stderr = logFile, logFile
 		if err := command.Start(); err != nil {

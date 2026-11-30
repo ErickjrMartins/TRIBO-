@@ -39,7 +39,7 @@ const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex')
 const api=express();
 api.disable('x-powered-by');
 api.use(express.json({limit:'8kb'}));
-api.get('/api/config',(_req,res)=>{res.json({online,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1'});});
+api.get('/api/config',(_req,res)=>{res.json({online,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
 const attempts=new Map<string,{count:number;until:number}>();
 const cleanup=setInterval(()=>{
   for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);

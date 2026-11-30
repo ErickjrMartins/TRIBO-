@@ -43,3 +43,147 @@ dialog::backdrop{background:#090e0bc4}
 dialog button{display:block;width:100%;margin-top:7px}
 .loot{display:grid;gap:4px;padding:8px 0;border-top:1px solid var(--line)}
 [hidden]{display:none!important}
+
+/* Arena de batalha */
+body.in-battle{height:100dvh;min-height:0;overflow:hidden}
+body.in-battle .shell{visibility:hidden}
+#battle{
+  position:fixed;inset:0;isolation:isolate;color:#f5efe1;background:
+    radial-gradient(ellipse at 55% 30%,#8daebc36 0%,transparent 63%),
+    linear-gradient(180deg,#131c2c 0%,#283847 43%,#151f27 76%,#0b1117 100%);
+  overflow:hidden;
+}
+#battle::before,#battle::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+#battle::before{
+  opacity:.8;
+  background:
+    linear-gradient(112deg,transparent 8%,#59707957 8.5% 11%,transparent 11.5% 81%,#8aa3ad42 82% 84%,transparent 85%),
+    radial-gradient(ellipse at 52% 40%,#668189 0%,#33414a 55%,#23343a 78%);
+  clip-path:polygon(0 24%,9% 34%,18% 32%,29% 45%,33% 54%,45% 51%,50% 57%,57% 51%,67% 54%,73% 43%,86% 35%,91% 24%,100% 27%,100% 100%,0 100%);
+}
+#battle::after{
+  opacity:.55;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 34px,#18272b 35px 37px,transparent 38px 44px),
+    repeating-linear-gradient(105deg,transparent 0 58px,#1d2b2e 60px 62px,transparent 64px 95px),
+    linear-gradient(#536361,#263a3d 63%,#111b23 95%);
+  clip-path:polygon(0 58%,12% 54%,26% 57%,44% 54%,58% 58%,72% 53%,86% 58%,100% 54%,100% 100%,0 100%);
+  mask-image:linear-gradient(transparent 49%,#000 62%,#000 73%,transparent 97%);
+}
+.battle-content{
+  width:min(100%,42rem);height:100%;margin:auto;display:grid;
+  grid-template-rows:auto auto minmax(0,1fr) auto;gap:clamp(6px,1.4dvh,13px);
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+}
+.battle-top:empty{display:none}
+.battle-content:has(.battle-top:empty){grid-template-rows:auto minmax(0,1fr) auto}
+.battle-top h1{margin:2px 0 5px;font-size:clamp(1.4rem,6vw,2.35rem);color:#f0debb;line-height:1.05}
+.battle-tag{font-size:.72rem;font-weight:750;color:#dfbd8a;text-transform:uppercase;letter-spacing:.09em}
+.battle-stage{
+  min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  align-content:center;align-items:end;padding:0 clamp(0px,2vw,14px);
+}
+.fighter{display:grid;justify-items:center;align-content:end;gap:3px;width:100%;min-width:0}
+.fighter.foe.boss{padding-bottom:2em}
+.fighter strong{font-size:clamp(.71rem,3.35vw,1rem);text-shadow:0 2px 3px #0a141a}
+.fighter-body{display:grid;place-items:end center;isolation:isolate;position:relative;width:100%}
+.fighter-body::after{
+  content:"";position:absolute;z-index:-1;bottom:3%;left:10%;width:80%;height:14%;
+  background:#0a1816a6;border-radius:50%;filter:blur(2px)
+}
+.fighter-art{
+  display:block;width:min(100%,23dvh,12rem);height:auto;image-rendering:pixelated;
+  filter:drop-shadow(0 4px 1px #081313) drop-shadow(0 0 16px #b6dfc13a);
+}
+.foe .fighter-art{transform:scaleX(-1)}
+.foe.boss .fighter-art{width:min(100%,33dvh,17rem);filter:drop-shadow(0 4px 1px #081313) drop-shadow(0 0 24px #7ae8c27a)}
+.fighter .meter{width:min(100%,8rem)}
+#battle .meter{position:relative;margin-top:1px;color:#fff;font-weight:650;text-shadow:0 1px 2px #080d11}
+#battle .meter progress{
+  appearance:none;border:1px solid #a2acaa66;border-radius:3px;background:#151b21;
+  overflow:hidden;height:16px;
+}
+#battle .meter progress::-webkit-progress-bar{background:#151b21}
+#battle .hp progress::-webkit-progress-value{background:linear-gradient(#ec786e,#b72f36)}
+#battle .mp progress::-webkit-progress-value{background:linear-gradient(#6dc3f9,#205ecc)}
+#battle .hp progress::-moz-progress-bar{background:linear-gradient(#ec786e,#b72f36)}
+#battle .mp progress::-moz-progress-bar{background:linear-gradient(#6dc3f9,#205ecc)}
+#battle .boss-health progress{height:18px}
+#battle .meter span{position:absolute;inset:0;display:grid;place-items:center;font-size:.65rem}
+.poison{color:#b4e097;text-shadow:0 1px 2px #080d11}
+.battle-log{
+  margin:0;background:#121a23ba;border:1px solid #a8a58a55;border-radius:7px;min-height:2.6em;max-height:3.6em;overflow:auto;align-content:center;
+  padding:3px 8px;color:#e1dacb;text-align:center;font-size:.78rem;line-height:1.25;
+  text-shadow:0 1px 3px #111;
+}
+.battle-log:empty{visibility:hidden}
+.battle-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.battle-action{
+  grid-column:span 2;display:grid;justify-items:center;align-content:center;gap:2px;
+  padding:5px 2px;min-height:clamp(44px,7.8dvh,65px);
+  color:#eee3d0;border-color:#7188817f;
+  background:linear-gradient(165deg,#3a4e50,#182831 82%);
+  box-shadow:inset 0 1px #ffffff26;
+  font-size:clamp(.79rem,3.65vw,1rem);line-height:1.1;
+}
+.battle-action:nth-child(-n+2){grid-column:span 3}
+.battle-action.primary{background:linear-gradient(150deg,#655335,#322d27 82%);border-color:#d3ae70;color:#ffe5ac}
+.battle-icon{color:#d6be91;font-size:.95rem;line-height:1}
+.battle-action:active{filter:brightness(1.25)}
+@media (max-height:440px){
+  .battle-content{gap:4px;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(5px,env(safe-area-inset-bottom))}
+  .battle-actions{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .battle-action,.battle-action:nth-child(-n+2){grid-column:span 1}
+}
+
+#battle[data-terrain=forest]{
+  background:
+    radial-gradient(ellipse at 62% 20%,#b7c5a35e,transparent 45%),
+    linear-gradient(175deg,#487273 0%,#64806b 36%,#738153 57%,#444e34 79%,#17271e 100%);
+}
+#battle[data-terrain=forest]::before{
+  opacity:.9;
+  background:
+    radial-gradient(ellipse at 12% 29%,#638052 0 8%,#486744 9% 16%,transparent 17%),
+    radial-gradient(ellipse at 88% 22%,#6a8755 0 11%,#476849 12% 20%,transparent 21%),
+    repeating-linear-gradient(94deg,#42543a 0 2%,#344a38 2.5% 4%,#54734d 4.5% 9%);
+  clip-path:polygon(0 0,14% 0,21% 17%,29% 11%,38% 38%,48% 40%,56% 24%,65% 29%,77% 9%,91% 0,100% 0,100% 64%,75% 55%,48% 51%,21% 57%,0 60%);
+}
+#battle[data-terrain=forest]::after{
+  opacity:.8;
+  background:
+    radial-gradient(ellipse at 54% 62%,#ac924f 0 9%,#8b754c 28%,transparent 48%),
+    radial-gradient(ellipse at 15% 56%,#8a9b5c,transparent 40%),
+    repeating-linear-gradient(173deg,#73814b 0 9px,#677645 11px 15px,#788455 17px 24px);
+  clip-path:polygon(0 55%,15% 50%,26% 54%,43% 49%,66% 54%,82% 51%,100% 56%,100% 100%,0 100%);
+}
+
+@media (orientation:landscape) and (max-height:540px){
+  .battle-content{width:min(100%,54rem);gap:4px}
+  .battle-actions{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .battle-action,.battle-action:nth-child(-n+2){grid-column:span 1}
+  .battle-stage{width:min(100%,36rem);margin-inline:auto}
+  .battle-top h1{font-size:1.35rem}
+  #battle .boss-health progress{height:14px}
+  .battle-log{min-height:1.7em;max-height:2.5em}
+  .fighter-art{width:min(100%,26dvh,9rem)}
+  .foe.boss .fighter-art{width:min(100%,34dvh,12rem)}
+}
+@media (orientation:landscape) and (max-height:540px){
+  .shell:has(#world:not([hidden])){
+    width:min(100%,64rem);display:grid;gap:6px 14px;
+    grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+    grid-template-rows:auto auto auto 1fr;
+  }
+  .shell:has(#world:not([hidden])) header{
+    grid-column:1/-1;margin:0;padding:0 0 5px;
+  }
+  .shell:has(#world:not([hidden])) .crest{width:28px;height:28px}
+  .shell:has(#world:not([hidden])) #world{
+    grid-area:2/1/5/2;height:calc(100dvh - 80px);margin:0;
+  }
+  .shell:has(#world:not([hidden])) #screen{grid-area:2/2}
+  .shell:has(#world:not([hidden])) #controls{grid-area:3/2;margin-top:0}
+  .shell:has(#world:not([hidden])) #notice{grid-area:4/2;margin:0}
+}

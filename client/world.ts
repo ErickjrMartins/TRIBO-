@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import {home, monsters, size, spawns, trees, type Player, type Point} from '../shared/game.js';
+import {home, monsters, size, spawns, terrainAt, trees, type Player, type Point} from '../shared/game.js';
 
 const tile=32;
 const width=size.x*tile;
 const height=size.y*tile;
-const hues={guerreiro:0xbc883f,arqueiro:0x527746,mago:0x7d4c9b,slime:0x8fcc70,goblin:0x758549,wolf:0x8d8a82,skeleton:0xdfcfab};
+const hues={guerreiro:0xbc883f,arqueiro:0x527746,mago:0x7d4c9b,slime:0x8fcc70,goblin:0x758549,wolf:0x8d8a82,skeleton:0xdfcfab,guardian:0x68877e};
 export function figure(kind:keyof typeof hues,female=false){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=32;
@@ -42,6 +42,17 @@ export function figure(kind:keyof typeof hues,female=false){
     rect(0x281e23,19,9,2,2);
     rect(0x3a2d29,10,19,13,2);
     rect(0xd0aa63,15,19,3,2);
+    if(kind==='guardian'){
+      rect(0x2a333a,7,3,19,7);
+      rect(0xd6a65d,7,1,4,7);
+      rect(0xd6a65d,15,0,3,7);
+      rect(0xd6a65d,22,1,4,7);
+      rect(0x7ae8c2,12,10,3,2);
+      rect(0x7ae8c2,19,10,3,2);
+      rect(0x4b6763,5,15,7,9);
+      rect(0xccbd8c,26,5,3,18);
+      rect(0x6caa94,23,20,9,2);
+    }
     if(female&&kind!=='mago') rect(0xa95938,9,9,3,10);
     if(kind==='guerreiro'||kind==='skeleton'){
       rect(0xbdb6a5,5,14,6,4);
@@ -59,7 +70,6 @@ export function figure(kind:keyof typeof hues,female=false){
 export class World extends Phaser.Scene {
   player?:Phaser.GameObjects.Image;
   enemies:Phaser.GameObjects.GameObject[]=[];
-  activeBattle=false;
   onMove=(p:Point)=>{};
   onMonster=(id:number)=>{};
   onRest=()=>{};
@@ -73,10 +83,11 @@ export class World extends Phaser.Scene {
     const decoration=new Phaser.Math.RandomDataGenerator(['vale-freixo']);
     for(let y=0;y<size.y;y++) for(let x=0;x<size.x;x++){
       const path=x===4||y===9||(y===5&&x>=4&&x<=7)||(y===1&&x>=4&&x<=6);
-      const colors=path?[0x8a7350,0x927b55,0x9a8159]:[0x3b5640,0x405b41,0x456447,0x4a6948];
+      const ruins=terrainAt({x,y})==='ruins';
+      const colors=ruins?[0x586463,0x606e6a,0x6a7671]:path?[0x8a7350,0x927b55,0x9a8159]:[0x3b5640,0x405b41,0x456447,0x4a6948];
       ground.fillStyle(decoration.pick(colors)).fillRect(x*tile,y*tile,tile,tile);
       for(let i=0;i<13;i++){
-        ground.fillStyle(decoration.pick(path?[0xb09064,0x725d43]:[0x557751,0x36513a,0x6b8051]),0.64)
+        ground.fillStyle(decoration.pick(ruins?[0x7b8a80,0x495854]:path?[0xb09064,0x725d43]:[0x557751,0x36513a,0x6b8051]),0.64)
           .fillRect(x*tile+decoration.between(0,29),y*tile+decoration.between(0,29),decoration.between(1,3),2);
       }
     }
@@ -96,28 +107,13 @@ export class World extends Phaser.Scene {
       event.stopPropagation();this.onRest();
     });
     this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{
-      if(!this.activeBattle) this.onMove({x:Math.floor(p.worldX/tile),y:Math.floor(p.worldY/tile)});
+      this.onMove({x:Math.floor(p.worldX/tile),y:Math.floor(p.worldY/tile)});
     });
     this.onReady();
   }
   updateState(p:Player,path:Point[]=[]){
-    this.activeBattle=Boolean(p.battle);
     for(const enemy of this.enemies) enemy.destroy();
     this.enemies=[];
-    if(p.battle){
-      const spawn=spawns[p.battle.spawn];
-      const curtain=this.add.graphics().setDepth(2);
-      curtain.fillStyle(0x12191d,.93).fillRect(0,0,width,height);
-      curtain.fillStyle(0x474038).fillEllipse(86,271,134,34).fillEllipse(263,271,134,34);
-      const hero=this.add.image(86,225,p.class+(p.female?'-f':'')).setScale(3).setDepth(3);
-      const foe=this.add.image(263,225,spawn.kind).setScale(3).setDepth(3);
-      this.enemies.push(curtain,hero,foe,this.add.text(176,64,monsters[spawn.kind].name+' · Nv. '+monsters[spawn.kind].level,{fontFamily:'Georgia',fontSize:'21px',color:'#eedab1'}).setOrigin(.5).setDepth(3));
-      const bar=this.add.graphics().setDepth(3);
-      bar.fillStyle(0x604047).fillRect(210,150,106,6);
-      bar.fillStyle(0xd06c68).fillRect(210,150,106*p.battle.hp/monsters[spawn.kind].hp,6);
-      this.enemies.push(bar);
-      return;
-    }
     if(!this.player) this.player=this.add.image(0,0,p.class+(p.female?'-f':'')).setDepth(1);
     this.player.setTexture(p.class+(p.female?'-f':''));
     const coord=(pt:Point)=>({x:pt.x*tile+16,y:pt.y*tile+16});
@@ -130,17 +126,14 @@ export class World extends Phaser.Scene {
       const {x,y}=coord(spawn);
       const sprite=this.add.image(x,y,spawn.kind).setDepth(1).setInteractive({useHandCursor:true});
       const m=monsters[spawn.kind];
-      const label=this.add.text(x,y+11,m.name+' '+m.level,{fontSize:'9px',color:'#fff1c7',backgroundColor:'#262c23'}).setOrigin(.5,0).setDepth(1);
+      const label=this.add.text(x,y+11,'boss' in m?'Guardião '+m.level:m.name+' '+m.level,{fontSize:'9px',color:'#fff1c7',backgroundColor:'#262c23'}).setOrigin(.5,0).setDepth(1);
       sprite.on('pointerdown',(_p:unknown,_x:unknown,_y:unknown,event:Phaser.Types.Input.EventData)=>{
         event.stopPropagation();this.onMonster(id);
       });
       this.enemies.push(sprite,label);
     });
   }
-  strike(enemy=false){
-    const target=this.enemies[enemy?2:1];
-    if(target instanceof Phaser.GameObjects.Image) this.tweens.add({targets:target,x:target.x+(enemy?-15:15),duration:110,yoyo:true});
-  }
+
 }
 
 export function mountWorld(scene:World){

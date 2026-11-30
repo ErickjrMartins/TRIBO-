@@ -1,9 +1,11 @@
 import './style.css';
-import {classes,distance,monsters,skill,spawns,stats,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
+import {classes,distance,monsters,skill,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
 import {figure,mountWorld,World} from './world.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
 const controls=document.querySelector<HTMLElement>('#controls')!;
+const arena=document.querySelector<HTMLElement>('#battle')!;
+const shell=document.querySelector<HTMLElement>('.shell')!;
 const board=document.querySelector<HTMLElement>('#world')!;
 const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
@@ -14,6 +16,7 @@ let save:Save|null=null;
 let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
 let scene:World|undefined;
+let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let respawnTimer:number|undefined;
 
@@ -50,7 +53,11 @@ function text(tag:string,value:string,style=''){
   el.className=style;
   return el;
 }
-function inform(message:string){ notice.textContent=message; }
+function inform(message:string){
+  notice.textContent=message;
+  const battleLog=arena.querySelector('.battle-log');
+  if(battleLog) battleLog.textContent=message;
+}
 function show(title:string,content:HTMLElement[]){
   if(modal.open) modal.close();
   modal.replaceChildren(text('h2',title),...content,button('Fechar',()=>modal.close(),'secondary'));
@@ -67,13 +74,13 @@ async function act(action:string,data:object={}){
   await run(async()=>{
     const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
     const result=reply.result!;
-    if((action==='attack'||action==='skill')&&scene){
-      scene.strike();
-      await new Promise(resolve=>setTimeout(resolve,220));
+    if(action==='attack'||action==='skill'){
+      await strike(false);
     }
     save=reply.save!;
+    if(action==='fight') inform('');
     render(result.path);
-    if(action==='fight'&&result.events.length) scene?.strike(true);
+    if(action==='fight'&&result.events.length) void strike(true);
     if(result.events.length) inform(result.events.join(' '));
     if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
   });
@@ -153,6 +160,7 @@ function meter(label:string,current:number,max:number,style:string){
   bar.max=max;
   bar.value=current;
   bar.setAttribute('aria-label',label);
+  bar.setAttribute('aria-valuetext',current+' de '+max);
   wrap.append(text('span',label+' '+current+'/'+max),bar);
   return wrap;
 }
@@ -182,13 +190,100 @@ function inspect(id:number){
   });
   const portrait=figure(spawn.kind);
   portrait.className='portrait';
-  show(m.name+' · Nv. '+m.level,[portrait,text('p',m.level>save.state.level+2?'Encontro difícil':'Encontro comum'),text('p',m.xp+' XP · '+m.gold+' ouro · possibilidade de equipamento'),fight]);
+  const boss='boss' in m;
+  show(m.name+' · Nv. '+m.level,[portrait,text('p',boss?'Chefão':m.level>save.state.level+2?'Encontro difícil':'Encontro comum'),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),fight]);
+}
+function battleButton(label:string,symbol:string,run:()=>void,primary=false){
+  const action=button(label,run,'battle-action'+(primary?' primary':''));
+  const icon=text('span',symbol,'battle-icon');
+  icon.setAttribute('aria-hidden','true');
+  action.prepend(icon);
+  return action;
+}
+async function strike(enemy:boolean){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sprite=arena.querySelector(enemy?'.foe .fighter-art':'.hero .fighter-art');
+  if(sprite) await sprite.animate([
+    {translate:'0 0'},
+    {translate:(enemy?'-18px':'18px')+' -6px',offset:.45},
+    {translate:'0 0'},
+  ],{duration:190,easing:'ease-out'}).finished.catch(()=>{});
+}
+function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
+  const spawn=spawns[battle.spawn];
+  const {kind}=spawn;
+  arena.dataset.terrain=terrainAt(spawn);
+  const foe=monsters[kind];
+  const boss='boss' in foe;
+  const a=stats(p);
+  const content=text('div','','battle-content');
+  const top=text('div','','battle-top');
+  if(boss){
+    top.append(text('span','Chefão · Nv. '+foe.level,'battle-tag'),
+      text('h1',foe.name),meter('Vida do chefão',battle.hp,foe.hp,'hp boss-health'));
+  }
+  const stage=text('div','','battle-stage');
+  const hero=text('div','','fighter hero');
+  const opponent=text('div','','fighter foe'+(boss?' boss':''));
+  const heroArt=figure(p.class,p.female);
+  const foeArt=figure(kind);
+  heroArt.className=foeArt.className='fighter-art';
+  heroArt.setAttribute('aria-hidden','true');
+  foeArt.setAttribute('aria-hidden','true');
+  const heroBody=text('div','','fighter-body');
+  const foeBody=text('div','','fighter-body');
+  heroBody.append(heroArt);
+  foeBody.append(foeArt);
+  hero.append(heroBody,text('strong',p.name+' · Nv. '+p.level),meter('HP',p.hp,a[0],'hp'),meter('MP',p.mp,a[1],'mp'));
+  opponent.append(foeBody);
+  if(!boss) opponent.append(text('strong',foe.name+' · Nv. '+foe.level),meter('HP do inimigo',battle.hp,foe.hp,'hp'));
+  if(battle.poison>0) opponent.append(text('small','Envenenado · '+battle.poison,'poison'));
+  stage.append(hero,opponent);
+  const log=text('p',notice.textContent??'','battle-log');
+  log.setAttribute('role','status');
+  const actions=document.createElement('nav');
+  actions.className='battle-actions';
+  actions.setAttribute('aria-label','Ações de batalha');
+  actions.append(
+    battleButton('Atacar','⚔',()=>void act('attack'),true),
+    battleButton('Habilidades','✦',()=>{
+      const abilities=[0,1,2].map(index=>{
+        const s=skill(p.class,index);
+        const b=button(s.name+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
+        b.disabled=p.level<s.level||p.mp<s.cost;
+        return b;
+      });
+      show('Habilidades',abilities);
+    }),
+    battleButton('Defender','◈',()=>void act('defend')),
+    battleButton('Itens','✚',()=>show('Itens',[button('Poção de vida ×'+p.potions,()=>{modal.close();void act('potion');},'secondary')])),
+    battleButton('Fugir','➜',()=>void act('flee')),
+  );
+  content.append(top,log,stage,actions);
+  arena.replaceChildren(content);
 }
 function render(path:Point[]=[]){
   clearTimeout(respawnTimer);
+  const wasBattling=!arena.hidden;
+  const boardWasHidden=board.hidden;
+  const battling=Boolean(save?.state.battle);
+  arena.hidden=!battling;
+  shell.inert=battling;
+  document.body.classList.toggle('in-battle',battling);
+  if(save?.state.battle){
+    renderBattle(save.state,save.state.battle);
+    return;
+  }
+  if(wasBattling) arena.replaceChildren();
   screen.hidden=false;
   board.hidden=!save;
   controls.hidden=!save;
+  if(!save&&mapGame){
+    mapGame.destroy(true);
+    mapGame=undefined;
+    scene=undefined;
+    ready=false;
+  }
   if(!token){login();return;}
   if(!save){choose();return;}
   const p=save.state;
@@ -203,24 +298,15 @@ function render(path:Point[]=[]){
     scene.onMove=pt=>{if(save&&distance(save.state.pos,pt)) void act('move',pt);};
     scene.onMonster=inspect;
     scene.onRest=()=>void act('rest');
-    scene.onReady=()=>{ready=true;if(save) scene?.updateState(save.state);};
-    mountWorld(scene);
-  }else if(ready){scene.updateState(p,path);}
+    scene.onReady=()=>{ready=true;if(save&&!save.state.battle) scene?.updateState(save.state);};
+    mapGame=mountWorld(scene);
+  }else if(ready){
+    if(wasBattling||boardWasHidden) scene.scale.refresh();
+    scene.updateState(p,path);
+  }
   const respawns=Object.values(p.respawn).filter(t=>t>Date.now());
   if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-Date.now()+25);
-  if(p.battle){
-    controls.replaceChildren(button('Atacar',()=>void act('attack')),button('Habilidades',()=>{
-      const abilities=[0,1,2].map(index=>{
-        const s=skill(p.class,index);
-        const b=button(s.name+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
-        b.disabled=p.level<s.level||p.mp<s.cost;
-        return b;
-      });
-      show('Habilidades',abilities);
-    },'secondary'),button('Defender',()=>void act('defend'),'secondary'),button('Itens',()=>show('Itens',[button('Poção de vida ×'+p.potions,()=>{modal.close();void act('potion');},'secondary')]),'secondary'),button('Fugir',()=>void act('flee'),'secondary'));
-  }else{
-    controls.replaceChildren(button('Inventário',inventory),button('Descansar',()=>void act('rest'),'secondary'),button('Sair',logout,'secondary'));
-  }
+  controls.replaceChildren(button('Inventário',inventory),button('Descansar',()=>void act('rest'),'secondary'),button('Sair',logout,'secondary'));
 }
 void run(async()=>{
   const cfg=await api('/config');

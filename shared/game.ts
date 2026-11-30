@@ -6,6 +6,9 @@ export const classes = {
 export type Class = keyof typeof classes;
 export type Point = {x:number;y:number};
 export const home = {x:3,y:9};
+export function terrainAt(p:Point) {
+  return p.y<=2 && p.x>=4 && p.x<=7 ? 'ruins' : 'forest';
+}
 export const size = {x:11,y:13};
 export const trees = [{x:1,y:2},{x:3,y:1},{x:1,y:6},{x:2,y:5},{x:8,y:2},{x:8,y:3},{x:9,y:6},{x:7,y:8},{x:9,y:10},{x:1,y:11},{x:6,y:11},{x:2,y:8},{x:7,y:4},{x:4,y:3}];
 const same = (a:Point,b:Point) => a.x===b.x && a.y===b.y;
@@ -33,11 +36,12 @@ export const monsters = {
   slime:{name:'Slime',level:1,hp:40,atk:8,def:2,res:2,agi:3,xp:25,gold:10},
   goblin:{name:'Goblin',level:3,hp:80,atk:14,def:5,res:3,agi:9,xp:50,gold:20},
   wolf:{name:'Lobo',level:5,hp:120,atk:22,def:8,res:5,agi:17,xp:85,gold:35},
+  guardian:{name:'Guardião do Freixo',level:10,hp:240,atk:32,def:20,res:15,agi:12,xp:200,gold:80,boss:true},
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
 export const spawns = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
-  {kind:'goblin',x:7,y:5},{kind:'wolf',x:3,y:3},{kind:'skeleton',x:6,y:1},
+  {kind:'goblin',x:7,y:5},{kind:'wolf',x:3,y:3},{kind:'skeleton',x:6,y:1},{kind:'guardian',x:5,y:1},
 ] as const;
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
 export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean};

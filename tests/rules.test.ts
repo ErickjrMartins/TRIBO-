@@ -55,3 +55,19 @@ test('loot usa chance e raridade e respeita inventário cheio',()=>{
   assert.equal(p.items.length,24);
   assert.ok(win.events.some(event=>event.includes('Inventário cheio')));
 });
+
+test('mana insuficiente bloqueia habilidade sem gastar turno ou alterar HP',()=>{
+  const p=newPlayer('Teste','mago',true);
+  apply(p,{action:'move',x:5,y:9});
+  apply(p,{action:'fight',spawn:0});
+  p.mp=11;
+  const before=structuredClone(p);
+  assert.throws(()=>apply(p,{action:'skill',skill:0}),/mana insuficiente/);
+  assert.deepEqual(p,before);
+});
+
+test('chefão garante equipamento exclusivo da classe',()=>{
+  const item=loot('arqueiro',6,()=>.5);
+  assert.equal(item?.name,'Arco do Guardião');
+  assert.equal(item?.level,10);
+});

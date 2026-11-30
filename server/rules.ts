@@ -29,11 +29,14 @@ export function gainXp(p:Player,amount:number) {
 }
 
 export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
-  if(random()>=0.15) return;
+  const source=spawns[spawn].kind;
+  if(source!=='guardian'&&random()>=0.15) return;
   const roll=random()*100;
   const rarity=['Comum','Incomum','Raro','Épico','Lendário'];
   const rank=[60,85,95,99,100].findIndex(limit=>roll<limit);
-  const source=spawns[spawn].kind;
+  if(source==='guardian'){
+    return {id:randomUUID(),definition:'guardian-weapon-'+c,name:classes[c].weapon+' do Guardião',slot:'Arma principal',class:c,level:10,stat:c==='mago'?3:2,bonus:10+rank,rarity:rarity[rank],origin:monsters[source].name,price:30+5*rank,twoHanded:c==='arqueiro'};
+  }
   if(source==='slime'||source==='skeleton'){
     return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:monsters[source].name,price:10+5*rank,twoHanded:c==='arqueiro'};
   }
