@@ -66,10 +66,13 @@ async function run(action:()=>Promise<void>){
 async function act(action:string,data:object={}){
   await run(async()=>{
     const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
-    save=reply.save!;
     const result=reply.result!;
+    if((action==='attack'||action==='skill')&&scene){
+      scene.strike();
+      await new Promise(resolve=>setTimeout(resolve,220));
+    }
+    save=reply.save!;
     render(result.path);
-    if(action==='attack'||action==='skill') scene?.strike();
     if(action==='fight'&&result.events.length) scene?.strike(true);
     if(result.events.length) inform(result.events.join(' '));
     if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));

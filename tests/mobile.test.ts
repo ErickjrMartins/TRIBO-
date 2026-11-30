@@ -25,7 +25,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.getByLabel('Nome do personagem').fill('Iara');
         await page.getByRole('button',{name:/Maga Bola de Fogo/}).tap();
         await page.getByRole('button',{name:'Entrar no mapa'}).tap();
-        const canvas=page.locator('canvas');
+        const canvas=page.locator('#world canvas');
         await canvas.waitFor();
         const box=await canvas.boundingBox();
         assert.ok(box);
