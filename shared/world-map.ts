@@ -7,20 +7,25 @@ export const areas:Area[]=[
   {x:-8,y:4,width:8,height:9,name:'Bosque Ocidental',terrain:'forest'},
   {x:-11,y:7,width:3,height:4,name:'Bosque Ocidental',terrain:'forest'},
   {x:0,y:0,width:11,height:13,name:'Vale do Freixo',terrain:'forest'},
+  {x:-3,y:13,width:14,height:10,name:'Vila do Freixo',terrain:'forest'},
 ];
 export const trees:Point[]=[
   {x:1,y:2},{x:3,y:1},{x:1,y:6},{x:2,y:5},{x:8,y:2},{x:8,y:3},{x:9,y:6},
   {x:7,y:8},{x:9,y:10},{x:1,y:11},{x:6,y:11},{x:2,y:8},{x:7,y:4},{x:4,y:3},
   {x:-1,y:5},{x:-2,y:6},{x:-4,y:5},{x:-5,y:7},{x:-7,y:5},{x:-8,y:7},
   {x:-9,y:10},{x:-6,y:10},{x:-3,y:10},{x:-1,y:11},{x:-8,y:12},{x:-5,y:12},
+  {x:-2,y:14},{x:0,y:14},{x:2,y:16},{x:8,y:15},{x:10,y:13},{x:7,y:18},{x:0,y:19},{x:2,y:21},{x:9,y:22},
 ];
 export const walls:Point[]=[
   {x:4,y:-1},{x:7,y:-1},{x:8,y:-1},{x:9,y:-1},{x:10,y:-1},{x:11,y:-1},{x:12,y:-1},
   {x:4,y:-4},{x:5,y:-4},{x:6,y:-4},{x:8,y:-4},{x:9,y:-4},{x:10,y:-4},{x:12,y:-4},
   {x:6,y:-6},{x:7,y:-6},{x:8,y:-6},{x:10,y:-7},{x:10,y:-6},
 ];
+export const river=Array.from({length:9},(_,i)=>({x:-6,y:i+4}));
+export const bridge={x:-6,y:8};
+export const houses:Point[]=[{x:1,y:17},{x:6,y:16},{x:8,y:20}];
 const key=(p:Point)=>p.x+','+p.y;
-const obstacles=new Set([...trees,...walls].map(key));
+const obstacles=new Set([...trees,...walls,...houses,...river.filter(p=>p.y!==bridge.y)].map(key));
 export const areaAt=(p:Point)=>areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height);
 export const terrainAt=(p:Point)=>areaAt(p)?.terrain;
 

@@ -8,3 +8,7 @@ Valores editáveis em shared/game.ts. Ouro vem das batalhas. Compras pertencem a
 ## Aprimoramento de habilidades
 
 O personagem começa com um ponto e ganha mais um por bloco de cinco níveis. As habilidades continuam disponíveis nos níveis 1, 5 e 10. Os dois ramos avançados exigem pelo menos um grau na habilidade inicial. Cada grau custa um ponto e adiciona 10% ao multiplicador de dano da habilidade, até três graus. O custo de mana permanece igual.
+
+## Conteúdo da segunda etapa
+
+Cada vitória rende um material ligado ao inimigo. Os valores de XP e ouro dos inimigos e as chances de equipamentos se mantêm. O mercador vende poções por 12 moedas. A primeira missão dá 150 XP, 100 de ouro e três poções. A Cripta do Freixo dá 120 XP e 100 de ouro adicionais na última etapa.

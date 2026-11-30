@@ -18,12 +18,19 @@ export const monsters = {
 export const spawns = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',x:3,y:3},{kind:'skeleton',x:6,y:1},{kind:'guardian',x:5,y:1},
-  {kind:'wolf',x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6},
+  {kind:'wolf',x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
 ] as const;
+export function encounter(id:number){
+  const spawn=spawns[id];
+  const base=monsters[spawn.kind];
+  if(!('elite' in spawn)) return {...base,tier:'boss' in base?'boss' as const:'common' as const};
+  return {...base,name:base.name+' de elite',tier:'elite' as const,level:base.level+2,
+    hp:Math.round(base.hp*1.35),atk:Math.round(base.atk*1.25),xp:Math.round(base.xp*1.35),gold:Math.round(base.gold*1.35)};
+}
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
 export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean};
 export type Battle = {spawn:number;hp:number;poison:number};
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;skillRanks?:number[]};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;skillRanks?:number[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;dungeon?:{stage:number}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function stats(p:Player) {
   const c=classes[p.class];

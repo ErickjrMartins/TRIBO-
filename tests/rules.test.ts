@@ -107,3 +107,48 @@ test('mundo permite atravessar regiões criadas e rejeita o vazio',()=>{
   assert.equal(walkable({x:-1000,y:4}),false);
   assert.throws(()=>apply(p,{action:'move',x:-1000,y:4}),/destino livre/);
 });
+
+test('missão conta eliminações, paga uma vez e o mercador aplica o preço',()=>{
+  const p=newPlayer('Teste','mago',false);
+  apply(p,{action:'acceptQuest'});
+  assert.throws(()=>apply(p,{action:'acceptQuest'}),/já aceita/);
+  p.pos={x:5,y:9};
+  for(let i=0;i<5;i++){
+    p.mp=120;
+    const now=i*10_000;
+    apply(p,{action:'fight',spawn:0},()=>.5,now);
+    const win=apply(p,{action:'skill',skill:0},()=>.5,now);
+    assert.equal(win.reward?.questProgress,i+1);
+    assert.equal(win.reward?.material,'Gel de slime');
+  }
+  assert.equal(p.materials?.slime,5);
+  assert.throws(()=>apply(p,{action:'claimQuest'}),/Aproxime-se/);
+  p.pos={x:2,y:9};
+  apply(p,{action:'claimQuest'});
+  assert.equal(p.gold,150);
+  assert.equal(p.potions,6);
+  assert.throws(()=>apply(p,{action:'claimQuest'}),/pronta/);
+  p.pos={x:4,y:10};
+  apply(p,{action:'buyPotion'});
+  assert.equal(p.gold,138);
+  assert.equal(p.potions,7);
+});
+
+test('cripta só avança ao vencer e concede bônus na quinta etapa',()=>{
+  const p=newPlayer('Teste','mago',false);
+  assert.throws(()=>apply(p,{action:'dungeon'}),/entrada/);
+  p.pos={x:5,y:-2};
+  p.level=25;
+  p.hp=300;
+  p.mp=300;
+  for(let i=0;i<5;i++){
+    apply(p,{action:'dungeon'},()=>.5);
+    assert.throws(()=>apply(p,{action:'dungeon'}),/entrada/);
+    const win=apply(p,{action:'skill',skill:2},()=>.5);
+    assert.equal(win.reward?.dungeonStage,i+1);
+    assert.equal(win.reward?.dungeonComplete,i===4);
+    if(i===4) assert.equal(win.reward?.gold,180);
+  }
+  assert.equal(p.dungeon,undefined);
+  assert.equal(Object.keys(p.respawn).length,0);
+});

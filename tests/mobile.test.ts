@@ -65,6 +65,10 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await dialog.getByText('Pontos disponíveis: 0', {exact:true}).waitFor();
         await dialog.getByText('Bônus de dano: +10%', {exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Fechar'}).tap();
+        await tapRelative(-1,0);
+        await dialog.getByRole('button',{name:'Aceitar missão'}).tap();
+        await dialog.getByRole('progressbar',{name:'Slimes'}).waitFor();
+        await dialog.getByRole('button',{name:'Fechar'}).tap();
         await walk(2,0);
         await tapRelative(0,-1);
         await page.getByRole('button',{name:'Enfrentar'}).tap();
@@ -99,12 +103,15 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getByRole('progressbar',{name:'HP do inimigo'}).count(),1);
         assert.equal(await arena.getByRole('progressbar',{name:'Vida do chefão'}).count(),0);
         await page.getByRole('button',{name:'Habilidades'}).tap();
-        await page.getByRole('button',{name:/Bola de Fogo/}).tap();
+        await dialog.getByRole('button',{name:/Bola de Fogo/}).tap();
         await page.getByRole('heading',{name:'Vitória'}).waitFor();
-        assert.match(await page.locator('dialog').innerText(),/25 XP.*10 ouro/);
-        await page.getByRole('button',{name:'Fechar'}).tap();
+        await dialog.getByText('+25',{exact:true}).waitFor();
+        await dialog.getByText('+10',{exact:true}).waitFor();
+        await dialog.getByText('Gel de slime',{exact:true}).waitFor();
+        await dialog.getByText('A infestação de slimes · 1/5',{exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Continuar aventura'}).tap();
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
-        await page.getByRole('button',{name:'Inventário'}).tap();
+        await dialog.getByRole('button',{name:'Inventário'}).tap();
         await page.getByText('Cajado de aprendiz').waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
@@ -130,12 +137,12 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getAttribute('data-terrain'),'ruins');
         const mana=arena.getByRole('progressbar',{name:'MP',exact:true});
         assert.equal(await mana.getAttribute('value'),'108');
-        await arena.getByRole('button',{name:'Habilidades'}).tap();
-        await page.getByRole('button',{name:/Bola de Fogo/}).tap();
+        await arena.getByRole('button',{name:'Bola de Fogo 12 MP'}).tap();
         await page.waitForFunction(()=>document.querySelector('#battle .mp progress')?.getAttribute('value')==='96');
         assert.equal(await mana.getAttribute('value'),'96');
         const landscape={width:viewport.height,height:viewport.width};
         await page.setViewportSize(landscape);
+        await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
         assert.deepEqual(await arena.boundingBox(),{x:0,y:0,...landscape});
         const landscapeActions=await arena.getByRole('navigation').boundingBox();
         assert.ok(landscapeActions&&landscapeActions.y+landscapeActions.height>=landscape.height-16);
@@ -176,5 +183,39 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     }
+  }finally{await browser.close();}
+});
+
+test('moldura de celular no desktop e área útil sem rolagem lateral no telefone',{skip:!base,timeout:35_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const desktop=await browser.newPage({viewport:{width:1440,height:900}});
+    await desktop.goto(base!);
+    const frame=desktop.locator('#game');
+    const tall=await frame.boundingBox();
+    assert.ok(tall&&tall.width<=430&&tall.height>tall.width&&tall.x>0&&tall.y>0);
+    await desktop.getByRole('button',{name:'Girar para horizontal'}).click();
+    const wide=await frame.boundingBox();
+    assert.ok(wide&&wide.width>wide.height&&wide.width<=900);
+    await desktop.close();
+
+    const context=await browser.newContext({viewport:{width:360,height:640},isMobile:true,hasTouch:true});
+    const page=await context.newPage();
+    await page.goto(base!);
+    await page.getByLabel('E-mail').fill(crypto.randomUUID()+'@example.com');
+    await page.getByLabel('Senha').fill('teste-tribo-2026');
+    await page.getByRole('button',{name:'Criar conta'}).tap();
+    await page.getByLabel('Nome do personagem').fill('Lina');
+    await page.getByRole('button',{name:/Arqueira/}).tap();
+    await page.getByRole('button',{name:'Entrar no mapa'}).tap();
+    await page.locator('#world[aria-busy=false]').waitFor();
+    for(const [width,height] of [[360,640],[360,800],[390,844],[412,915],[1080,1920],[844,390]]){
+      await page.setViewportSize({width,height});
+      assert.deepEqual(await page.locator('#world').boundingBox(),{x:0,y:0,width,height});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      const shortcuts=await page.getByRole('navigation',{name:'Navegação do jogo'}).boundingBox();
+      assert.ok(shortcuts&&shortcuts.x>=0&&shortcuts.x+shortcuts.width<=width&&shortcuts.y+shortcuts.height<=height);
+    }
+    await context.close();
   }finally{await browser.close();}
 });

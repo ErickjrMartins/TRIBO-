@@ -1,6 +1,7 @@
 import 'dotenv/config';
+import type {Presence} from '../shared/adventure.js';
 import express from 'express';
-import {createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,randomUUID,scryptSync,timingSafeEqual} from 'node:crypto';
 import {mkdirSync, readFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
@@ -41,7 +42,10 @@ api.disable('x-powered-by');
 api.use(express.json({limit:'8kb'}));
 api.get('/api/config',(_req,res)=>{res.json({online,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
 const attempts=new Map<string,{count:number;until:number}>();
+const presence=new Map<string,{player:Presence;seen:number}>();
 const cleanup=setInterval(()=>{
+  const now=Date.now();
+  for(const [owner,entry] of presence) if(now-entry.seen>15_000) presence.delete(owner);
   for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);
   sqlite?.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
 },60_000);
@@ -97,7 +101,28 @@ api.use('/api/player',async(req,res,next)=>{
   next();
 });
 api.get('/api/player',async(_req,res)=>{res.json({save:await load(res.locals.owner)});});
+api.get('/api/player/nearby',async(_req,res)=>{
+  const players:Presence[]=[];
+  if(online){
+    const owner=res.locals.owner as string;
+    const now=Date.now();
+    const save=await load(owner);
+    const state=save?.state;
+    if(state&&!state.battle&&!state.dungeon){
+      const {name,class:role,female,level,pos}=state;
+      const current={id:presence.get(owner)?.player.id??randomUUID(),name,class:role,female,level,pos};
+      presence.set(owner,{player:current,seen:now});
+      for(const [key,entry] of presence){
+        if(now-entry.seen>15_000){presence.delete(key);continue;}
+        if(key!==owner&&Math.abs(entry.player.pos.x-pos.x)<=20&&Math.abs(entry.player.pos.y-pos.y)<=20) players.push(entry.player);
+        if(players.length>=32) break;
+      }
+    }else presence.delete(owner);
+  }
+  res.json({players});
+});
 api.delete('/api/player/session',async(req,res)=>{
+  presence.delete(res.locals.owner);
   const token=req.get('authorization')!.slice(7);
   if(sqlite) sqlite.prepare('DELETE FROM sessions WHERE token=?').run(tokenHash(token));
   if(online) await authClient().auth.admin.signOut(token,'local');

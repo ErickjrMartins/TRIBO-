@@ -5,3 +5,7 @@ Os arquivos em `client/art/` derivam dos ZIPs enviados pelo usuário. As folhas 
 Slime, Goblin e Guardião do Freixo usam a pose frontal das folhas do novo ZIP de inimigos. O Esqueleto vem do ZIP separado e o Lobo vem do ZIP anterior. As mesmas imagens são usadas tanto no mapa quanto na arena. Os recortes mantêm a transparência e são exportados em WebP.
 
 A animação de espera da Maga foi extraída de `maga parada.mp4`, enviado pelo usuário. Os quadros foram recortados no mesmo enquadramento, com o fundo verde removido, e montados em WebP animado a 12 quadros por segundo. Para o Mago, o movimento do vídeo foi aplicado à arte lateral masculina. O primeiro quadro de cada animação é usado quando o navegador solicita movimento reduzido.
+
+Os fundos de floresta e ruínas da segunda etapa são cenários originais, sem personagens ou elementos de interface embutidos. O cliente seleciona o cenário pelo terreno ou pela entrada da cripta.
+
+O mapa usa novos sprites originais de freixo, acampamento, barraca e entrada da cripta, exportados em WebP com transparência. Os recortes são independentes das colisões e usam a posição dos pés ou da base para ordenação visual.
