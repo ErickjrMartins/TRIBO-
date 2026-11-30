@@ -95,3 +95,15 @@ test('árvore exige nível e pré-requisito e aplica o grau no servidor',()=>{
   assert.equal(before-p.battle!.hp,damage(stats(p)[3],spell.multiplier,8,.5));
   assert.equal(mp-p.mp,spell.cost);
 });
+
+test('mundo permite atravessar regiões criadas e rejeita o vazio',()=>{
+  const p=newPlayer('Teste','mago',false);
+  for(const point of [{x:-9,y:8},{x:7,y:-5}]){
+    const path=route(p.pos,point);
+    assert.deepEqual(path.at(-1),point);
+    assert.ok(path.every(walkable));
+  }
+  assert.equal(walkable({x:7,y:-1}),false);
+  assert.equal(walkable({x:-1000,y:4}),false);
+  assert.throws(()=>apply(p,{action:'move',x:-1000,y:4}),/destino livre/);
+});

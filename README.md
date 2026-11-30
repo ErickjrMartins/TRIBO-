@@ -32,7 +32,7 @@ Após o build, `npm start` também serve o cliente em http://127.0.0.1:3001. Par
 
 ## Escopo do protótipo
 
-Inclui contas de teste, seis opções de personagem, mapa sem GPS, cinco tipos de inimigos, combate por turnos, itens, ouro, XP e salvamento. Os encontros são individuais. Os seis heróis, o Slime, o Goblin e o Lobo usam as artes fornecidas. Supabase exige configuração e validação com uma instância real. Multiplayer sincronizado, artes finais, publicação Android e compras ficam para as próximas etapas.
+Inclui contas de teste, seis opções de personagem, mapa sem GPS, cinco tipos de inimigos, combate por turnos, itens, ouro, XP e salvamento. Os encontros são individuais. Os seis heróis e os cinco tipos de inimigos usam as artes fornecidas. Supabase exige configuração e validação com uma instância real. Multiplayer sincronizado, artes finais, publicação Android e compras ficam para as próximas etapas.
 
 Para rodar também o teste ponta a ponta com toque em Chromium, mantenha o build servido e execute:
 
@@ -45,7 +45,7 @@ Use `CHROMIUM_PATH` para um Chromium já instalado. O teste mobile cria contas d
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Campeoes-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/windows-download/TRIBO-Windows-Campeoes-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Baixe o ZIP [TRIBO-Windows-Mundo-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/windows-download/TRIBO-Windows-Mundo-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -58,3 +58,9 @@ A arena ocupa a área visível do celular, com ações no rodapé na vertical e 
 Use **Girar para horizontal** ou **Girar para vertical** no cabeçalho do mapa ou da batalha. O jogo acompanha a rotação automática até a primeira escolha manual. Em navegadores móveis compatíveis, o botão também pode solicitar tela cheia para girar a apresentação. Nos demais, ele alterna a disposição dos elementos sem girar fisicamente o visor.
 
 No mapa, abra **Árvore de habilidades**. Cada classe começa com um ponto e recebe mais um a cada cinco níveis. A habilidade inicial dá acesso aos dois ramos de aprimoramento, disponíveis nos níveis 5 e 10. Cada ponto aumenta em 10% o multiplicador de dano da habilidade escolhida, até o grau 3, sem aumentar o custo de mana. Os graus são salvos no personagem, e as habilidades continuam disponíveis pelos níveis usuais.
+
+## Mapa em tela cheia
+
+Toque no chão para caminhar, arraste para explorar e use dois dedos, a roda do mouse ou os botões **−** e **+** para controlar o zoom. O botão **⌖** centraliza no personagem. A vida e a mana aparecem durante as batalhas. Inventário, árvore de habilidades, descanso e saída ficam em **Menu**.
+
+O Vale do Freixo se conecta ao Bosque Ocidental e às Ruínas do Freixo. O espaço fora das áreas criadas permanece escuro. Para acrescentar uma região, configure o terreno e os obstáculos em `shared/world-map.ts`. O cliente e o servidor usam essa mesma definição.

@@ -1,6 +1,7 @@
 import './style.css';
 import {classes,distance,monsters,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
 import {figure,mountWorld,World} from './world.js';
+import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
 const controls=document.querySelector<HTMLElement>('#controls')!;
@@ -108,7 +109,7 @@ async function act(action:string,data:object={},after?:()=>void){
       await strike(false);
     }
     save=reply.save!;
-    if(action==='fight') inform('');
+    if(action==='fight'||action==='move') inform('');
     render(result.path);
     if(action==='fight'&&result.events.length) void strike(true);
     if(result.events.length) inform(result.events.join(' '));
@@ -263,7 +264,7 @@ async function strike(enemy:boolean){
 function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const spawn=spawns[battle.spawn];
   const {kind}=spawn;
-  arena.dataset.terrain=terrainAt(spawn);
+  arena.dataset.terrain=terrainAt(spawn)??'forest';
   const foe=monsters[kind];
   const boss='boss' in foe;
   const a=stats(p);
@@ -317,6 +318,14 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   content.append(top,log,stage,actions);
   arena.replaceChildren(content);
 }
+function openMapMenu(){
+  show('Menu do mapa',[
+    button('Árvore de habilidades',openSkillTree,'secondary'),
+    button('Inventário',inventory,'secondary'),
+    button('Descansar',()=>{modal.close();void act('rest');},'secondary'),
+    button('Sair',()=>{modal.close();logout();},'secondary'),
+  ]);
+}
 function render(path:Point[]=[]){
   clearTimeout(respawnTimer);
   const wasBattling=!arena.hidden;
@@ -325,6 +334,7 @@ function render(path:Point[]=[]){
   arena.hidden=!battling;
   shell.inert=battling;
   document.body.classList.toggle('in-battle',battling);
+  document.body.classList.toggle('in-world',Boolean(save)&&!battling);
   if(save?.state.battle){
     renderBattle(save.state,save.state.battle);
     return;
@@ -342,18 +352,23 @@ function render(path:Point[]=[]){
   if(!token){login();return;}
   if(!save){choose();return;}
   const p=save.state;
-  const a=stats(p);
   const heading=text('div','','summary');
-  heading.append(text('strong',p.name+' · Nv. '+p.level),text('span','◈ '+p.gold+' ouro'));
-  const bars=text('div','','bars');
-  bars.append(meter('HP',p.hp,a[0],'hp'),meter('MP',p.mp,a[1],'mp'));
-  screen.replaceChildren(heading,bars,p.level<50?meter('XP',p.xp,xpRequired(p.level),'xp'):text('small','Nível máximo'));
+  const role=classes[p.class];
+  const identity=text('div','','map-identity');
+  identity.append(text('strong',p.name+' · Nv. '+p.level),
+    text('small',(p.female?role.feminine:role.name)+' · '+(areaAt(p.pos)?.name??'Vale do Freixo')));
+  heading.append(identity,text('span','◈ '+p.gold+' ouro'));
+  screen.replaceChildren(heading,p.level<50?meter('XP',p.xp,xpRequired(p.level),'xp'):text('small','Nível máximo'));
   if(!scene){
     board.setAttribute('aria-busy','true');
     scene=new World();
-    scene.onMove=pt=>{if(save&&distance(save.state.pos,pt)) void act('move',pt);};
+    scene.onMove=pt=>{
+      if(!areaAt(pt)){inform('Área ainda não desbloqueada.');return;}
+      if(save&&distance(save.state.pos,pt)) void act('move',pt);
+    };
     scene.onMonster=inspect;
     scene.onRest=()=>void act('rest');
+    scene.onWalk=moving=>{board.dataset.walking=String(moving);};
     scene.onReady=()=>{
       ready=true;
       if(save&&!save.state.battle) scene?.updateState(save.state);
@@ -367,7 +382,15 @@ function render(path:Point[]=[]){
   }
   const respawns=Object.values(p.respawn).filter(t=>t>Date.now());
   if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-Date.now()+25);
-  controls.replaceChildren(button('Árvore de habilidades',openSkillTree),button('Inventário',inventory,'secondary'),button('Descansar',()=>void act('rest'),'secondary'),button('Sair',logout,'secondary'));
+  const zoom=button('+',()=>scene?.zoom(1.28),'secondary');
+  zoom.setAttribute('aria-label','Aproximar mapa');
+  const unzoom=button('−',()=>scene?.zoom(1/1.28),'secondary');
+  unzoom.setAttribute('aria-label','Afastar mapa');
+  const center=button('⌖',()=>scene?.recenter(),'secondary');
+  center.setAttribute('aria-label','Centralizar no personagem');
+  const camera=text('div','','map-camera');
+  camera.append(unzoom,center,zoom);
+  controls.replaceChildren(button('Menu',openMapMenu,'secondary'),camera);
 }
 void run(async()=>{
   const cfg=await api('/config');

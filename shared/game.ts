@@ -6,32 +6,8 @@ export const classes = {
 export type Class = keyof typeof classes;
 export type Point = {x:number;y:number};
 export const home = {x:3,y:9};
-export function terrainAt(p:Point) {
-  return p.y<=2 && p.x>=4 && p.x<=7 ? 'ruins' : 'forest';
-}
-export const size = {x:11,y:13};
-export const trees = [{x:1,y:2},{x:3,y:1},{x:1,y:6},{x:2,y:5},{x:8,y:2},{x:8,y:3},{x:9,y:6},{x:7,y:8},{x:9,y:10},{x:1,y:11},{x:6,y:11},{x:2,y:8},{x:7,y:4},{x:4,y:3}];
-const same = (a:Point,b:Point) => a.x===b.x && a.y===b.y;
+export {terrainAt,route,walkable} from './world-map.js';
 export const distance = (a:Point,b:Point) => Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-export function walkable(p:Point) {
-  return Number.isInteger(p.x) && Number.isInteger(p.y) && p.x>=0 && p.x<size.x && p.y>=0 && p.y<size.y && !trees.some(t=>same(t,p));
-}
-export function route(from:Point,to:Point):Point[] {
-  if(!walkable(to)) return [];
-  const queue:Point[][]=[[from]];
-  const visited=new Set([from.x+','+from.y]);
-  for(const path of queue){
-    const p=path[path.length-1];
-    if(same(p,to)) return path.slice(1);
-    for(const next of [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}]){
-      const key=next.x+','+next.y;
-      if(!walkable(next)||visited.has(key)) continue;
-      visited.add(key);
-      queue.push([...path,next]);
-    }
-  }
-  return [];
-}
 export const monsters = {
   slime:{name:'Slime',level:1,hp:40,atk:8,def:2,res:2,agi:3,xp:25,gold:10},
   goblin:{name:'Goblin',level:3,hp:80,atk:14,def:5,res:3,agi:9,xp:50,gold:20},
@@ -42,6 +18,7 @@ export const monsters = {
 export const spawns = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',x:3,y:3},{kind:'skeleton',x:6,y:1},{kind:'guardian',x:5,y:1},
+  {kind:'wolf',x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6},
 ] as const;
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
 export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean};
