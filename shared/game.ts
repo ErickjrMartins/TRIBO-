@@ -46,7 +46,7 @@ export const spawns = [
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
 export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean};
 export type Battle = {spawn:number;hp:number;poison:number};
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;skillRanks?:number[]};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function stats(p:Player) {
   const c=classes[p.class];
@@ -62,11 +62,24 @@ export function damage(power:number, multiplier:number, mitigation:number, roll:
   return guard?Math.max(1,Math.round(value/2)):value;
 }
 export const skillLevels=[1,5,10];
-export function skill(c:Class,index:number) {
+export function skill(c:Class,index:number,rank=0) {
   return {
     name:classes[c].skills[index],
     level:skillLevels[index], cost:(c==='mago'?[12,18,28]:[8,14,18])[index],
-    multiplier:(c==='mago'?[1.6,1.8,2.2]:[1.5,0.9,c==='guerreiro'?1.3:1.2])[index],
+    multiplier:(c==='mago'?[1.6,1.8,2.2]:[1.5,0.9,c==='guerreiro'?1.3:1.2])[index]*(1+rank/10),
     hits:c!=='mago'&&index===1?2:1,
   };
+}
+
+export const maxSkillRank=3;
+export function skillPoints(p:Player){
+  return 1+Math.floor(p.level/5)-(p.skillRanks??[]).reduce((total,rank)=>total+rank,0);
+}
+
+export function skillUpgradeRequirement(p:Player,index:number){
+  if(p.level<skillLevels[index]) return 'Nível '+skillLevels[index]+' necessário';
+  if((p.skillRanks?.[index]??0)>=maxSkillRank) return 'Grau máximo';
+  if(index>0&&!p.skillRanks?.[0]) return 'Aprimore '+classes[p.class].skills[0]+' primeiro';
+  if(skillPoints(p)<1) return 'Sem pontos disponíveis';
+  return '';
 }

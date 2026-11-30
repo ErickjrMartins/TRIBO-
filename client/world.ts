@@ -4,67 +4,60 @@ import {home, monsters, size, spawns, terrainAt, trees, type Player, type Point}
 const tile=32;
 const width=size.x*tile;
 const height=size.y*tile;
-const hues={guerreiro:0xbc883f,arqueiro:0x527746,mago:0x7d4c9b,slime:0x8fcc70,goblin:0x758549,wolf:0x8d8a82,skeleton:0xdfcfab,guardian:0x68877e};
-export function figure(kind:keyof typeof hues,female=false){
+export type FigureKind = Player['class'] | keyof typeof monsters;
+const artwork = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./art/*.webp',{eager:true,query:'?url',import:'default'}))
+    .map(([path,url])=>[path.slice('./art/'.length,-'.webp'.length),url]),
+);
+const fallbackKinds=['skeleton','guardian'] as const;
+
+function fallbackFigure(kind:typeof fallbackKinds[number]){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=32;
   const ctx=canvas.getContext('2d')!;
-  const rect=(color:number,x:number,y:number,w:number,h:number)=>{
-    ctx.fillStyle='#'+color.toString(16).padStart(6,'0');
+  const rect=(color:string,x:number,y:number,w:number,h:number)=>{
+    ctx.fillStyle=color;
     ctx.fillRect(x,y,w,h);
   };
-  const c=hues[kind];
-  if(kind==='slime'){
-    rect(0x243b27,3,16,26,12);
-    rect(0x315f39,4,14,24,12);
-    rect(0x538950,7,9,18,16);
-    rect(c,9,7,14,15);
-    rect(0xc7e49a,10,9,8,3);
-    rect(0x283525,12,16,3,4);
-    rect(0x283525,20,16,3,4);
-  }else if(kind==='wolf'){
-    rect(0x343737,3,16,24,12);
-    rect(c,5,14,20,10);
-    rect(0xa7a198,19,9,10,12);
-    rect(0x555252,20,6,3,7);
-    rect(0x555252,26,7,3,7);
-    rect(0xeac76b,24,13,3,2);
-    rect(0x292722,28,17,3,3);
+  const boss=kind==='guardian';
+  rect('#211e21',7,13,18,12);
+  rect('#282622',8,24,6,6);
+  rect('#282622',19,24,6,6);
+  rect(boss?'#68877e':'#dfcfab',9,12,15,14);
+  rect('#5b4634',9,3,15,11);
+  rect('#f1ddaf',12,7,10,8);
+  rect('#281e23',14,9,2,2);
+  rect('#281e23',19,9,2,2);
+  rect('#3a2d29',10,19,13,2);
+  rect('#d0aa63',15,19,3,2);
+  if(boss){
+    rect('#2a333a',7,3,19,7);
+    rect('#d6a65d',7,1,4,7);
+    rect('#d6a65d',15,0,3,7);
+    rect('#d6a65d',22,1,4,7);
+    rect('#7ae8c2',12,10,3,2);
+    rect('#7ae8c2',19,10,3,2);
+    rect('#4b6763',5,15,7,9);
+    rect('#ccbd8c',26,5,3,18);
+    rect('#6caa94',23,20,9,2);
   }else{
-    const cloak=kind==='mago'||kind==='arqueiro';
-    rect(0x211e21,7,13,18,12);
-    rect(0x282622,8,24,6,6);
-    rect(0x282622,19,24,6,6);
-    rect(c,9,12,15,14);
-    rect(cloak?c:0x5b4634,9,3,15,11);
-    rect(kind==='mago'?0x22152c:kind==='skeleton'?0xf1ddaf:kind==='goblin'?0x9fa75c:0xdca67b,12,7,10,8);
-    rect(0x281e23,14,9,2,2);
-    rect(0x281e23,19,9,2,2);
-    rect(0x3a2d29,10,19,13,2);
-    rect(0xd0aa63,15,19,3,2);
-    if(kind==='guardian'){
-      rect(0x2a333a,7,3,19,7);
-      rect(0xd6a65d,7,1,4,7);
-      rect(0xd6a65d,15,0,3,7);
-      rect(0xd6a65d,22,1,4,7);
-      rect(0x7ae8c2,12,10,3,2);
-      rect(0x7ae8c2,19,10,3,2);
-      rect(0x4b6763,5,15,7,9);
-      rect(0xccbd8c,26,5,3,18);
-      rect(0x6caa94,23,20,9,2);
-    }
-    if(female&&kind!=='mago') rect(0xa95938,9,9,3,10);
-    if(kind==='guerreiro'||kind==='skeleton'){
-      rect(0xbdb6a5,5,14,6,4);
-      rect(0xbdb6a5,22,14,5,4);
-      rect(0xe0d8be,28,9,2,15);
-    }else{
-      rect(0x9c7549,25,7,2,21);
-      rect(kind==='mago'?0xe69cff:0xe0b67d,24,4,4,5);
-      if(female&&kind==='mago') rect(0xd5a85f,11,15,10,2);
-    }
+    rect('#bdb6a5',5,14,6,4);
+    rect('#bdb6a5',22,14,5,4);
+    rect('#e0d8be',28,9,2,15);
   }
   return canvas;
+}
+
+export function figure(kind:FigureKind,female=false){
+  if(kind==='skeleton'||kind==='guardian') return fallbackFigure(kind);
+  const image=document.createElement('img');
+  image.src=artwork[kind+(female?'-f':'')];
+  image.alt='';
+  return image;
+}
+
+function fitSprite(sprite:Phaser.GameObjects.Image,width:number,height:number){
+  sprite.setScale(Math.min(width/sprite.width,height/sprite.height));
 }
 
 export class World extends Phaser.Scene {
@@ -74,11 +67,11 @@ export class World extends Phaser.Scene {
   onMonster=(id:number)=>{};
   onRest=()=>{};
   onReady=()=>{};
+  preload(){
+    for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
+  }
   create(){
-    for(const kind of Object.keys(hues) as (keyof typeof hues)[]){
-      this.textures.addCanvas(kind,figure(kind));
-      if(kind==='guerreiro'||kind==='arqueiro'||kind==='mago') this.textures.addCanvas(kind+'-f',figure(kind,true));
-    }
+    for(const kind of fallbackKinds) this.textures.addCanvas(kind,fallbackFigure(kind));
     const ground=this.add.graphics();
     const decoration=new Phaser.Math.RandomDataGenerator(['vale-freixo']);
     for(let y=0;y<size.y;y++) for(let x=0;x<size.x;x++){
@@ -114,17 +107,29 @@ export class World extends Phaser.Scene {
   updateState(p:Player,path:Point[]=[]){
     for(const enemy of this.enemies) enemy.destroy();
     this.enemies=[];
-    if(!this.player) this.player=this.add.image(0,0,p.class+(p.female?'-f':'')).setDepth(1);
-    this.player.setTexture(p.class+(p.female?'-f':''));
+    const key=p.class+(p.female?'-f':'');
+    const player=this.player??=this.add.image(0,0,key).setOrigin(.5,.72).setDepth(1);
+    this.tweens.killTweensOf(player);
+    player.setTexture(key).setFlipX(false);
+    fitSprite(player,31,36);
     const coord=(pt:Point)=>({x:pt.x*tile+16,y:pt.y*tile+16});
-    this.tweens.killTweensOf(this.player);
     if(path.length){
-      this.tweens.chain({targets:this.player,tweens:path.map(pt=>({...coord(pt),duration:60}))});
-    }else this.player.setPosition(coord(p.pos).x,coord(p.pos).y);
+      this.tweens.chain({targets:player,tweens:path.map(pt=>{
+        const target=coord(pt);
+        return {...target,duration:60,onStart:()=>{
+          const sideways=target.x!==player.x;
+          const suffix=sideways?'-side':target.y<player.y?'-back':'';
+          player.setTexture(key+suffix).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
+          fitSprite(player,31,36);
+        }};
+      })});
+    }else player.setPosition(coord(p.pos).x,coord(p.pos).y);
     spawns.forEach((spawn,id)=>{
       if((p.respawn[id]??0)>Date.now()) return;
       const {x,y}=coord(spawn);
-      const sprite=this.add.image(x,y,spawn.kind).setDepth(1).setInteractive({useHandCursor:true});
+      const sprite=this.add.image(x,y,spawn.kind).setDepth(1);
+      fitSprite(sprite,30,28);
+      sprite.setInteractive({useHandCursor:true});
       const m=monsters[spawn.kind];
       const label=this.add.text(x,y+11,'boss' in m?'Guardião '+m.level:m.name+' '+m.level,{fontSize:'9px',color:'#fff1c7',backgroundColor:'#262c23'}).setOrigin(.5,0).setDepth(1);
       sprite.on('pointerdown',(_p:unknown,_x:unknown,_y:unknown,event:Phaser.Types.Input.EventData)=>{

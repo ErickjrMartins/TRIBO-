@@ -26,7 +26,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.getByLabel('Nome do personagem').fill('Iara');
         await page.getByRole('button',{name:/Maga Bola de Fogo/}).tap();
         await page.getByRole('button',{name:'Entrar no mapa'}).tap();
-        const canvas=page.locator('#world canvas');
+        const canvas=page.locator('#world[aria-busy=false] canvas');
         await canvas.waitFor();
         const box=await canvas.boundingBox();
         assert.ok(box);
@@ -36,6 +36,13 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
           assert.ok(current);
           await page.touchscreen.tap(current.x+current.width*x/352,current.y+current.height*y/416);
         };
+        const dialog=page.locator('dialog');
+        await page.getByRole('button',{name:'Árvore de habilidades'}).tap();
+        await dialog.getByText('Pontos disponíveis: 1', {exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Aprimorar · 1 ponto'}).tap();
+        await dialog.getByText('Pontos disponíveis: 0', {exact:true}).waitFor();
+        await dialog.getByText('Bônus de dano: +10%', {exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Fechar'}).tap();
         const moved=page.waitForResponse(r=>r.url().endsWith('/api/player/action')&&r.request().postDataJSON().action==='move');
         await tap(176,304);
         assert.equal((await moved).status(),200);
@@ -47,6 +54,12 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.deepEqual(size,{x:0,y:0,...viewport});
         const actions=await arena.getByRole('navigation').boundingBox();
         assert.ok(actions && actions.y+actions.height>=viewport.height-16);
+        await page.waitForFunction(()=>{
+          const sprites=[...document.querySelectorAll<HTMLImageElement>('#battle img.fighter-art')];
+          return sprites.length===2&&sprites.every(img=>img.complete&&img.naturalWidth>0);
+        });
+        assert.match(await arena.locator('.hero img').getAttribute('src')??'',/mago-f/);
+        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/slime/);
         const art=await arena.locator('.hero .fighter-art').boundingBox();
         const hp=await arena.getByRole('progressbar',{name:'HP',exact:true}).boundingBox();
         const mp=await arena.getByRole('progressbar',{name:'MP',exact:true}).boundingBox();
@@ -67,6 +80,9 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.getByText('Iara · Nv. 1').waitFor();
         assert.match(await page.locator('.summary').innerText(),/10 ouro/);
         assert.match(await page.locator('.xp').innerText(),/25\/100/);
+        await page.getByRole('button',{name:'Árvore de habilidades'}).tap();
+        await dialog.getByText('Bônus de dano: +10%', {exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Fechar'}).tap();
         await canvas.waitFor();
         const movedNorth=page.waitForResponse(r=>r.url().endsWith('/api/player/action')&&r.request().postDataJSON().action==='move');
         await tap(176,80);
@@ -94,6 +110,13 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const flee=await arena.getByRole('button',{name:'Fugir'}).boundingBox();
         assert.ok(attack&&flee&&attack.y===flee.y);
         assert.equal(await mana.getAttribute('value'),'96');
+        await arena.getByRole('button',{name:'Girar para vertical'}).tap();
+        assert.equal(await page.locator('html').getAttribute('data-layout'),'portrait');
+        const portraitFlee=await arena.getByRole('button',{name:'Fugir'}).boundingBox();
+        const portraitAttack=await arena.getByRole('button',{name:'Atacar'}).boundingBox();
+        assert.ok(portraitFlee&&portraitAttack&&portraitFlee.y>portraitAttack.y);
+        await arena.getByRole('button',{name:'Girar para horizontal'}).tap();
+        assert.equal(await page.locator('html').getAttribute('data-layout'),'landscape');
         await page.getByRole('button',{name:'Fugir'}).tap();
         await page.getByRole('heading',{name:'Retirada'}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();

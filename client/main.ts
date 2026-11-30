@@ -1,5 +1,5 @@
 import './style.css';
-import {classes,distance,monsters,skill,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
+import {classes,distance,monsters,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
 import {figure,mountWorld,World} from './world.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -19,6 +19,36 @@ let scene:World|undefined;
 let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let respawnTimer:number|undefined;
+type Layout='portrait'|'landscape';
+const physicalLayout=window.matchMedia('(orientation: landscape)');
+let layoutPreference=sessionStorage.getItem('tribo.layout') as Layout|null;
+
+function refreshLayout(){
+  const layout=layoutPreference??(physicalLayout.matches?'landscape':'portrait');
+  document.documentElement.dataset.layout=layout;
+  for(const toggle of document.querySelectorAll<HTMLButtonElement>('.orientation-toggle')){
+    toggle.textContent=layout==='portrait'?'Girar para horizontal':'Girar para vertical';
+  }
+  requestAnimationFrame(()=>{if(ready) scene?.scale.refresh();});
+}
+
+function orientationButton(){
+  const layout=document.documentElement.dataset.layout;
+  return button(layout==='portrait'?'Girar para horizontal':'Girar para vertical',()=>{
+    layoutPreference=document.documentElement.dataset.layout==='portrait'?'landscape':'portrait';
+    sessionStorage.setItem('tribo.layout',layoutPreference);
+    refreshLayout();
+    const orientation=window.screen.orientation as ScreenOrientation & {lock?:(mode:Layout)=>Promise<void>};
+    if(navigator.maxTouchPoints>0&&orientation?.lock){
+      const selected=layoutPreference;
+      const enterFullscreen=document.fullscreenElement?Promise.resolve():document.documentElement.requestFullscreen?.();
+      void enterFullscreen?.then(()=>orientation.lock!(selected)).catch(()=>{ /* O modo de interface já foi aplicado. */ });
+    }
+  },'secondary orientation-toggle');
+}
+physicalLayout.addEventListener('change',refreshLayout);
+refreshLayout();
+document.querySelector('header')!.append(orientationButton());
 
 async function api(path:string,method='GET',body?:object):Promise<Reply>{
   const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
@@ -70,7 +100,7 @@ async function run(action:()=>Promise<void>){
   catch(error){inform((error as Error).message);}
   finally{working=false;}
 }
-async function act(action:string,data:object={}){
+async function act(action:string,data:object={},after?:()=>void){
   await run(async()=>{
     const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
     const result=reply.result!;
@@ -83,6 +113,7 @@ async function act(action:string,data:object={}){
     if(action==='fight'&&result.events.length) void strike(true);
     if(result.events.length) inform(result.events.join(' '));
     if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
+    after?.();
   });
 }
 function logout(){
@@ -178,6 +209,26 @@ function inventory(){
   });
   show('Inventário',[text('p',p.items.length+'/24 equipamentos · '+p.potions+' poções'),...items]);
 }
+function openSkillTree(){
+  const p=save!.state;
+  const branch=text('div','','skill-tree');
+  for(const index of [0,1,2]){
+    const rank=p.skillRanks?.[index]??0;
+    const s=skill(p.class,index,rank);
+    const requirement=skillUpgradeRequirement(p,index);
+    const node=text('article','','skill-node');
+    node.append(
+      text('strong',s.name),
+      text('small','Nv. '+s.level+' · '+s.cost+' MP · Grau '+rank+'/'+maxSkillRank),
+      text('p',rank?'Bônus de dano: +'+rank*10+'%':'Dano base'),
+    );
+    const upgrade=button(requirement||'Aprimorar · 1 ponto',()=>void act('upgradeSkill',{skill:index},openSkillTree),'secondary');
+    upgrade.disabled=Boolean(requirement);
+    node.append(upgrade);
+    branch.append(node);
+  }
+  show('Árvore de habilidades',[text('p','Pontos disponíveis: '+skillPoints(p),'skill-points'),branch]);
+}
 function inspect(id:number){
   if(!save||working) return;
   const spawn=spawns[id];
@@ -218,6 +269,9 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const a=stats(p);
   const content=text('div','','battle-content');
   const top=text('div','','battle-top');
+  const tools=text('div','','battle-tools');
+  tools.append(orientationButton());
+  top.append(tools);
   if(boss){
     top.append(text('span','Chefão · Nv. '+foe.level,'battle-tag'),
       text('h1',foe.name),meter('Vida do chefão',battle.hp,foe.hp,'hp boss-health'));
@@ -248,8 +302,9 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     battleButton('Atacar','⚔',()=>void act('attack'),true),
     battleButton('Habilidades','✦',()=>{
       const abilities=[0,1,2].map(index=>{
-        const s=skill(p.class,index);
-        const b=button(s.name+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
+        const rank=p.skillRanks?.[index]??0;
+        const s=skill(p.class,index,rank);
+        const b=button(s.name+(rank?' · Grau '+rank:'')+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
         b.disabled=p.level<s.level||p.mp<s.cost;
         return b;
       });
@@ -294,11 +349,17 @@ function render(path:Point[]=[]){
   bars.append(meter('HP',p.hp,a[0],'hp'),meter('MP',p.mp,a[1],'mp'));
   screen.replaceChildren(heading,bars,p.level<50?meter('XP',p.xp,xpRequired(p.level),'xp'):text('small','Nível máximo'));
   if(!scene){
+    board.setAttribute('aria-busy','true');
     scene=new World();
     scene.onMove=pt=>{if(save&&distance(save.state.pos,pt)) void act('move',pt);};
     scene.onMonster=inspect;
     scene.onRest=()=>void act('rest');
-    scene.onReady=()=>{ready=true;if(save&&!save.state.battle) scene?.updateState(save.state);};
+    scene.onReady=()=>{
+      ready=true;
+      if(save&&!save.state.battle) scene?.updateState(save.state);
+      board.setAttribute('aria-busy','false');
+      scene?.scale.refresh();
+    };
     mapGame=mountWorld(scene);
   }else if(ready){
     if(wasBattling||boardWasHidden) scene.scale.refresh();
@@ -306,7 +367,7 @@ function render(path:Point[]=[]){
   }
   const respawns=Object.values(p.respawn).filter(t=>t>Date.now());
   if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-Date.now()+25);
-  controls.replaceChildren(button('Inventário',inventory),button('Descansar',()=>void act('rest'),'secondary'),button('Sair',logout,'secondary'));
+  controls.replaceChildren(button('Árvore de habilidades',openSkillTree),button('Inventário',inventory,'secondary'),button('Descansar',()=>void act('rest'),'secondary'),button('Sair',logout,'secondary'));
 }
 void run(async()=>{
   const cfg=await api('/config');

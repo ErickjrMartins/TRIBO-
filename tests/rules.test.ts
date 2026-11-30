@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {damage,route,stats,walkable,xpRequired} from '../shared/game.js';
+import {damage,route,skill,skillPoints,stats,walkable,xpRequired} from '../shared/game.js';
 import {apply,gainXp,loot,newPlayer} from '../server/rules.js';
 
 test('dano físico, mágico, crítico, defesa e limites',()=>{
@@ -70,4 +70,28 @@ test('chefão garante equipamento exclusivo da classe',()=>{
   const item=loot('arqueiro',6,()=>.5);
   assert.equal(item?.name,'Arco do Guardião');
   assert.equal(item?.level,10);
+});
+
+test('árvore exige nível e pré-requisito e aplica o grau no servidor',()=>{
+  const p=newPlayer('Teste','mago',true);
+  assert.equal(skillPoints(p),1);
+  assert.throws(()=>apply(p,{action:'upgradeSkill',skill:1}),/Nível 5/);
+  p.level=5;
+  assert.throws(()=>apply(p,{action:'upgradeSkill',skill:1}),/primeiro/);
+  p.level=1;
+  apply(p,{action:'upgradeSkill',skill:0});
+  assert.equal(skillPoints(p),0);
+  assert.throws(()=>apply(p,{action:'upgradeSkill',skill:0}),/Sem pontos/);
+  p.level=5;
+  apply(p,{action:'upgradeSkill',skill:1});
+  assert.deepEqual(p.skillRanks,[1,1,0]);
+  apply(p,{action:'move',x:6,y:2});
+  apply(p,{action:'fight',spawn:5},()=>.5);
+  assert.throws(()=>apply(p,{action:'upgradeSkill',skill:0}),/Termine a batalha/);
+  const before=p.battle!.hp;
+  const mp=p.mp;
+  apply(p,{action:'skill',skill:1},()=>.5);
+  const spell=skill('mago',1,1);
+  assert.equal(before-p.battle!.hp,damage(stats(p)[3],spell.multiplier,8,.5));
+  assert.equal(mp-p.mp,spell.cost);
 });

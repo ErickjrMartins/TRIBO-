@@ -4,3 +4,7 @@ XP por nível = floor(100 × nível ^ 1,5), com excedente e teto 50.
 Dano = max(1, round(poder × multiplicador × 100 / (100 + mitigação) × variação)).
 Poder físico usa ATK e mitigação DEF, magia usa MAG e RES. Variação de 0,90 a 1,10, crítico de 1,5× com chance máxima de 50%, defesa de 0,5×.
 Valores editáveis em shared/game.ts. Ouro vem das batalhas. Compras pertencem a etapas futuras.
+
+## Aprimoramento de habilidades
+
+O personagem começa com um ponto e ganha mais um por bloco de cinco níveis. As habilidades continuam disponíveis nos níveis 1, 5 e 10. Os dois ramos avançados exigem pelo menos um grau na habilidade inicial. Cada grau custa um ponto e adiciona 10% ao multiplicador de dano da habilidade, até três graus. O custo de mana permanece igual.

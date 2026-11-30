@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {classes, damage, distance, home, monsters, route, skill, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {classes, damage, distance, home, monsters, route, skill, skillUpgradeRequirement, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
 export function insist(condition:unknown,message:string): asserts condition {
   if(!condition) throw new Error(message);
@@ -70,6 +70,17 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push(item.name+' equipado.');
     return result;
   }
+  if(input.action==='upgradeSkill'){
+    insist(!p.battle,'Termine a batalha primeiro.');
+    const index=input.skill;
+    insist(typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3,'Habilidade inválida.');
+    const requirement=skillUpgradeRequirement(p,index);
+    insist(!requirement,requirement);
+    p.skillRanks??=[0,0,0];
+    p.skillRanks[index]++;
+    result.events.push(classes[p.class].skills[index]+' aprimorada.');
+    return result;
+  }
   const a=stats(p);
   const enemyTurn=(guard=false)=>{
     const match=p.battle!;
@@ -116,7 +127,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const useSkill=input.action==='skill';
       const index=input.skill;
       insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3),'Habilidade inválida.');
-      const s=useSkill?skill(p.class,index as number):{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
+      const s=useSkill?skill(p.class,index as number,p.skillRanks?.[index as number]):{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
       insist(p.level>=s.level&&p.mp>=s.cost,'Nível ou mana insuficiente.');
       const shieldSkill=useSkill&&p.class==='guerreiro'&&index===2;
       insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
