@@ -1,6 +1,7 @@
 import './style.css';
 import {classes,distance,monsters,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
 import {figure,mountWorld,World} from './world.js';
+import {heroBattleArt} from './battle-art.js';
 import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -20,6 +21,7 @@ let scene:World|undefined;
 let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let respawnTimer:number|undefined;
+let battleHero:{key:string;element:HTMLPictureElement|HTMLImageElement}|undefined;
 type Layout='portrait'|'landscape';
 const physicalLayout=window.matchMedia('(orientation: landscape)');
 let layoutPreference=sessionStorage.getItem('tribo.layout') as Layout|null;
@@ -280,9 +282,12 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const stage=text('div','','battle-stage');
   const hero=text('div','','fighter hero');
   const opponent=text('div','','fighter foe'+(boss?' boss':''));
-  const heroArt=figure(p.class,p.female);
+  const heroKey=p.class+':'+p.female;
+  if(battleHero?.key!==heroKey) battleHero={key:heroKey,element:heroBattleArt(p)};
+  const heroArt=battleHero.element;
+  const heroSprite=heroArt instanceof HTMLPictureElement?heroArt.querySelector('img')!:heroArt;
   const foeArt=figure(kind);
-  heroArt.className=foeArt.className='fighter-art';
+  heroSprite.className=foeArt.className='fighter-art';
   heroArt.setAttribute('aria-hidden','true');
   foeArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
@@ -339,7 +344,10 @@ function render(path:Point[]=[]){
     renderBattle(save.state,save.state.battle);
     return;
   }
-  if(wasBattling) arena.replaceChildren();
+  if(wasBattling){
+    battleHero=undefined;
+    arena.replaceChildren();
+  }
   screen.hidden=false;
   board.hidden=!save;
   controls.hidden=!save;

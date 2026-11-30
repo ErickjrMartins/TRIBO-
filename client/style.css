@@ -221,3 +221,5 @@ body.in-world #controls button{flex:initial;pointer-events:auto;background:#1c27
 .map-camera{display:flex;gap:5px}
 .map-camera button{min-width:44px;padding-inline:8px;font-size:1.1rem}
 [data-layout=landscape] body.in-world #screen{top:max(8px,env(safe-area-inset-top))}
+
+.fighter-body picture{display:block;width:100%}
