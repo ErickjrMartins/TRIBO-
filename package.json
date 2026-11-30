@@ -1,0 +1,45 @@
+{
+  "name": "tribo",
+  "version": "1.0.0",
+  "description": "RPG medieval em orientação vertical. Consulte GAME_DESIGN.md para a visão completa e ROADMAP.md para o recorte da Fase 1.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite --host 0.0.0.0\"",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "start": "tsx server/index.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ErickjrMartins/TRIBO-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ErickjrMartins/TRIBO-/issues"
+  },
+  "homepage": "https://github.com/ErickjrMartins/TRIBO-#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "phaser": "^3.90.0",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "concurrently": "^10.0.7",
+    "playwright": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,44 @@
+# TRIBO
+
+RPG medieval em orientação vertical. Consulte GAME_DESIGN.md para a visão completa e ROADMAP.md para o recorte da Fase 1.
+
+## Executar
+
+Use Node.js 24 e npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Abra http://localhost:5173 no navegador. O servidor escuta em 127.0.0.1:3001. Crie uma conta de teste com um e-mail fictício e senha de pelo menos oito caracteres. Por padrão, o progresso fica em `data/tribo.sqlite`, no servidor local. Apontar `TRIBO_DB` para outro arquivo cria um ambiente separado.
+
+Toque no terreno para andar. Toque em um slime, aproxime-se e confirme **Enfrentar**. Use habilidades, ataque ou defenda. Os equipamentos sorteados vão para **Inventário**, onde podem ser equipados. O acampamento recupera HP e MP gratuitamente. Saia e entre com a mesma conta para recuperar o personagem.
+
+## Configurar Supabase
+
+Copie `.env.example` para `.env`. Configure `SUPABASE_URL`, `SUPABASE_PUBLIC_KEY` (publishable ou anon) e `DATABASE_URL` (conexão direta ou pooler de sessão, com SSL conforme o painel do Supabase). Habilite cadastro por e-mail e senha em Authentication e configure as URLs de confirmação. O usuário PostgreSQL configurado precisa ter privilégios para criar a tabela de personagens e acessar seus registros pelo servidor. O esquema está em `server/schema.sql`. O cliente conversa somente com a API do jogo. Ao usar confirmação de e-mail, confirme o cadastro antes de entrar. O modo local funciona sem essas variáveis.
+
+## Verificar
+
+```sh
+npm run check
+npm test
+npm run build
+npm start
+```
+
+Após o build, `npm start` também serve o cliente em http://127.0.0.1:3001. Para mudar a porta no modo Vite, ajuste também o destino em `vite.config.ts`.
+
+## Escopo do protótipo
+
+Inclui contas de teste, seis opções de personagem, mapa sem GPS, quatro tipos de monstros, combate por turnos, itens, ouro, XP e salvamento. Os encontros são individuais. Os sprites provisórios são desenhados pelo jogo. Supabase exige configuração e validação com uma instância real. Multiplayer sincronizado, artes finais, publicação Android e compras ficam para as próximas etapas.
+
+Para rodar também o teste ponta a ponta com toque em Chromium, mantenha o build servido e execute:
+
+```sh
+npx playwright install chromium
+TRIBO_TEST_URL=http://127.0.0.1:3001 npm test
+```
+
+Use `CHROMIUM_PATH` para um Chromium já instalado. O teste mobile cria contas de teste no servidor indicado. O teste da API usa um banco temporário separado.

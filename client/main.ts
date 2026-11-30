@@ -1,0 +1,228 @@
+import './style.css';
+import {classes,distance,monsters,skill,spawns,stats,xpRequired,type Class,type Player,type Point} from '../shared/game.js';
+import {figure,mountWorld,World} from './world.js';
+
+const screen=document.querySelector<HTMLElement>('#screen')!;
+const controls=document.querySelector<HTMLElement>('#controls')!;
+const board=document.querySelector<HTMLElement>('#world')!;
+const notice=document.querySelector<HTMLElement>('#notice')!;
+const modal=document.querySelector<HTMLDialogElement>('#modal')!;
+const mode=document.querySelector<HTMLElement>('#mode')!;
+type Save={revision:number;state:Player};
+type Reply={save?:Save|null;token?:string;message?:string;online?:boolean;result?:{path:Point[];events:string[];outcome:string}};
+let save:Save|null=null;
+let token=sessionStorage.getItem('tribo.session')??'';
+let working=false;
+let scene:World|undefined;
+let ready=false;
+let respawnTimer:number|undefined;
+
+async function api(path:string,method='GET',body?:object):Promise<Reply>{
+  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
+  const data=await response.json();
+  if(response.status===401&&path.startsWith('/player')){
+    token='';
+    sessionStorage.removeItem('tribo.session');
+    save=null;
+    render();
+  }
+  if(!response.ok){
+    if(response.status===409 && data.save){
+      save=data.save;
+      render();
+    }
+    throw new Error(data.error||'Servidor indisponível.');
+  }
+  return data;
+}
+
+function button(label:string,run:()=>void,style=''){
+  const b=document.createElement('button');
+  b.type='button';
+  b.textContent=label;
+  b.className=style;
+  b.onclick=run;
+  return b;
+}
+function text(tag:string,value:string,style=''){
+  const el=document.createElement(tag);
+  el.textContent=value;
+  el.className=style;
+  return el;
+}
+function inform(message:string){ notice.textContent=message; }
+function show(title:string,content:HTMLElement[]){
+  if(modal.open) modal.close();
+  modal.replaceChildren(text('h2',title),...content,button('Fechar',()=>modal.close(),'secondary'));
+  modal.showModal();
+}
+async function run(action:()=>Promise<void>){
+  if(working) return;
+  working=true;
+  try{await action();}
+  catch(error){inform((error as Error).message);}
+  finally{working=false;}
+}
+async function act(action:string,data:object={}){
+  await run(async()=>{
+    const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
+    save=reply.save!;
+    const result=reply.result!;
+    render(result.path);
+    if(action==='attack'||action==='skill') scene?.strike();
+    if(action==='fight'&&result.events.length) scene?.strike(true);
+    if(result.events.length) inform(result.events.join(' '));
+    if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
+  });
+}
+function logout(){
+  void run(async()=>{
+    await api('/player/session','DELETE');
+    token='';
+    sessionStorage.removeItem('tribo.session');
+    save=null;
+    inform('');
+    render();
+  });
+}
+function login(){
+  screen.innerHTML=`
+    <section class="entry">
+      <div class="landscape" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+      <h1>Entre no Vale</h1>
+      <p>Explore a floresta, enfrente criaturas e encontre o seu próximo equipamento.</p>
+      <form>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
+        <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Mínimo de 8 caracteres"></label>
+        <div class="row"><button type="submit" value="login">Entrar</button><button type="submit" value="register" class="secondary">Criar conta</button></div>
+      </form>
+    </section>`;
+  const form=screen.querySelector('form')!;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const which=(event as SubmitEvent).submitter as HTMLButtonElement;
+    void run(async()=>{
+      const reply=await api('/auth/'+(which?.value??'login'),'POST',Object.fromEntries(new FormData(form)));
+      if(!reply.token){inform(reply.message??'Cadastro recebido.');return;}
+      token=reply.token;
+      sessionStorage.setItem('tribo.session',token);
+      save=(await api('/player')).save??null;
+      inform('');
+      render();
+    });
+  };
+}
+function choose(){
+  screen.replaceChildren(text('h1','Escolha seu personagem'),text('p','Escolha a aparência e a classe. As duas versões de cada classe têm os mesmos atributos.'));
+  const name=document.createElement('input');
+  name.placeholder='Nome do personagem';
+  name.maxLength=22;
+  name.setAttribute('aria-label','Nome do personagem');
+  screen.append(name);
+  const grid=text('div','','choices');
+  let selected:{class:Class;female:boolean}|undefined;
+  const cards:HTMLButtonElement[]=[];
+  for(const job of Object.keys(classes) as Class[]) for(const female of [false,true]){
+    const c=classes[job];
+    const card=button('',()=>{
+      selected={class:job,female};
+      for(const other of cards) other.setAttribute('aria-pressed',String(card===other));
+    },'choice '+job);
+    card.setAttribute('aria-pressed','false');
+    const portrait=figure(job,female);
+    portrait.className='portrait';
+    portrait.setAttribute('aria-hidden','true');
+    card.append(portrait,text('strong',female?c.feminine:c.name),text('small',c.skills[0]));
+    cards.push(card);
+    grid.append(card);
+  }
+  screen.append(grid,button('Entrar no mapa',()=>void run(async()=>{
+    if(!selected){inform('Escolha um personagem.');return;}
+    const reply=await api('/player','POST',{name:name.value,...selected});
+    save=reply.save!;
+    inform('Toque no terreno para andar. Toque em um monstro para vê-lo.');
+    render();
+  })),button('Sair',logout,'secondary'));
+}
+function meter(label:string,current:number,max:number,style:string){
+  const wrap=text('div','','meter '+style);
+  const bar=document.createElement('progress');
+  bar.max=max;
+  bar.value=current;
+  bar.setAttribute('aria-label',label);
+  wrap.append(text('span',label+' '+current+'/'+max),bar);
+  return wrap;
+}
+function inventory(){
+  const p=save!.state;
+  const items=p.items.map(item=>{
+    const equipped=p.equipped[item.slot]===item.id;
+    const row=text('div','','loot');
+    const stat=['HP','MP','ATK','MAG','DEF','RES','AGI','CRIT'][item.stat??0];
+    row.append(text('strong',item.name),text('small',item.slot+' · '+item.rarity+' · Nv. '+item.level+' · +'+item.bonus+' '+stat));
+    const equip=button(equipped?'Equipado':'Equipar',()=>{modal.close();void act('equip',{id:item.id});},'secondary');
+    equip.disabled=equipped||p.level<item.level;
+    row.append(equip);
+    return row;
+  });
+  show('Inventário',[text('p',p.items.length+'/24 equipamentos · '+p.potions+' poções'),...items]);
+}
+function inspect(id:number){
+  if(!save||working) return;
+  const spawn=spawns[id];
+  const m=monsters[spawn.kind];
+  const gap=distance(save.state.pos,spawn);
+  const fight=button(gap<=1?'Enfrentar':'Aproximar-se',()=>{
+    modal.close();
+    if(gap<=1) void act('fight',{spawn:id});
+    else void act('move',{x:spawn.x,y:spawn.y}).then(()=>inspect(id));
+  });
+  const portrait=figure(spawn.kind);
+  portrait.className='portrait';
+  show(m.name+' · Nv. '+m.level,[portrait,text('p',m.level>save.state.level+2?'Encontro difícil':'Encontro comum'),text('p',m.xp+' XP · '+m.gold+' ouro · possibilidade de equipamento'),fight]);
+}
+function render(path:Point[]=[]){
+  clearTimeout(respawnTimer);
+  screen.hidden=false;
+  board.hidden=!save;
+  controls.hidden=!save;
+  if(!token){login();return;}
+  if(!save){choose();return;}
+  const p=save.state;
+  const a=stats(p);
+  const heading=text('div','','summary');
+  heading.append(text('strong',p.name+' · Nv. '+p.level),text('span','◈ '+p.gold+' ouro'));
+  const bars=text('div','','bars');
+  bars.append(meter('HP',p.hp,a[0],'hp'),meter('MP',p.mp,a[1],'mp'));
+  screen.replaceChildren(heading,bars,p.level<50?meter('XP',p.xp,xpRequired(p.level),'xp'):text('small','Nível máximo'));
+  if(!scene){
+    scene=new World();
+    scene.onMove=pt=>{if(save&&distance(save.state.pos,pt)) void act('move',pt);};
+    scene.onMonster=inspect;
+    scene.onRest=()=>void act('rest');
+    scene.onReady=()=>{ready=true;if(save) scene?.updateState(save.state);};
+    mountWorld(scene);
+  }else if(ready){scene.updateState(p,path);}
+  const respawns=Object.values(p.respawn).filter(t=>t>Date.now());
+  if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-Date.now()+25);
+  if(p.battle){
+    controls.replaceChildren(button('Atacar',()=>void act('attack')),button('Habilidades',()=>{
+      const abilities=[0,1,2].map(index=>{
+        const s=skill(p.class,index);
+        const b=button(s.name+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
+        b.disabled=p.level<s.level||p.mp<s.cost;
+        return b;
+      });
+      show('Habilidades',abilities);
+    },'secondary'),button('Defender',()=>void act('defend'),'secondary'),button('Itens',()=>show('Itens',[button('Poção de vida ×'+p.potions,()=>{modal.close();void act('potion');},'secondary')]),'secondary'),button('Fugir',()=>void act('flee'),'secondary'));
+  }else{
+    controls.replaceChildren(button('Inventário',inventory),button('Descansar',()=>void act('rest'),'secondary'),button('Sair',logout,'secondary'));
+  }
+}
+void run(async()=>{
+  const cfg=await api('/config');
+  mode.textContent=cfg.online?'Online':'Modo de teste';
+  if(token) save=(await api('/player')).save??null;
+  render();
+});
+render();

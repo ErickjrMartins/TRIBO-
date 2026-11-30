@@ -1,0 +1,1424 @@
+# DESENVOLVIMENTO DE RPG MEDIEVAL MULTIPLAYER ONLINE MOBILE
+
+## 1. OBJETIVO DO PROJETO
+
+Atue como Lead Game Developer, Game Designer, Technical Director, especialista em MMORPG, arquitetura multiplayer, segurança, economia virtual, pixel art e desenvolvimento de jogos mobile.
+
+Desenvolva do zero um RPG medieval de fantasia multiplayer online, com combate por turnos, inspirado nas mecânicas de Orna RPG e Hero of Aethric.
+
+Referência de jogabilidade:
+https://www.youtube.com/watch?v=LZI0K6JQSKY
+
+O projeto deverá ter identidade própria. Não copiar personagens, mapas, códigos, interfaces, nomes exclusivos ou assets dos jogos de referência.
+
+O público-alvo são jogadores iniciantes e casuais que desejam jogar um RPG online sem precisar aprender sistemas extremamente complexos.
+
+O jogo deve ser fácil de aprender, divertido, visualmente atraente e oferecer progressão contínua.
+
+Nome do jogo: provisório, a ser definido posteriormente.
+
+Desenvolvedora: EK Developers.
+
+## 2. DOCUMENTAÇÃO OBRIGATÓRIA
+
+Antes de implementar as funcionalidades, criar os seguintes arquivos na raiz do repositório:
+
+- `AGENTS.md`: instruções permanentes para os agentes responsáveis pelo desenvolvimento.
+- `GAME_DESIGN.md`: documento completo de mecânicas e regras.
+- `ARCHITECTURE.md`: arquitetura técnica do projeto.
+- `BALANCING.md`: fórmulas de combate, progressão e economia.
+- `ROADMAP.md`: etapas de desenvolvimento e funcionalidades futuras.
+- `ASSETS.md`: organização e especificações dos recursos gráficos.
+- `README.md`: instruções para instalação, configuração, execução e testes.
+- `.env.example`: exemplo das variáveis de ambiente, sem credenciais reais.
+
+Manter esses documentos atualizados durante todo o desenvolvimento.
+
+## 3. TECNOLOGIAS
+
+Utilizar preferencialmente:
+
+- TypeScript.
+- Phaser 3 como engine 2D.
+- Vite para desenvolvimento e build.
+- Node.js para o servidor multiplayer.
+- Colyseus para salas multiplayer, sincronização e gerenciamento de sessões.
+- Supabase Auth para autenticação.
+- Supabase PostgreSQL para persistência de dados.
+- Capacitor para empacotamento Android.
+- Google Play Billing para compras internas no Android.
+- Tiled ou sistema equivalente para criação dos mapas.
+
+Organizar o código em módulos independentes.
+
+Separar cliente, servidor, dados compartilhados, configurações de conteúdo e assets.
+
+O projeto deve funcionar no navegador para facilitar os testes e ser preparado para publicação como aplicativo Android.
+
+Priorizar Android. Preparar a arquitetura para uma futura versão iOS.
+
+Não depender exclusivamente de localStorage para armazenar o progresso.
+
+## 4. PLATAFORMA E ORIENTAÇÃO
+
+O jogo será desenvolvido prioritariamente para celulares.
+
+Utilizar orientação vertical, portrait, como padrão inicial.
+
+A interface deverá ser responsiva e adaptável a diferentes resoluções, proporções de tela e densidades de pixels.
+
+Respeitar as áreas seguras dos celulares.
+
+Todos os botões principais deverão ser facilmente acessíveis por toque.
+
+Priorizar estabilidade, carregamento rápido, baixo consumo de memória e desempenho em celulares intermediários.
+
+## 5. DIREÇÃO ARTÍSTICA
+
+Utilizar pixel art medieval de fantasia de alta definição.
+
+Os personagens anexados são a referência visual oficial do projeto.
+
+Cada personagem deverá ser preparado em uma célula de sprite de referência de 264 × 264 pixels, preservando suas proporções e utilizando fundo transparente.
+
+Características visuais:
+
+- Pixel art detalhada.
+- Armaduras medievais.
+- Proporções humanas estilizadas.
+- Espadas, arcos e cajados.
+- Capas e vestimentas detalhadas.
+- Efeitos mágicos luminosos.
+- Sombras consistentes.
+- Ambientes ricos em detalhes.
+
+Os mapas, objetos, monstros, NPCs e chefes devem possuir qualidade visual compatível com os personagens.
+
+Não utilizar cenários excessivamente simples ou pixel art de baixa resolução que contraste com os personagens.
+
+Utilizar perspectiva top-down levemente inclinada para exploração.
+
+Utilizar perspectiva lateral para as batalhas.
+
+A resolução dos tiles deverá ser definida por testes visuais, inicialmente utilizando 64 × 64 ou 128 × 128 pixels.
+
+Preservar a nitidez da pixel art durante o redimensionamento.
+
+Não deformar, esticar ou alterar arbitrariamente os personagens anexados.
+
+## 6. PERSONAGENS INICIAIS
+
+Disponibilizar três classes:
+
+### Guerreiro
+
+- Masculino.
+- Feminino.
+- Especialista em combate físico.
+- Maior quantidade de vida.
+- Maior defesa física.
+- Utiliza espadas, machados e escudos.
+
+### Arqueiro
+
+- Masculino.
+- Feminino.
+- Especialista em ataques à distância.
+- Maior agilidade.
+- Maior chance de ataques críticos.
+- Utiliza arcos e bestas.
+
+### Mago
+
+- Masculino.
+- Feminino.
+- Especialista em ataques mágicos.
+- Maior quantidade de mana.
+- Maior resistência mágica.
+- Utiliza cajados, varinhas e grimórios.
+
+Utilizar as imagens anexadas como personagens iniciais.
+
+Separar os sprites masculinos e femininos nas respectivas direções:
+
+- Frente.
+- Costas.
+- Lateral direita.
+- Lateral esquerda.
+
+A lateral oposta poderá ser espelhada quando isso não comprometer a aparência das armas ou acessórios.
+
+Não considerar as imagens estáticas como animações completas.
+
+Preparar um sistema para receber futuramente spritesheets de caminhada, corrida, ataques, defesa, conjuração, dano, vitória e morte.
+
+## 7. CADASTRO E LOGIN
+
+Implementar:
+
+- Cadastro de conta.
+- Login por e-mail e senha.
+- Recuperação de senha.
+- Sessão persistente.
+- Logout.
+- Escolha do personagem.
+- Nome exclusivo para cada personagem.
+- Escolha da classe.
+- Escolha da aparência masculina ou feminina.
+- Salvamento automático no servidor.
+
+Posteriormente permitir login com Google.
+
+Cada jogador deverá iniciar com nível 1.
+
+O servidor deverá associar o personagem à conta autenticada.
+
+## 8. ATRIBUTOS INICIAIS
+
+Guerreiro:
+
+- HP: 150.
+- MP: 40.
+- ATK: 20.
+- MAG: 5.
+- DEF: 15.
+- RES: 8.
+- AGI: 8.
+- CRIT: 5%.
+
+Arqueiro:
+
+- HP: 110.
+- MP: 60.
+- ATK: 24.
+- MAG: 8.
+- DEF: 9.
+- RES: 10.
+- AGI: 18.
+- CRIT: 10%.
+
+Mago:
+
+- HP: 90.
+- MP: 120.
+- ATK: 8.
+- MAG: 28.
+- DEF: 6.
+- RES: 18.
+- AGI: 10.
+- CRIT: 5%.
+
+A escolha masculina ou feminina não deverá alterar os atributos.
+
+Os valores devem ser armazenados em arquivos de configuração compartilhados e facilmente ajustáveis.
+
+## 9. SISTEMA DE NÍVEL E EXPERIÊNCIA
+
+Implementar níveis de 1 a 50 inicialmente.
+
+Preparar o sistema para futuras expansões.
+
+Utilizar inicialmente a seguinte fórmula:
+
+```ts
+xpRequired = Math.floor(100 * Math.pow(level, 1.5));
+```
+
+Essa fórmula representa a experiência necessária para avançar do nível atual para o próximo.
+
+O jogador deverá receber experiência ao:
+
+- Derrotar monstros.
+- Derrotar chefes.
+- Completar missões.
+- Completar masmorras.
+- Participar de eventos.
+- Completar atividades cooperativas.
+
+Quando atingir a quantidade necessária de experiência, aumentar automaticamente o nível.
+
+Transportar a experiência excedente para o próximo nível.
+
+Permitir múltiplos level-ups quando a recompensa for suficiente.
+
+A cada nível, aumentar automaticamente os atributos conforme a classe.
+
+### Crescimento do guerreiro
+
+- HP: +18.
+- MP: +4.
+- ATK: +3.
+- MAG: +1.
+- DEF: +3.
+- RES: +2.
+- AGI: +1.
+
+### Crescimento do arqueiro
+
+- HP: +12.
+- MP: +6.
+- ATK: +4.
+- MAG: +1.
+- DEF: +2.
+- RES: +2.
+- AGI: +3.
+
+### Crescimento do mago
+
+- HP: +9.
+- MP: +15.
+- ATK: +1.
+- MAG: +5.
+- DEF: +1.
+- RES: +3.
+- AGI: +1.
+
+Apresentar animação e efeito sonoro quando subir de nível.
+
+Restaurar HP e MP completamente ao subir de nível.
+
+Desbloquear novas habilidades progressivamente.
+
+Não exigir distribuição manual de pontos de atributos na primeira versão, para manter o sistema simples.
+
+## 10. SISTEMA DE COMBATE POR TURNOS
+
+Ao tocar em um monstro no mapa, abrir uma janela mostrando:
+
+- Nome.
+- Sprite.
+- Nível.
+- Dificuldade.
+- Possíveis recompensas.
+- Botão Enfrentar.
+- Botão Fechar.
+
+Ao confirmar, carregar a interface de batalha.
+
+Exibir o personagem à esquerda e o inimigo à direita.
+
+Ambos devem possuir:
+
+- Barra de vida.
+- Nome.
+- Nível.
+- Efeitos de status.
+- Animações de batalha.
+
+Na parte inferior, disponibilizar cinco ações:
+
+- Atacar.
+- Habilidades.
+- Defender.
+- Itens.
+- Fugir.
+
+A agilidade define quem inicia o combate. Em caso de empate, favorecer o jogador em batalhas PvE.
+
+Após uma ação válida, o adversário executa seu turno caso ainda esteja vivo.
+
+Não permitir múltiplas ações simultâneas ou cliques duplicados.
+
+Criar um gerenciador de estados de batalha para impedir ações fora do turno.
+
+O servidor deverá calcular todos os resultados.
+
+## 11. FÓRMULAS DE DANO
+
+Utilizar fórmulas simples, previsíveis e ajustáveis.
+
+### Dano físico
+
+```ts
+damage = Math.max(
+  1,
+  Math.round(
+    ATK * skillMultiplier *
+    (100 / (100 + DEF)) *
+    randomFactor
+  )
+);
+```
+
+### Dano mágico
+
+```ts
+damage = Math.max(
+  1,
+  Math.round(
+    MAG * skillMultiplier *
+    (100 / (100 + RES)) *
+    randomFactor
+  )
+);
+```
+
+Utilizar uma variação aleatória entre 0,90 e 1,10.
+
+O valor aleatório deverá ser gerado pelo servidor.
+
+### Ataque crítico
+
+Quando ocorrer um ataque crítico:
+
+```ts
+criticalDamage = Math.round(damage * 1.5);
+```
+
+A chance de crítico deverá ser limitada inicialmente a 50%, incluindo bônus de equipamentos.
+
+### Defesa
+
+A ação Defender reduz em 50% o dano recebido durante a próxima ação ofensiva inimiga.
+
+Defender consome um turno.
+
+### Ordem dos cálculos
+
+1. Validar ação.
+2. Verificar custo de mana.
+3. Calcular atributos efetivos.
+4. Aplicar multiplicador da habilidade.
+5. Aplicar defesa ou resistência.
+6. Aplicar variação aleatória.
+7. Verificar crítico.
+8. Aplicar modificadores defensivos.
+9. Aplicar dano.
+10. Verificar morte ou continuidade da batalha.
+11. Atualizar interface.
+
+Nenhum cálculo poderá resultar em valores negativos, infinitos ou inválidos.
+
+Adicionar testes automatizados para as fórmulas.
+
+## 12. HABILIDADES INICIAIS
+
+### Guerreiro
+
+Golpe Poderoso:
+
+- Nível 1.
+- Multiplicador: 1,5.
+- Custo: 8 MP.
+
+Corte Duplo:
+
+- Nível 5.
+- Dois golpes de multiplicador 0,9.
+- Custo: 14 MP.
+
+Impacto de Escudo:
+
+- Nível 10.
+- Multiplicador: 1,3.
+- Chance de atordoamento: 20%.
+- Custo: 18 MP.
+- Exige escudo equipado.
+
+### Arqueiro
+
+Tiro Preciso:
+
+- Nível 1.
+- Multiplicador: 1,5.
+- Custo: 8 MP.
+
+Tiro Duplo:
+
+- Nível 5.
+- Dois disparos de multiplicador 0,9.
+- Custo: 14 MP.
+
+Flecha Venenosa:
+
+- Nível 10.
+- Multiplicador: 1,2.
+- Aplica veneno por três turnos.
+- Custo: 18 MP.
+
+### Mago
+
+Bola de Fogo:
+
+- Nível 1.
+- Multiplicador: 1,6.
+- Custo: 12 MP.
+
+Lança de Gelo:
+
+- Nível 5.
+- Multiplicador: 1,8.
+- Custo: 18 MP.
+
+Explosão Arcana:
+
+- Nível 10.
+- Multiplicador: 2,2.
+- Custo: 28 MP.
+
+Criar habilidades adicionais até o nível 50 em etapas futuras.
+
+Inicialmente permitir até quatro habilidades equipadas simultaneamente.
+
+## 13. EFEITOS DE STATUS
+
+Implementar inicialmente:
+
+- Veneno: dano de 3% da vida máxima por turno, com limite configurável contra chefes.
+- Queimadura: dano de 4% da vida máxima por turno, com limite configurável contra chefes.
+- Atordoamento: impede uma ação.
+- Defesa aumentada: aumenta temporariamente a defesa.
+- Ataque aumentado: aumenta temporariamente o ataque.
+
+Apresentar ícones indicando o efeito e os turnos restantes.
+
+O servidor deverá controlar duração, resistência, remoção e aplicação dos efeitos.
+
+Evitar combinações que permitam manter inimigos permanentemente atordoados.
+
+## 14. ANIMAÇÕES E EFEITOS DE BATALHA
+
+A apresentação das batalhas deverá ser mais dinâmica que a referência Orna.
+
+Implementar:
+
+- Movimento de aproximação do guerreiro.
+- Arcos de energia durante golpes de espada.
+- Projéteis visíveis para flechas.
+- Bolas de fogo.
+- Partículas mágicas.
+- Explosões.
+- Efeitos de gelo.
+- Flash de impacto.
+- Pequeno deslocamento ao receber dano.
+- Tremor de câmera moderado.
+- Números de dano flutuantes.
+- Indicador de ataque crítico.
+- Números verdes para cura.
+- Animações de vitória e derrota.
+- Efeitos sonoros específicos por habilidade.
+
+Preparar configurações para reduzir partículas e desativar tremores de câmera.
+
+Enquanto não houver spritesheets completas, utilizar movimentos, partículas e efeitos programáticos que não deformem os sprites fornecidos.
+
+Separar as animações dos cálculos de combate.
+
+## 15. MAPA E EXPLORAÇÃO
+
+O mundo deverá ser virtual, sem necessidade de GPS.
+
+Permitir movimentação por toque no destino e, opcionalmente, joystick virtual.
+
+Utilizar colisões e pathfinding.
+
+A câmera deverá acompanhar suavemente o personagem.
+
+Exibir no mapa:
+
+- Jogadores online.
+- Monstros.
+- NPCs de missões.
+- Chefes.
+- Comerciantes.
+- Ferreiros.
+- Entradas de masmorras.
+- Baús.
+- Portais.
+- Vilas.
+- Pontos de interesse.
+
+Monstros devem ser visíveis no cenário antes do combate.
+
+O jogador escolhe quais inimigos enfrentar.
+
+Não iniciar automaticamente batalhas ao passar próximo de monstros na primeira versão.
+
+Mostrar nome e nível do inimigo.
+
+Restringir interações a uma distância válida, conferida pelo servidor.
+
+## 16. REGIÕES INICIAIS
+
+Criar conteúdo progressivo:
+
+### Vila dos Aventureiros — Níveis 1 a 5
+
+Área segura, tutorial, comerciantes, ferreiro e missões iniciais.
+
+### Floresta Verde — Níveis 1 a 10
+
+Slimes, lobos, goblins e aranhas.
+
+### Ruínas Abandonadas — Níveis 10 a 20
+
+Esqueletos, mortos-vivos e cavaleiros corrompidos.
+
+### Montanhas Sombrias — Níveis 20 a 30
+
+Orcs, trolls e criaturas de pedra.
+
+### Pântano Amaldiçoado — Níveis 30 a 40
+
+Criaturas venenosas, bruxas e monstros mágicos.
+
+### Reino das Cinzas — Níveis 40 a 50
+
+Demônios, dragões e chefes avançados.
+
+Inicialmente implementar apenas a vila e a floresta com conteúdo funcional.
+
+As demais regiões deverão permanecer documentadas para implementação posterior.
+
+## 17. SISTEMA DE MONSTROS E SPAWN
+
+Cada monstro deverá possuir:
+
+- ID exclusivo de definição.
+- ID da instância no mapa.
+- Nome.
+- Sprite.
+- Nível.
+- Atributos.
+- Habilidades.
+- Experiência concedida.
+- Ouro concedido.
+- Tabela de loot.
+- Região de spawn.
+- Tempo de reaparecimento.
+- Comportamento em batalha.
+
+Criar um gerenciador de spawn controlado pelo servidor.
+
+Distribuir monstros por pontos válidos do mapa.
+
+Tempos iniciais:
+
+- Monstros comuns: 20 a 40 segundos.
+- Monstros de elite: 2 minutos.
+- Chefes de mundo: 15 minutos.
+
+Esses valores deverão ser configuráveis.
+
+Reservar a instância do monstro durante o combate para evitar recompensas duplicadas.
+
+Não permitir que monstros apareçam dentro de obstáculos, casas ou áreas inválidas.
+
+## 18. MONSTROS INICIAIS
+
+Slime:
+
+- Nível 1.
+- HP: 40.
+- ATK: 8.
+- DEF: 2.
+- RES: 2.
+- XP: 25.
+- Ouro: 10.
+
+Goblin:
+
+- Nível 3.
+- HP: 80.
+- ATK: 14.
+- DEF: 5.
+- RES: 3.
+- XP: 50.
+- Ouro: 20.
+
+Lobo:
+
+- Nível 5.
+- HP: 120.
+- ATK: 22.
+- DEF: 8.
+- RES: 5.
+- XP: 85.
+- Ouro: 35.
+
+Esqueleto:
+
+- Nível 8.
+- HP: 180.
+- ATK: 30.
+- DEF: 14.
+- RES: 8.
+- XP: 130.
+- Ouro: 50.
+
+Criar também versões de elite, com atributos e recompensas superiores.
+
+Definir os atributos restantes em configuração de conteúdo.
+
+## 19. INTELIGÊNCIA ARTIFICIAL DOS INIMIGOS
+
+Criar IA simples para combates por turnos.
+
+Monstros comuns:
+
+- Priorizar ataques básicos.
+- Utilizar habilidades ocasionalmente.
+
+Monstros de elite:
+
+- Utilizar habilidades especiais.
+- Alternar ataques físicos e mágicos quando disponíveis.
+
+Chefes:
+
+- Possuir habilidades exclusivas.
+- Apresentar avisos antes de ataques especiais.
+- Alterar comportamento conforme a vida restante.
+- Possuir fases de combate.
+
+Evitar inteligência artificial desnecessariamente complexa na primeira versão.
+
+## 20. SISTEMA DE LOOT
+
+Ao derrotar um monstro, o jogador deverá receber:
+
+- Experiência.
+- Ouro.
+- Possibilidade de equipamentos.
+- Possibilidade de consumíveis.
+- Possibilidade de materiais.
+
+Apresentar os itens obtidos em uma janela de recompensas.
+
+Mostrar visualmente itens surgindo após a derrota do inimigo.
+
+As recompensas deverão ser vinculadas ao jogador vencedor e enviadas automaticamente ao inventário.
+
+Criar tabelas de loot específicas para cada inimigo.
+
+Chance inicial de um equipamento cair:
+
+- Monstro comum: 15%.
+- Elite: 40%.
+- Chefe: pelo menos um equipamento garantido.
+
+A raridade de um equipamento comum obtido seguirá inicialmente:
+
+- Comum: 60%.
+- Incomum: 25%.
+- Raro: 10%.
+- Épico: 4%.
+- Lendário: 1%.
+
+Chefes deverão possuir tabelas próprias, com chances maiores de itens raros.
+
+Todo sorteio deverá acontecer no servidor.
+
+## 21. SISTEMA DE EQUIPAMENTOS
+
+Criar os seguintes espaços:
+
+- Cabeça.
+- Peitoral.
+- Pernas.
+- Luvas.
+- Botas.
+- Arma principal.
+- Mão secundária.
+- Capa.
+- Anel 1.
+- Anel 2.
+- Amuleto.
+
+Tipos de armas:
+
+- Espadas.
+- Espadas de duas mãos.
+- Machados.
+- Martelos.
+- Adagas.
+- Arcos.
+- Bestas.
+- Cajados.
+- Varinhas.
+- Grimórios.
+
+Tipos de proteção:
+
+- Armaduras de tecido.
+- Armaduras de couro.
+- Armaduras metálicas.
+- Escudos.
+- Capuzes.
+- Elmos.
+- Robes.
+- Mantos.
+
+Cada item deverá possuir:
+
+- ID de definição.
+- ID individual da instância, quando necessário.
+- Nome.
+- Descrição.
+- Ícone.
+- Raridade.
+- Nível necessário.
+- Classe permitida, quando aplicável.
+- Bônus de atributos.
+- Valor de venda.
+- Possibilidade de aprimoramento.
+- Origem do item.
+
+Impedir equipamentos incompatíveis com a classe.
+
+Armas de duas mãos deverão ocupar os espaços correspondentes.
+
+Os bônus dos equipamentos serão somados aos atributos base do personagem.
+
+## 22. INVENTÁRIO
+
+Criar inventário inicial com 40 espaços.
+
+Permitir:
+
+- Visualizar itens.
+- Equipar.
+- Desequipar.
+- Consumir.
+- Vender.
+- Comparar equipamentos.
+- Organizar por raridade.
+- Organizar por nível.
+- Organizar por tipo.
+- Visualizar a descrição e os atributos.
+
+Destacar em verde atributos superiores ao equipamento atual e em vermelho os inferiores.
+
+Permitir empilhamento de poções e materiais.
+
+Se o inventário estiver cheio, encaminhar recompensas para uma caixa de recuperação temporária.
+
+Não apagar recompensas silenciosamente.
+
+## 23. FERREIRO E APRIMORAMENTO
+
+Criar NPC ferreiro.
+
+Permitir aprimoramento de equipamentos de +1 até +10.
+
+O aprimoramento deverá consumir:
+
+- Ouro.
+- Materiais obtidos em batalhas.
+
+Na versão inicial, o aprimoramento deverá possuir 100% de sucesso, com aumento progressivo do custo.
+
+Cada nível de aprimoramento acrescentará inicialmente 5% sobre os atributos originais aprimoráveis do equipamento.
+
+Não destruir equipamentos por falha.
+
+Não exigir pagamentos reais para aprimoramentos.
+
+## 24. SISTEMA DE SKINS
+
+Criar sistema independente para aparência visual.
+
+As skins poderão modificar:
+
+- Personagem.
+- Vestimentas.
+- Armaduras visuais.
+- Capas.
+- Armas visuais.
+- Efeitos de ataque.
+
+Skins não deverão conceder atributos exclusivos ou vantagens competitivas.
+
+Separar equipamento funcional de aparência cosmética.
+
+Como os sprites anexados possuem roupas e armaduras integradas, utilizar inicialmente skins completas.
+
+Preparar suporte futuro para equipamentos visuais em camadas, quando os assets necessários estiverem disponíveis.
+
+## 25. SISTEMA DE MISSÕES
+
+Criar NPCs responsáveis por oferecer missões.
+
+Tipos iniciais:
+
+- Derrotar determinada quantidade de monstros.
+- Derrotar um chefe.
+- Coletar determinada quantidade de materiais.
+- Completar uma masmorra.
+- Entregar itens a outro NPC.
+- Visitar uma região.
+
+Mostrar ícone de exclamação sobre NPCs com missões disponíveis.
+
+Mostrar indicador diferente para missões concluídas.
+
+Cada missão deverá possuir:
+
+- ID.
+- Nome.
+- Descrição.
+- NPC responsável.
+- Nível necessário.
+- Objetivos.
+- Progresso.
+- Recompensas.
+- Estado.
+
+Implementar missões principais, secundárias e, posteriormente, diárias.
+
+O progresso deverá ser atualizado automaticamente pelo servidor.
+
+Exemplo:
+
+Missão: A infestação de slimes.
+
+Objetivo: derrotar 5 slimes.
+
+Recompensa:
+
+- 150 XP.
+- 100 moedas de ouro.
+- 3 poções de vida.
+
+Impedir resgate duplicado.
+
+## 26. MASMORRAS
+
+Criar masmorras acessíveis por entradas físicas no mapa.
+
+Cada masmorra deverá possuir etapas sequenciais de combate.
+
+Exemplo:
+
+- Etapa 1: Slime.
+- Etapa 2: Goblin.
+- Etapa 3: Esqueleto.
+- Etapa 4: Orc de Elite.
+- Etapa 5: Chefe final.
+
+Não permitir acesso direto ao chefe sem derrotar os inimigos anteriores.
+
+Manter HP e MP entre os combates.
+
+Permitir utilização de consumíveis entre as etapas.
+
+Se o jogador morrer, encerrar a tentativa e retornar à entrada.
+
+Conceder as recompensas individuais dos inimigos derrotados uma única vez.
+
+Conceder recompensa especial ao concluir a masmorra.
+
+A primeira masmorra deverá possuir cinco etapas.
+
+Preparar suporte a masmorras cooperativas futuramente.
+
+## 27. CHEFES
+
+Criar chefes visíveis no mapa e chefes exclusivos de masmorras.
+
+Cada chefe deverá possuir:
+
+- Sprite maior ou visual diferenciado.
+- Nome destacado.
+- Vida superior.
+- Habilidades exclusivas.
+- Animações especiais.
+- Tabela de recompensas exclusiva.
+- Possibilidade de equipamentos raros.
+- Tempo de respawn configurável.
+
+Chefes de mundo inicialmente poderão ser enfrentados individualmente.
+
+Preparar sistema futuro de chefes cooperativos, com registro de contribuição dos participantes e recompensas individuais.
+
+## 28. ECONOMIA
+
+Utilizar apenas duas moedas inicialmente.
+
+### Ouro
+
+Moeda comum obtida ao:
+
+- Derrotar inimigos.
+- Completar missões.
+- Vender itens.
+- Derrotar chefes.
+- Completar masmorras.
+
+Utilizada para:
+
+- Comprar poções.
+- Comprar equipamentos.
+- Aprimorar equipamentos.
+- Criar guildas.
+- Adquirir serviços de NPCs.
+
+### Cristais
+
+Moeda premium utilizada para:
+
+- Comprar skins.
+- Comprar efeitos cosméticos.
+- Expandir inventário.
+- Adquirir personalizações.
+
+Permitir obtenção limitada de cristais em eventos e conquistas.
+
+Evitar uma economia excessivamente complexa.
+
+O jogador deverá iniciar com 100 moedas de ouro e 0 cristais.
+
+## 29. COMPRAS COM DINHEIRO REAL
+
+Preparar integração com Google Play Billing.
+
+Pacotes iniciais propostos:
+
+- 100 cristais: R$ 4,99.
+- 300 cristais: R$ 12,99.
+- 700 cristais: R$ 24,99.
+- 1.500 cristais: R$ 49,99.
+
+Os valores são referências de balanceamento. Os preços efetivamente exibidos deverão ser retornados pela loja da plataforma.
+
+Implementar futuramente:
+
+- Validação de compras no servidor.
+- Verificação de tokens com a API do Google Play.
+- Registro de transações.
+- Proteção contra recompensas duplicadas.
+- Reconhecimento ou consumo adequado das compras.
+- Tratamento de compras pendentes e canceladas.
+- Tratamento de reembolsos.
+
+Não creditar cristais apenas porque o cliente informou que a compra foi realizada.
+
+Durante o desenvolvimento, utilizar um ambiente de testes identificado claramente.
+
+Não ativar cobranças reais antes da configuração e validação oficial da loja.
+
+## 30. SISTEMA DE GUILDAS
+
+Desbloquear guildas no nível 10.
+
+Permitir:
+
+- Criar guilda.
+- Escolher nome.
+- Escolher emblema.
+- Pesquisar guildas.
+- Solicitar entrada.
+- Aceitar ou recusar solicitações.
+- Convidar jogadores.
+- Sair da guilda.
+- Remover membros conforme permissões.
+- Visualizar membros online.
+- Chat da guilda.
+- Missões coletivas.
+- Progressão da guilda.
+
+Cargos:
+
+- Líder.
+- Vice-líder.
+- Oficial.
+- Membro.
+
+Custo inicial para criar guilda: 10.000 moedas de ouro.
+
+Limite inicial: 20 membros.
+
+As guildas deverão ganhar experiência por atividades coletivas.
+
+Preparar futuras expansões:
+
+- Chefes exclusivos de guilda.
+- Raids cooperativas.
+- Ranking de guildas.
+- Guerras entre guildas.
+- Recompensas coletivas.
+
+Implementar permissões de cargos no servidor.
+
+## 31. MULTIPLAYER ONLINE
+
+O multiplayer deverá ser real, não simulado.
+
+Jogadores autenticados deverão compartilhar regiões e visualizar outros jogadores conectados.
+
+Implementar:
+
+- Sincronização de posição.
+- Sincronização de direção.
+- Aparência do personagem.
+- Nome e nível acima do personagem.
+- Indicador de batalha.
+- Entrada e saída de jogadores.
+- Reconexão.
+- Salas por região.
+- Chat global ou regional.
+- Lista de amigos.
+- Convites para grupos.
+- Chat de guilda.
+
+Os combates PvE iniciais serão instanciados individualmente.
+
+Preparar grupos cooperativos de até quatro jogadores em uma etapa posterior.
+
+Não permitir que um jogador ataque outro livremente durante a exploração.
+
+Preparar uma arena PvP voluntária para implementação futura.
+
+## 32. SEGURANÇA E ANTICHEAT
+
+Utilizar arquitetura server-authoritative.
+
+O servidor deverá ser responsável por:
+
+- Atributos.
+- Cálculo de dano.
+- Validação dos turnos.
+- Experiência.
+- Ouro.
+- Cristais.
+- Sorteios de loot.
+- Inventário.
+- Equipamentos.
+- Missões.
+- Estado das batalhas.
+- Compras.
+- Guildas.
+- Movimentação válida.
+
+Nunca confiar em valores de recompensas enviados pelo cliente.
+
+Validar velocidade de movimento, distância de interação e frequência de ações.
+
+Utilizar controle de concorrência e transações atômicas.
+
+Impedir:
+
+- Duplicação de itens.
+- Duplicação de recompensas.
+- Alteração indevida de saldo.
+- Ataques fora do turno.
+- Consumo duplicado de itens.
+- Resgate duplicado de missões.
+- Exploração de requisições repetidas.
+- Acesso aos personagens de outros jogadores.
+
+Utilizar RLS no Supabase.
+
+Nunca expor chaves administrativas, credenciais ou service role keys no cliente.
+
+## 33. BANCO DE DADOS
+
+Criar migrations versionadas para as entidades necessárias:
+
+- Profiles.
+- Characters.
+- Character Progress.
+- Classes.
+- Skills.
+- Character Skills.
+- Item Definitions.
+- Item Instances.
+- Inventory.
+- Equipment.
+- Skins.
+- Character Skins.
+- Monster Definitions.
+- World Zones.
+- Spawn Points.
+- Quests.
+- Character Quests.
+- Battles.
+- Battle Actions.
+- Dungeon Runs.
+- Currency Ledger.
+- Purchases.
+- Guilds.
+- Guild Members.
+- Guild Requests.
+- Guild Quests.
+- Friends.
+- Parties.
+- Chat Messages.
+- Reward Claims.
+- Audit Logs.
+
+Utilizar IDs únicos, relacionamentos, índices, restrições de integridade e políticas de acesso.
+
+Criar dados iniciais de desenvolvimento através de seeds.
+
+Não armazenar senhas diretamente.
+
+## 34. INTERFACE DO JOGO
+
+### Tela inicial
+
+- Logo provisório.
+- Jogar.
+- Configurações.
+- Créditos.
+
+### Seleção de personagem
+
+- Escolha da classe.
+- Masculino ou feminino.
+- Prévia do personagem.
+- Descrição da classe.
+- Atributos.
+- Campo para nome.
+- Botão Criar Personagem.
+
+### Interface do mapa
+
+Parte superior:
+
+- Avatar.
+- Nível.
+- Barra de vida.
+- Barra de mana.
+- Barra de experiência.
+- Ouro.
+- Cristais.
+
+Parte inferior:
+
+- Personagem.
+- Inventário.
+- Habilidades.
+- Missões.
+- Guilda.
+- Loja.
+
+Adicionar minimapa em posição apropriada, sem comprometer a visibilidade.
+
+### Interface de batalha
+
+- Cenário temático.
+- Jogador à esquerda.
+- Inimigo à direita.
+- Barras de vida.
+- Informações de status.
+- Registro resumido das ações.
+- Botões de combate.
+
+Utilizar identidade visual medieval, com elementos de pedra, couro, metal, pergaminho e detalhes dourados.
+
+Priorizar legibilidade e facilidade de uso.
+
+Não criar interfaces sobrecarregadas.
+
+## 35. SISTEMA DE DERROTA
+
+Ao perder uma batalha:
+
+- Não remover equipamentos.
+- Não remover experiência acumulada.
+- Não aplicar penalidades severas.
+- Não remover ouro.
+- Retornar à vila ou ponto seguro.
+- Restaurar parte da vida e da mana.
+
+Valor inicial de recuperação: 50% de HP e MP máximos.
+
+Permitir recuperação completa gratuitamente em um NPC da vila.
+
+A derrota deverá ser uma oportunidade de melhorar o personagem, não um motivo para abandonar o jogo.
+
+## 36. TUTORIAL INICIAL
+
+Ao criar o personagem:
+
+1. Apresentar a movimentação.
+2. Orientar o jogador a conversar com o NPC inicial.
+3. Entregar a primeira missão.
+4. Ensinar a selecionar um monstro.
+5. Ensinar a atacar.
+6. Ensinar a usar uma habilidade.
+7. Ensinar a utilizar uma poção.
+8. Entregar as recompensas.
+9. Ensinar a equipar um item.
+10. Apresentar o inventário.
+11. Apresentar o comerciante.
+12. Liberar a exploração livre.
+
+O jogador deverá iniciar com:
+
+- Arma básica da classe.
+- Vestimenta básica.
+- 5 poções de vida.
+- 5 poções de mana.
+- 100 moedas de ouro.
+
+A primeira missão deverá conduzir naturalmente o jogador até o nível 2.
+
+Permitir ignorar o tutorial.
+
+## 37. ÁUDIO
+
+Preparar suporte para:
+
+- Música da vila.
+- Música da floresta.
+- Música de batalha.
+- Música de chefe.
+- Efeitos de espada.
+- Disparos de flechas.
+- Magias.
+- Dano.
+- Cura.
+- Level-up.
+- Recompensas.
+- Cliques de interface.
+
+Utilizar apenas arquivos próprios, fornecidos ou com licenças compatíveis.
+
+Incluir controles independentes de volume.
+
+## 38. ORGANIZAÇÃO DO DESENVOLVIMENTO
+
+### Fase 1 — Fundação e protótipo jogável
+
+- Documentação.
+- Estrutura do projeto.
+- Cliente e servidor.
+- Configuração inicial do banco.
+- Tela inicial.
+- Cadastro e login.
+- Seleção dos seis personagens.
+- Mapa inicial.
+- Movimentação.
+- Spawn de monstros.
+- Combate por turnos.
+- Experiência.
+- Level-up.
+- Ouro.
+- Loot básico.
+- Inventário.
+- Equipamento inicial.
+- Salvamento no servidor.
+
+### Fase 2 — Conteúdo PvE
+
+- NPCs.
+- Missões.
+- Novos monstros.
+- Habilidades.
+- Poções.
+- Comerciantes.
+- Ferreiro.
+- Masmorra.
+- Chefe.
+- Novos equipamentos.
+- Efeitos de batalha aprimorados.
+
+### Fase 3 — Sistemas sociais
+
+- Jogadores visíveis em tempo real.
+- Chat.
+- Amigos.
+- Grupos.
+- Guildas.
+- Missões coletivas.
+- Primeiros combates cooperativos.
+
+### Fase 4 — Expansão
+
+- Novos mapas.
+- Progressão até nível 50.
+- Novos chefes.
+- Equipamentos raros.
+- Skins.
+- Eventos.
+- Balanceamento.
+
+### Fase 5 — Publicação
+
+- Integração Android.
+- Google Play Billing.
+- Testes em celulares reais.
+- Otimização.
+- Segurança.
+- Testes de carga.
+- Correções.
+- Preparação para Google Play Store.
+
+## 39. TESTES OBRIGATÓRIOS
+
+Criar testes automatizados para:
+
+- Cálculo de dano físico.
+- Cálculo de dano mágico.
+- Ataque crítico.
+- Defesa.
+- Consumo de mana.
+- Level-up.
+- Experiência excedente.
+- Equipamentos.
+- Sorteio de loot.
+- Inventário cheio.
+- Recompensas duplicadas.
+- Compra duplicada.
+- Permissões de guilda.
+- Reconexão.
+- Salvamento e restauração de progresso.
+
+Testar também o jogo em resoluções mobile.
+
+Ao implementar funcionalidades, executar build, verificação de tipos e testes.
+
+Não declarar funcionalidades concluídas se elas ainda forem placeholders, simulações ou não estiverem integradas.
+
+## 40. ORDEM DE EXECUÇÃO IMEDIATA
+
+Inicie exclusivamente pela Fase 1.
+
+Não tente implementar todas as funcionalidades do MMORPG de uma única vez.
+
+Primeiro, criar os arquivos obrigatórios de documentação.
+
+Depois, implementar a estrutura técnica e uma versão jogável do ciclo principal.
+
+O primeiro protótipo deverá permitir:
+
+1. Criar uma conta de desenvolvimento.
+2. Escolher um dos seis personagens fornecidos.
+3. Entrar no mapa inicial.
+4. Movimentar o personagem por toque.
+5. Visualizar monstros no mapa.
+6. Selecionar um slime.
+7. Iniciar uma batalha por turnos.
+8. Atacar e utilizar habilidades.
+9. Derrotar o inimigo.
+10. Receber ouro e experiência.
+11. Receber possíveis itens.
+12. Equipar itens obtidos.
+13. Subir de nível.
+14. Salvar o progresso.
+15. Sair e retornar ao jogo mantendo o progresso.
+
+Caso as credenciais do Supabase ainda não estejam configuradas, criar um modo de desenvolvimento claramente identificado e documentar como configurar o ambiente online real.
+
+Não inventar credenciais ou endpoints de produção.
+
+Não desenvolver apenas telas estáticas.
+
+O jogo deverá possuir mecânicas funcionais e integradas.
+
+Ao finalizar a primeira etapa, informar:
+
+- O que foi implementado.
+- O que ainda não foi implementado.
+- Quais arquivos foram criados.
+- Quais configurações são necessárias.
+- Como executar o jogo localmente.
+- Como acessar a versão de teste no navegador.
+- Quais testes foram realizados.
+- Quais problemas foram encontrados.
+
+Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes durante todas as futuras etapas de desenvolvimento.
+
+INICIE O DESENVOLVIMENTO.

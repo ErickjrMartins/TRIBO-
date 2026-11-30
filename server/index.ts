@@ -1,0 +1,149 @@
+import 'dotenv/config';
+import express from 'express';
+import {createHash,randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
+import {mkdirSync, readFileSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {createClient} from '@supabase/supabase-js';
+import pg from 'pg';
+import {classes, type Class, type Player} from '../shared/game.js';
+import {apply, insist, newPlayer} from './rules.js';
+
+const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
+const online=Boolean(SUPABASE_URL&&SUPABASE_PUBLIC_KEY&&DATABASE_URL);
+if(!online && (SUPABASE_URL||SUPABASE_PUBLIC_KEY||DATABASE_URL)) throw new Error('Configure as três variáveis do Supabase ou remova todas para iniciar o modo local.');
+const postgres=online?new pg.Pool({connectionString:DATABASE_URL}):null;
+const authClient=()=>createClient(SUPABASE_URL!,SUPABASE_PUBLIC_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
+let sqlite:DatabaseSync|undefined;
+if(postgres){
+  await postgres.query(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+}else{
+  const file=resolve(process.env.TRIBO_DB||'data/tribo.sqlite');
+  mkdirSync(dirname(file),{recursive:true});
+  sqlite=new DatabaseSync(file);
+  sqlite.exec(`
+    PRAGMA journal_mode=WAL;
+    PRAGMA busy_timeout=5000;
+    CREATE TABLE IF NOT EXISTS accounts (owner TEXT PRIMARY KEY,email TEXT UNIQUE,salt TEXT,hash TEXT);
+    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY,owner TEXT,expires INTEGER);
+    CREATE TABLE IF NOT EXISTS characters (owner TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL);
+  `);
+}
+type Save={revision:number;state:Player};
+async function load(owner:string):Promise<Save|null>{
+  if(postgres) return (await postgres.query<Save>('SELECT revision,state FROM characters WHERE owner=$1',[owner])).rows[0]??null;
+  const row=sqlite!.prepare('SELECT revision,state FROM characters WHERE owner=?').get(owner);
+  return row?{revision:Number(row.revision),state:JSON.parse(String(row.state))}:null;
+}
+const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
+const api=express();
+api.disable('x-powered-by');
+api.use(express.json({limit:'8kb'}));
+api.get('/api/config',(_req,res)=>{res.json({online});});
+const attempts=new Map<string,{count:number;until:number}>();
+const cleanup=setInterval(()=>{
+  for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);
+  sqlite?.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
+},60_000);
+cleanup.unref();
+
+api.post('/api/auth/:mode',async(req,res)=>{
+  const key=req.ip??'local';
+  const stamp=Date.now();
+  const limit=attempts.get(key);
+  const entry=limit&&limit.until>stamp?limit:{count:0,until:stamp+60_000};
+  attempts.set(key,entry);
+  if(++entry.count>15){res.status(429).json({error:'Aguarde um minuto para tentar de novo.'});return;}
+  const mode=req.params.mode;
+  const email=typeof req.body?.email==='string'?req.body.email.trim().toLowerCase():'';
+  const password=req.body?.password;
+  if(!['register','login'].includes(mode)||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||typeof password!=='string'||password.length<8||password.length>128){
+    res.status(400).json({error:'Informe um e-mail válido e uma senha de 8 a 128 caracteres.'});return;
+  }
+  if(online){
+    const auth=authClient();
+    const response=mode==='register'?await auth.auth.signUp({email,password}):await auth.auth.signInWithPassword({email,password});
+    if(response.error){res.status(400).json({error:'Não foi possível autenticar. Verifique o cadastro e a confirmação do e-mail.'});return;}
+    res.json({token:response.data.session?.access_token,message:'Confirme seu e-mail e entre com sua senha.'});
+    return;
+  }
+  const db=sqlite!;
+  if(mode==='register'){
+    const salt=randomBytes(16).toString('hex');
+    const hash=scryptSync(password,salt,64).toString('hex');
+    const added=db.prepare('INSERT OR IGNORE INTO accounts VALUES(?,?,?,?)').run(randomBytes(16).toString('hex'),email,salt,hash);
+    if(!added.changes){res.status(409).json({error:'Já existe uma conta com este e-mail.'});return;}
+  }
+  const account=db.prepare('SELECT * FROM accounts WHERE email=?').get(email);
+  const proof=scryptSync(password,String(account?.salt??'fallback'),64);
+  if(!account||!timingSafeEqual(proof,Buffer.from(String(account.hash),'hex'))){
+    res.status(401).json({error:'E-mail ou senha inválidos.'});return;
+  }
+  const token=randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(tokenHash(token),String(account.owner),Date.now()+7*86400_000);
+  res.json({token});
+});
+api.use('/api/player',async(req,res,next)=>{
+  const token=req.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
+  if(token){
+    if(online){
+      const response=await authClient().auth.getUser(token);
+      res.locals.owner=response.data.user?.id;
+    }else{
+      res.locals.owner=sqlite!.prepare('SELECT owner FROM sessions WHERE token=? AND expires>?').get(tokenHash(token),Date.now())?.owner;
+    }
+  }
+  if(!res.locals.owner){res.status(401).json({error:'Entre novamente para continuar.'});return;}
+  next();
+});
+api.get('/api/player',async(_req,res)=>{res.json({save:await load(res.locals.owner)});});
+api.delete('/api/player/session',async(req,res)=>{
+  const token=req.get('authorization')!.slice(7);
+  if(sqlite) sqlite.prepare('DELETE FROM sessions WHERE token=?').run(tokenHash(token));
+  if(online) await authClient().auth.admin.signOut(token,'local');
+  res.json({});
+});
+api.post('/api/player',async(req,res)=>{
+  const {name,class:job,female}=req.body??{};
+  if(typeof name!=='string'||name.trim().length<2||name.trim().length>22||typeof job!=='string'||!Object.hasOwn(classes,job)||typeof female!=='boolean'){
+    res.status(400).json({error:'Escolha um personagem e um nome de 2 a 22 caracteres.'});return;
+  }
+  const owner=res.locals.owner;
+  const player=newPlayer(name.trim(),job as Class,female);
+  const raw=JSON.stringify(player);
+  const inserted=postgres?
+    (await postgres.query('INSERT INTO characters(owner,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[owner,raw])).rowCount:
+    sqlite!.prepare('INSERT OR IGNORE INTO characters(owner,state) VALUES(?,?)').run(owner,raw).changes;
+  if(!inserted){res.status(409).json({error:'A conta já tem um personagem.'});return;}
+  res.json({save:{revision:0,state:player}});
+});
+api.post('/api/player/action',async(req,res)=>{
+  const owner=res.locals.owner;
+  const save=await load(owner);
+  if(!save||!req.body||req.body.revision!==save.revision){res.status(409).json({error:'O progresso mudou. Atualizando personagem.',save});return;}
+  let result;
+  try{
+    insist(typeof req.body.action==='string','Ação inválida.');
+    result=apply(save.state,req.body);
+  }catch(error){res.status(400).json({error:(error as Error).message});return;}
+  const raw=JSON.stringify(save.state);
+  const updated=postgres?
+    (await postgres.query('UPDATE characters SET state=$1,revision=revision+1 WHERE owner=$2 AND revision=$3',[raw,owner,save.revision])).rowCount:
+    sqlite!.prepare('UPDATE characters SET state=?,revision=revision+1 WHERE owner=? AND revision=?').run(raw,owner,save.revision).changes;
+  if(!updated){res.status(409).json({error:'O progresso mudou. Atualizando personagem.',save:await load(owner)});return;}
+  res.json({save:{revision:save.revision+1,state:save.state},result});
+});
+api.use('/api',(_req,res)=>{res.status(404).json({error:'Rota inexistente.'});});
+api.use(express.static(resolve('dist')));
+const handleError:express.ErrorRequestHandler=(error,_req,res,_next)=>{
+  if(error.status===400||error.status===413){
+    res.status(error.status).json({error:'Corpo da requisição inválido.'});
+    return;
+  }
+  console.error('Falha no servidor:',error.message);
+  res.status(500).json({error:'O servidor encontrou um erro. Tente novamente.'});
+};
+api.use(handleError);
+api.listen(Number(process.env.PORT||3001),process.env.TRIBO_HOST||'127.0.0.1',()=>{
+  console.log(online?'TRIBO · Supabase':'TRIBO · desenvolvimento local (SQLite)');
+});

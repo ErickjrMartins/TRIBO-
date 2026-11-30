@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {damage,route,stats,walkable,xpRequired} from '../shared/game.js';
+import {apply,gainXp,loot,newPlayer} from '../server/rules.js';
+
+test('dano físico, mágico, crítico, defesa e limites',()=>{
+  assert.equal(damage(20,1.5,15,.5),26);
+  assert.equal(damage(28,1.6,2,.5),44);
+  assert.equal(damage(20,1.5,15,.5,true),39);
+  assert.equal(damage(20,1.5,15,.5,true,true),20);
+  assert.equal(damage(1,1,800,.0),1);
+});
+test('rota contorna obstáculos e valida destinos',()=>{
+  const path=route({x:2,y:2},{x:0,y:2});
+  assert.equal(path.length,4);
+  assert.ok(path.every(walkable));
+  assert.deepEqual(route({x:2,y:2},{x:1,y:2}),[]);
+});
+test('XP mantém excedente, restaura recursos e respeita teto 50',()=>{
+  const p=newPlayer('Teste','mago',true);
+  p.hp=1;p.mp=1;
+  assert.equal(xpRequired(2),282);
+  assert.equal(gainXp(p,400),2);
+  assert.equal(p.xp,18);
+  assert.deepEqual([p.hp,p.mp],stats(p).slice(0,2));
+  gainXp(p,10_000_000);
+  assert.equal(p.level,50);
+  assert.equal(p.xp,0);
+});
+test('habilidade consome mana, vence e recompensa uma única vez',()=>{
+  const p=newPlayer('Teste','mago',false);
+  apply(p,{action:'move',x:5,y:9});
+  apply(p,{action:'fight',spawn:0});
+  const win=apply(p,{action:'skill',skill:0},()=>.02,1000);
+  assert.equal(win.outcome,'Vitória');
+  assert.equal(p.mp,108);
+  assert.equal(p.xp,25);
+  assert.equal(p.gold,10);
+  assert.throws(()=>apply(p,{action:'attack'}),/Nenhuma/);
+  assert.throws(()=>apply(p,{action:'fight',spawn:0},Math.random,1000),/disponível/);
+  const item=p.items[1];
+  const before=stats(p)[3];
+  apply(p,{action:'equip',id:item.id});
+  assert.ok(stats(p)[3]>before);
+});
+test('loot usa chance e raridade e respeita inventário cheio',()=>{
+  assert.equal(loot('mago',0,()=>.15),undefined);
+  const values=[.14,.995];
+  assert.equal(loot('mago',0,()=>values.shift()!)?.rarity,'Lendário');
+  const p=newPlayer('Teste','mago',true);
+  p.items=Array.from({length:24},()=>p.items[0]);
+  apply(p,{action:'move',x:5,y:9});
+  apply(p,{action:'fight',spawn:0});
+  const win=apply(p,{action:'skill',skill:0},()=>.01,1000);
+  assert.equal(p.items.length,24);
+  assert.ok(win.events.some(event=>event.includes('Inventário cheio')));
+});
