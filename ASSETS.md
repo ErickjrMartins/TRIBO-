@@ -9,3 +9,7 @@ A animação de espera da Maga foi extraída de `maga parada.mp4`, enviado pelo 
 Os fundos de floresta e ruínas da segunda etapa são cenários originais, sem personagens ou elementos de interface embutidos. O cliente seleciona o cenário pelo terreno ou pela entrada da cripta.
 
 O mapa usa novos sprites originais de freixo, acampamento, barraca e entrada da cripta, exportados em WebP com transparência. Os recortes são independentes das colisões e usam a posição dos pés ou da base para ordenação visual.
+
+Na arena, Mago e Maga usam os sprites do ZIP de ataques para Bola de Fogo e Lança de Gelo. Os projéteis partem do cajado e a explosão é gerada sobre o alvo. Slime, Goblin e Guardião usam poses laterais dos ZIPs de inimigos. A animação lateral do Guardião movimenta os tentáculos e alterna piscadas dos quatro olhos menores e do olho central. O Lobo usa a orientação de sua arte original.
+
+O Esqueleto usa na arena uma releitura de perfil baseada no sprite original enviado. A arte de exploração usa o sprite original.

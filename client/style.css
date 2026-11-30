@@ -52,6 +52,7 @@ body.in-battle .shell{visibility:hidden}
   background:#162923;overflow:hidden;
 }
 .battle-content{
+  position:relative;
   width:min(100%,42rem);height:100%;margin:auto;display:grid;
   grid-template-rows:auto auto minmax(0,1fr) auto;gap:clamp(6px,1.4dvh,13px);
   padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
@@ -61,24 +62,26 @@ body.in-battle .shell{visibility:hidden}
 .battle-content:has(.battle-top:empty){grid-template-rows:auto minmax(0,1fr) auto}
 .battle-top h1{margin:2px 0 5px;font-size:clamp(1.4rem,6vw,2.35rem);color:#f0debb;line-height:1.05}
 .battle-tag{font-size:.72rem;font-weight:750;color:#dfbd8a;text-transform:uppercase;letter-spacing:.09em}
+/* The shared baseline is measured in arena coordinates, independently of HP and MP. */
 .battle-stage{
-  min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
-  align-content:center;align-items:end;padding:0 clamp(0px,2vw,14px);
+  --sprite-cap:clamp(48px,16cqh,135px);
+  position:absolute;left:0;right:0;top:calc(min(63cqh,100cqh - 218px) - var(--sprite-cap));
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16%;
+  align-items:start;padding-inline:3%;
 }
-.fighter{display:grid;justify-items:center;align-content:end;gap:3px;width:100%;min-width:0}
-.fighter.foe.boss{padding-bottom:2em}
+.fighter{display:grid;justify-items:center;align-content:start;gap:3px;width:100%;min-width:0}
 .fighter strong{font-size:clamp(.71rem,3.35vw,1rem);text-shadow:0 2px 3px #0a141a}
-.fighter-body{display:grid;place-items:end center;isolation:isolate;position:relative;width:100%}
+.fighter-body{display:grid;place-items:end center;isolation:isolate;position:relative;width:100%;height:var(--sprite-cap)}
 .fighter-body::after{
-  content:"";position:absolute;z-index:-1;bottom:3%;left:10%;width:80%;height:14%;
-  background:#0a1816a6;border-radius:50%;filter:blur(2px)
+  content:"";position:absolute;z-index:-1;bottom:-2px;left:50%;translate:-50% 0;width:52%;max-width:80px;height:9px;
+  background:#0a1816c2;border-radius:50%;filter:blur(2px)
 }
 .fighter-art{
-  display:block;width:100%;height:min(26dvh,12rem);object-fit:contain;object-position:center bottom;
-  filter:drop-shadow(0 4px 1px #081313) drop-shadow(0 0 16px #b6dfc13a);
+  display:block;width:100%;height:calc(var(--sprite-cap)*.80);object-fit:contain;object-position:center bottom;
+  filter:drop-shadow(0 2px 1px #15150e81)
 }
-.foe canvas.fighter-art{transform:scaleX(-1)}
-.foe.boss .fighter-art{height:min(33dvh,17rem);filter:drop-shadow(0 4px 1px #081313) drop-shadow(0 0 24px #7ae8c27a)}
+.hero.guerreiro .fighter-art{transform:scaleX(-1)}
+.foe.boss .fighter-art{height:var(--sprite-cap);filter:drop-shadow(0 2px 1px #081313) drop-shadow(0 0 10px #a1503280)}
 .fighter .meter{width:min(100%,8rem)}
 #battle .meter{position:relative;margin-top:1px;color:#fff;font-weight:650;text-shadow:0 1px 2px #080d11}
 #battle .meter progress{
@@ -99,7 +102,7 @@ body.in-battle .shell{visibility:hidden}
   text-shadow:0 1px 3px #111;
 }
 .battle-log:empty{visibility:hidden}
-.battle-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.battle-actions{grid-row:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .battle-action{
   grid-column:auto;display:grid;justify-items:center;align-content:center;gap:2px;
   padding:5px 2px;min-height:clamp(44px,7.8dvh,65px);
@@ -117,12 +120,12 @@ body.in-battle .shell{visibility:hidden}
 [data-layout=landscape] .battle-content{width:min(100%,54rem);gap:4px}
 [data-layout=landscape] .battle-actions{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 [data-layout=landscape] .battle-action,[data-layout=landscape] .battle-action:nth-child(-n+2){grid-column:span 1;font-size:clamp(.61rem,2vw,1rem)}
-[data-layout=landscape] .battle-stage{width:min(100%,36rem);margin-inline:auto}
+[data-layout=landscape] .battle-stage{
+  --sprite-cap:clamp(45px,24cqh,108px);top:calc(67cqh - var(--sprite-cap));width:min(100%,45rem);margin-inline:auto
+}
 [data-layout=landscape] .battle-top h1{font-size:1.35rem}
 [data-layout=landscape] #battle .boss-health progress{height:14px}
 [data-layout=landscape] .battle-log{min-height:1.7em;max-height:2.5em}
-[data-layout=landscape] .fighter-art{height:min(26dvh,9rem)}
-[data-layout=landscape] .foe.boss .fighter-art{height:min(31dvh,12rem)}
 .orientation-toggle{font-size:.72rem;padding:4px 7px}
 header .orientation-toggle{flex-shrink:0;max-width:8rem}
 .battle-tools{display:flex;justify-content:flex-end;margin-bottom:3px}
@@ -194,10 +197,6 @@ body{min-height:100dvh;display:grid;place-items:center;background:radial-gradien
 body.in-world #game>.shell{position:absolute;overflow:hidden}
 #game>#battle{position:absolute}
 #game #modal{max-height:min(82dvh,calc(100cqh - 32px));max-width:calc(100cqw - 24px)}
-#battle .fighter-art{height:min(26cqh,12rem)}
-#battle .foe.boss .fighter-art{height:min(33cqh,17rem)}
-[data-layout=landscape] #battle .fighter-art{height:min(26cqh,9rem)}
-[data-layout=landscape] #battle .foe.boss .fighter-art{height:min(31cqh,12rem)}
 @media (pointer:coarse),(max-width:480px){
   #game,[data-layout=landscape] #game{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}
 }
@@ -243,7 +242,6 @@ body.in-world #screen .xp progress{height:5px}
 .reward-grid .reward-tile{animation:reward-in .24s ease-out both}
 .level-reward{color:#ffdc84;font-size:1.25rem;animation:reward-in .4s ease-out both}
 @keyframes reward-in{from{opacity:0;transform:translateY(7px)}}
-.battle-stage{position:relative}
 .combat-projectile{position:absolute;top:47%;z-index:3;background:#e4b684;width:23px;height:3px;rotate:-10deg;box-shadow:0 0 4px #f0d5a5;pointer-events:none}
 .combat-projectile.mago{height:15px;width:15px;border-radius:50%;background:#fdd79e;box-shadow:0 0 12px 6px #ee7b3ca8}
 .damage-number{position:absolute;top:15%;left:50%;font:bold 1.2rem Georgia,serif;color:#ffac9e;text-shadow:0 2px 3px #140d0d;z-index:4;pointer-events:none}
@@ -259,3 +257,19 @@ body.in-world #screen .xp progress{height:5px}
 #battle[data-terrain=ruins]{
   background-image:linear-gradient(180deg,#121b29a8,#121b2929 34%,#121b291f 60%,#0c121ce8),url('./battle-art/ruinas.webp');
 }
+
+.spell-projectile,.spell-impact{position:absolute;z-index:5;pointer-events:none}
+.spell-projectile{top:0;left:0;width:clamp(38px,13cqw,82px);height:auto;filter:drop-shadow(0 0 8px #ff8945)}
+.spell-projectile[data-spell=gelo]{width:clamp(52px,18cqw,110px);filter:drop-shadow(0 0 5px #69d5ff)}
+.spell-impact{
+  --flash:#fff4aa;--element:#fd6a26;
+  width:clamp(40px,16cqw,82px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle,var(--flash),var(--element) 23%,transparent 68%);mix-blend-mode:screen;
+}
+.spell-impact[data-spell=gelo]{--flash:#ecfdff;--element:#65bdff}
+.spell-impact i{
+  display:block;position:absolute;top:50%;left:50%;width:42%;height:8%;transform-origin:left center;
+  rotate:var(--ray);translate:0 -50%;background:linear-gradient(90deg,var(--flash),var(--element),transparent);
+  clip-path:polygon(0 50%,42% 0,100% 52%,48% 100%);
+}
+.battle-stage{pointer-events:none}

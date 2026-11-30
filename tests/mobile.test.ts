@@ -96,6 +96,11 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.notDeepEqual(nextFrame,firstFrame);
         assert.match(await arena.locator('.foe img').getAttribute('src')??'',/slime/);
         const art=await arena.locator('.hero .fighter-art').boundingBox();
+        const foeGround=await arena.locator('.foe .fighter-body').boundingBox();
+        const heroGround=await arena.locator('.hero .fighter-body').boundingBox();
+        assert.ok(foeGround&&heroGround&&Math.abs(foeGround.y+foeGround.height-heroGround.y-heroGround.height)<1);
+        assert.ok(foeGround.x-(heroGround.x+heroGround.width)>viewport.width*.1);
+        assert.ok(art&&art.height<viewport.height*.16);
         const hp=await arena.getByRole('progressbar',{name:'HP',exact:true}).boundingBox();
         const mp=await arena.getByRole('progressbar',{name:'MP',exact:true}).boundingBox();
         assert.ok(art&&hp&&mp&&art.y+art.height<hp.y&&hp.y<mp.y);
@@ -104,6 +109,15 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getByRole('progressbar',{name:'Vida do chefão'}).count(),0);
         await page.getByRole('button',{name:'Habilidades'}).tap();
         await dialog.getByRole('button',{name:/Bola de Fogo/}).tap();
+        const projectile=arena.locator('.spell-projectile[data-spell=fogo]');
+        await projectile.waitFor();
+        assert.match(await projectile.getAttribute('src')??'',/bola-de-fogo/);
+        const hitCenter=await page.waitForFunction(()=>{
+          const rect=document.querySelector('.spell-impact[data-spell=fogo]')?.getBoundingClientRect();
+          return rect&&rect.width>0&&rect.x+rect.width/2;
+        });
+        const center=await hitCenter.jsonValue();
+        assert.ok(typeof center==='number'&&foeGround&&center>foeGround.x&&center<foeGround.x+foeGround.width);
         await page.getByRole('heading',{name:'Vitória'}).waitFor();
         await dialog.getByText('+25',{exact:true}).waitFor();
         await dialog.getByText('+10',{exact:true}).waitFor();
@@ -129,7 +143,12 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await tapRelative(0,-1);
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         await arena.getByRole('heading',{name:'Guardião do Freixo'}).waitFor();
-        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/guardian/);
+        const guardian=arena.locator('.foe img');
+        await page.waitForFunction(()=>document.querySelector<HTMLImageElement>('.foe img')?.currentSrc.includes('guardiao-espera'));
+        assert.match(await guardian.getAttribute('src')??'',/guardiao-esquerda/);
+        const bossFrame=await guardian.screenshot();
+        await page.waitForFunction(()=>new Promise(resolve=>setTimeout(resolve,230)));
+        assert.notDeepEqual(await guardian.screenshot(),bossFrame);
         const bossHp=await arena.getByRole('progressbar',{name:'Vida do chefão'}).boundingBox();
         const bossArt=await arena.locator('.foe .fighter-art').boundingBox();
         assert.ok(bossHp&&bossArt&&bossHp.y+bossHp.height<bossArt.y);
@@ -167,7 +186,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.getByRole('button',{name:'Aproximar-se'}).tap();
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         await arena.getByText('Esqueleto · Nv. 8').waitFor();
-        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/skeleton/);
+        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/skeleton-esquerda/);
         await page.getByRole('button',{name:'Fugir'}).tap();
         await page.getByRole('heading',{name:'Retirada'}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();

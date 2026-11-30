@@ -20,9 +20,9 @@ function figureKey(kind:FigureKind,female=false){
   return kind+(female?'-f':'');
 }
 
-export function figure(kind:FigureKind,female=false){
+export function figure(kind:FigureKind,female=false,pose=''){
   const image=document.createElement('img');
-  image.src=artwork[figureKey(kind,female)];
+  image.src=artwork[figureKey(kind,female)+pose];
   image.alt='';
   return image;
 }

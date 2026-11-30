@@ -1,7 +1,8 @@
 import './style.css';
 import {classes,distance,encounter,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {figure,mountWorld,World} from './world.js';
-import {heroBattleArt} from './battle-art.js';
+import {animateSpell} from './spell-effects.js';
+import {foeBattleArt,heroBattleArt} from './battle-art.js';
 import {itemIcon} from './item-icon.js';
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {areaAt} from '../shared/world-map.js';
@@ -26,6 +27,7 @@ let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let respawnTimer:number|undefined;
 let battleHero:{key:string;element:HTMLPictureElement|HTMLImageElement}|undefined;
+let battleFoe:typeof battleHero;
 type Layout='portrait'|'landscape';
 const physicalLayout=window.matchMedia('(orientation: landscape)');
 const handheld=matchMedia('(pointer: coarse)');
@@ -123,7 +125,7 @@ async function act(action:string,data:object={},after?:()=>void){
   await run(async()=>{
     const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
     const result=reply.result!;
-    if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback);
+    if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
     render(result.path);
@@ -388,7 +390,7 @@ function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   action.prepend(icon);
   return action;
 }
-async function animateTurn(action:string,feedback:TurnFeedback[]){
+async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number){
   const stage=arena.querySelector('.battle-stage');
   if(!stage) return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -399,7 +401,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[]){
     if(role==='guerreiro'&&sprite) animations.push(sprite.animate([
       {translate:'0'},{translate:'22px -5px',offset:.45},{translate:'0'}
     ],{duration:230}).finished.catch(()=>{}));
-    else{
+    else if(!(role==='mago'&&action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex))){
       const projectile=text('span','','combat-projectile '+role);
       stage.append(projectile);
       animations.push(projectile.animate([
@@ -442,14 +444,16 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
       text('h1',foe.name),meter('Vida do chefão',battle.hp,foe.hp,'hp boss-health'));
   }
   const stage=text('div','','battle-stage');
-  const hero=text('div','','fighter hero');
+  const hero=text('div','','fighter hero '+p.class);
   const opponent=text('div','','fighter foe'+(boss?' boss':foe.tier==='elite'?' elite':''));
   const heroKey=p.class+':'+p.female;
   if(battleHero?.key!==heroKey) battleHero={key:heroKey,element:heroBattleArt(p)};
   const heroArt=battleHero.element;
   const heroSprite=heroArt instanceof HTMLPictureElement?heroArt.querySelector('img')!:heroArt;
-  const foeArt=figure(kind);
-  heroSprite.className=foeArt.className='fighter-art';
+  if(battleFoe?.key!==kind) battleFoe={key:kind,element:foeBattleArt(kind)};
+  const foeArt=battleFoe.element;
+  const foeSprite=foeArt instanceof HTMLPictureElement?foeArt.querySelector('img')!:foeArt;
+  heroSprite.className=foeSprite.className='fighter-art';
   heroArt.setAttribute('aria-hidden','true');
   foeArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
@@ -513,6 +517,7 @@ function render(path:Point[]=[]){
   }
   if(wasBattling){
     battleHero=undefined;
+    battleFoe=undefined;
     arena.replaceChildren();
   }
   screen.hidden=false;
