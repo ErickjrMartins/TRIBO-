@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import {RegionalMap} from './region-scene.js';
+import {regionAt,services,spot,worldPortal,type Service} from '../shared/regions.js';
 import treeArt from './map-art/freixo.webp';
 import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
@@ -38,6 +40,8 @@ export class World extends Phaser.Scene {
   player?:Phaser.GameObjects.Image;
   enemies:Phaser.GameObjects.GameObject[]=[];
   private position?:Point;
+  private regional=new RegionalMap(this);
+  onRegionService=(id:Service)=>{};
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
   private visibleSpawns:number[]=[];
@@ -139,6 +143,9 @@ export class World extends Phaser.Scene {
         color:'#f2d083',stroke:'#151915',strokeThickness:3}).setOrigin(.5,1).setDepth(2000);
       this.landmarks.set(id,label);
     }
+    const portal=center(worldPortal);
+    this.add.image(portal.x,portal.y,'freixo-crypt').setDisplaySize(30,35).setDepth(portal.y);
+    this.add.text(portal.x,portal.y+14,'Mapa-múndi',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
     const camera=this.cameras.main;
     camera.setZoom(initialZoom);
     let viewport={width:camera.width,height:camera.height};
@@ -150,6 +157,8 @@ export class World extends Phaser.Scene {
     this.registerGestures();
     this.onReady();
   }
+
+  update(){this.regional.update();}
 
   private screenPoint(event:PointerEvent|WheelEvent):Point|undefined{
     const box=this.game.canvas.getBoundingClientRect();
@@ -189,6 +198,15 @@ export class World extends Phaser.Scene {
 
   private select(screen:Point){
     const point=this.worldPoint(screen);
+    const region=this.position&&regionAt(this.position);
+    if(region){
+      for(const id of Object.keys(services) as Service[]){
+        if(id!=='boss'&&separation(point,center(spot(region,id)))<=15){this.onRegionService(id);return;}
+      }
+    }else if(separation(point,center(worldPortal))<=15){
+      this.onRegionService('portal');
+      return;
+    }
     for(const [id,position] of Object.entries(landmarks) as [Landmark,typeof landmarks[Landmark]][]){
       if(separation(point,center(position))<=14){this.onLandmark(id);return;}
     }
@@ -300,6 +318,7 @@ export class World extends Phaser.Scene {
     this.visibleSpawns=[];
     const status=questStatus(p);
     this.landmarks.get('ranger')?.setText(status==='ready'?'✓ Entregar':status==='available'?'! Missão':'Lia');
+    this.regional.setRegion(regionAt(p.pos));
     const key=figureKey(p.class,p.female);
     const spawn=center(p.pos);
     const camera=this.cameras.main;
@@ -335,12 +354,21 @@ export class World extends Phaser.Scene {
       this.recenter();
     }
     spawns.forEach((enemy,id)=>{
-      if((p.respawn[id]??0)>Date.now()) return;
+      if(regionAt(enemy)!==regionAt(p.pos)||(p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
       const m=encounter(id);
       const shadow=this.add.ellipse(x,y+10,26,10,0x15201b,.72).setDepth(y-1);
-      const sprite=this.add.image(x,y,enemy.kind).setDepth(y);
+      const custom=enemy.region&&enemy.index===5?enemy.region+'/creature':'';
+      const sprite=this.add.image(x,y,this.textures.exists(custom)?custom:enemy.kind).setDepth(y);
+      if(custom&&!this.textures.exists(custom)){
+        const applyArt=()=>{
+          if(!sprite.scene||!this.textures.exists(custom)) return;
+          sprite.setTexture(custom);
+          fitSprite(sprite,43,43);
+        };
+        this.load.once('complete',applyArt);
+      }
       fitSprite(sprite,m.tier==='boss'?43:30,m.tier==='boss'?43:33);
       if(m.tier==='elite') sprite.setTint(0xf4b37c);
       const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level,{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);

@@ -273,3 +273,14 @@ body.in-world #screen .xp progress{height:5px}
   clip-path:polygon(0 50%,42% 0,100% 52%,48% 100%);
 }
 .battle-stage{pointer-events:none}
+
+.world-list{display:grid;gap:8px}
+.world-card{
+  display:grid;gap:4px;padding:9px;border:1px solid #8f7650;border-radius:7px;background:#26372c;
+}
+.world-card[data-locked=true]{background:#1b221e;border-color:#444944;color:#beb8a9}
+.world-card button{margin:0}
+#battle[data-terrain=deserto]{background-image:linear-gradient(180deg,#271e1b78,#d99d5944 54%,#1c1611d9),url('./battle-art/floresta.webp')}
+#battle[data-terrain=gelo]{background-image:linear-gradient(180deg,#102c43a3,#6fafd050 58%,#102036dc),url('./battle-art/ruinas.webp')}
+#battle[data-terrain=cinza]{background-image:linear-gradient(180deg,#371e21ab,#d76a423b 54%,#301518e8),url('./battle-art/ruinas.webp')}
+#battle[data-terrain=sombras]{background-image:linear-gradient(180deg,#231433d9,#3318584c 54%,#1c0e2be8),url('./battle-art/ruinas.webp')}
