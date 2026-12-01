@@ -1,3 +1,4 @@
+import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
 import {RegionalMap} from './region-scene.js';
 import {regionAt,services,spot,worldPortal,type Service} from '../shared/regions.js';
@@ -22,9 +23,10 @@ function figureKey(kind:FigureKind,female=false){
   return kind+(female?'-f':'');
 }
 
-export function figure(kind:FigureKind,female=false,pose=''){
+export function figure(kind:FigureKind,female=false,pose='',style?:string){
   const image=document.createElement('img');
-  image.src=artwork[figureKey(kind,female)+pose];
+  const key=figureKey(kind,female)+pose;
+  image.src=(style&&artwork[key+'-'+style])||artwork[key];
   image.alt='';
   return image;
 }
@@ -40,6 +42,7 @@ export class World extends Phaser.Scene {
   player?:Phaser.GameObjects.Image;
   enemies:Phaser.GameObjects.GameObject[]=[];
   private position?:Point;
+  private staff?:string;
   private regional=new RegionalMap(this);
   onRegionService=(id:Service)=>{};
   private playerShadow?:Phaser.GameObjects.Ellipse;
@@ -313,7 +316,7 @@ export class World extends Phaser.Scene {
   }
 
   updateState(p:Player,path:Point[]=[]){
-    for(const enemy of this.enemies) enemy.destroy();
+    for(const enemy of this.enemies){this.tweens.killTweensOf(enemy);enemy.destroy();}
     this.enemies=[];
     this.visibleSpawns=[];
     const status=questStatus(p);
@@ -323,8 +326,12 @@ export class World extends Phaser.Scene {
     const spawn=center(p.pos);
     const camera=this.cameras.main;
     const previous=this.position;
+    const staff=staffStyle(p);
+    const changedStaff=this.staff!==staff;
+    this.staff=staff;
+    const texture=(pose='')=>key+pose+(staff?'-'+staff:'');
     const shade=this.playerShadow??=this.add.ellipse(spawn.x,spawn.y+10,29,12,0x11221a,.82).setDepth(spawn.y-1);
-    const player=this.player??=this.add.image(spawn.x,spawn.y,key).setOrigin(.5,.65).setDepth(spawn.y+1);
+    const player=this.player??=this.add.image(spawn.x,spawn.y,texture()).setOrigin(.5,.65).setDepth(spawn.y+1);
     this.position=p.pos;
     if(path.length){
       this.moving?.stop();
@@ -340,15 +347,15 @@ export class World extends Phaser.Scene {
           return {...target,duration:65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
             const sideways=target.x!==player.x;
             const suffix=sideways?'-side':target.y<player.y?'-back':'';
-            player.setTexture(key+suffix).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
+            player.setTexture(texture(suffix)).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
             fitSprite(player,33,40);
           }};
         }),
       });
-    }else if(!previous||previous.x!==p.pos.x||previous.y!==p.pos.y){
+    }else if(changedStaff||!previous||previous.x!==p.pos.x||previous.y!==p.pos.y){
       this.moving?.stop();
       this.onWalk(false);
-      player.setTexture(key).setFlipX(false).setPosition(spawn.x,spawn.y).setDepth(spawn.y+1);
+      player.setTexture(texture()).setFlipX(false).setPosition(spawn.x,spawn.y).setDepth(spawn.y+1);
       fitSprite(player,33,40);
       shade.setPosition(spawn.x,spawn.y+10).setDepth(spawn.y-1);
       this.recenter();
@@ -370,6 +377,9 @@ export class World extends Phaser.Scene {
         this.load.once('complete',applyArt);
       }
       fitSprite(sprite,m.tier==='boss'?43:30,m.tier==='boss'?43:33);
+      if(m.tier!=='boss'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) this.tweens.add({
+        targets:sprite,y:y-2,duration:1350,yoyo:true,repeat:-1,delay:(id*137)%450,ease:'Sine.inOut',
+      });
       if(m.tier==='elite') sprite.setTint(0xf4b37c);
       const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level,{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
       this.enemies.push(shadow,sprite,label);

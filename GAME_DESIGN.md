@@ -1429,3 +1429,7 @@ O portal na Vila do Freixo liga a região inicial à Floresta Esmeralda, ao Dese
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Inimigos comuns e de elite integram o combate existente. Cada chefe tem uma aparência própria. O chefe do Reino das Sombras tem nível 60. O nível máximo do herói segue em 50.
 
 Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. Forjas aprimoram um equipamento até três vezes, com +2 ao atributo original em cada aplicação, usando dois recursos e ouro. A loja apresenta a ficha completa do item antes de confirmar a venda.
+
+## Equipamentos e consumíveis na loja
+
+É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Personagem**. Itens vazios podem listar equipamentos compatíveis do inventário. A Poção de Mana recupera até 35 MP. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.

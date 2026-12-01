@@ -1,3 +1,4 @@
+import {shopGear,supplies,type Supply} from '../shared/shop.js';
 import { randomUUID } from 'node:crypto';
 import {classes, damage, distance, encounter, home, monsters, route, skill, skillUpgradeRequirement, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
@@ -168,13 +169,34 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push('Você saiu da cripta.');
     return result;
   }
-  if(input.action==='buyPotion'||input.action==='sell'){
+  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'){
     insist(!p.battle&&!p.dungeon&&near(region?spot(region,'shop'):landmarks.merchant)&&(!region||p.level>=region.level),'Aproxime-se da loja de Bento.');
     if(input.action==='buyPotion'){
       insist(p.gold>=potionPrice,'Ouro insuficiente.');
       p.gold-=potionPrice;
       p.potions++;
       result.events.push('Poção de vida comprada.');
+    }else if(input.action==='purchase'){
+      const id=input.id;
+      insist(typeof id==='string','Produto inválido.');
+      if(Object.hasOwn(supplies,id)){
+        const key=id as Supply;
+        const product=supplies[key];
+        insist(p.gold>=product.cost,'Ouro insuficiente.');
+        p.gold-=product.cost;
+        if(key==='health') p.potions++;
+        else if(key==='mana') p.manaPotions=(p.manaPotions??0)+1;
+        else p.xpElixirs=(p.xpElixirs??0)+1;
+        result.events.push(product.name+' comprado.');
+      }else{
+        const product=shopGear.find(entry=>entry.gear.definition===id);
+        insist(product,'Produto inválido.');
+        insist(p.gold>=product.cost,'Ouro insuficiente.');
+        insist(p.items.length<24,'Inventário cheio.');
+        p.gold-=product.cost;
+        p.items.push({...product.gear,id:randomUUID(),origin:'Loja'});
+        result.events.push(product.gear.name+' comprado.');
+      }
     }else{
       const item=p.items.find(i=>i.id===input.id);
       insist(item&&item.price>0&&p.equipped[item.slot]!==item.id,'O item precisa estar na mochila e ter valor de venda.');
@@ -257,6 +279,20 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     if(monster.agi>a[6]) enemyTurn();
     return result;
   }
+  if(input.action==='drinkXp'){
+    insist(!p.battle&&(p.xpElixirs??0)>0&&!(p.xpVictories??0)&&p.level<50,'Elixir indisponível: verifique estoque, nível ou bônus ativo.');
+    p.xpElixirs!--;
+    p.xpVictories=5;
+    result.events.push('Bônus de experiência ativo por cinco vitórias.');
+    return result;
+  }
+  if(input.action==='manaPotion'&&!p.battle){
+    insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
+    p.manaPotions!--;
+    p.mp=Math.min(a[1],p.mp+35);
+    result.events.push('Poção de mana utilizada.');
+    return result;
+  }
   if(input.action==='potion'&&!p.battle){
     insist(p.potions>0&&p.hp<a[0],'Nenhuma poção disponível ou HP cheio.');
     p.potions--;
@@ -275,6 +311,12 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.outcome='Retirada';
       return result;
     case 'defend': result.events.push('Você assumiu uma posição defensiva.'); break;
+    case 'manaPotion':
+      insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
+      p.manaPotions!--;
+      p.mp=Math.min(a[1],p.mp+35);
+      result.events.push('Poção de mana utilizada.');
+      break;
     case 'potion':
       insist(p.potions>0 && p.hp<a[0],'Nenhuma poção disponível ou HP cheio.');
       p.potions--;
@@ -336,7 +378,12 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const dungeonStage=p.dungeon?++p.dungeon.stage:undefined;
     const dungeonComplete=dungeonStage===dungeonStages.length;
     if(dungeonComplete) delete p.dungeon;
-    const xp=m.xp+(dungeonComplete?dungeonReward.xp+(region?.level??0)*15:0);
+    let xp=m.xp+(dungeonComplete?dungeonReward.xp+(region?.level??0)*15:0);
+    if((p.xpVictories??0)>0){
+      xp+=Math.floor(xp*.25);
+      p.xpVictories!--;
+      result.events.push('Bônus de experiência · '+p.xpVictories+' vitórias restantes.');
+    }
     const gold=m.gold+(dungeonComplete?dungeonReward.gold+(region?.level??0)*5:0);
     p.gold+=gold;
     const before=p.level;

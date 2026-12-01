@@ -17,3 +17,5 @@ O Esqueleto usa na arena uma releitura de perfil baseada no sprite original envi
 ## Cinco regiões
 
 Os PNGs transparentes em `client/region-art` são peças individuais dos ZIPs regionais. Os recortes foram conferidos em folhas de contato. O mosaico da floresta foi recortado em peças únicas, os fragmentos desconectados foram removidos e a entrada do deserto foi isolada do pilar vizinho. Foram escolhidas peças específicas para solo, caminho, pedras, vegetação, recursos, baús, portais e construções. A folha original e os recortes restantes ficam como referência. Cada região recebeu um sprite de chefe complementar. Inimigos comuns e elites reaproveitam os sprites das famílias de criaturas existentes.
+
+A loja, o menu do personagem e o inventário usam ícones em pixel art para os tipos de itens e consumíveis. As imagens de ícones exibidas no chat foram referências visuais. Os arquivos individuais desses ícones não estavam anexados ao workspace, então o jogo usa desenhos próprios por categoria. Os cinco cajados têm variantes das poses do Mago e da Maga no mapa, no painel e nas animações de batalha.
