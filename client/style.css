@@ -273,3 +273,41 @@ body.in-world #screen .xp progress{height:5px}
   clip-path:polygon(0 50%,42% 0,100% 52%,48% 100%);
 }
 .battle-stage{pointer-events:none}
+
+.world-list{display:grid;gap:8px}
+.world-card{
+  display:grid;gap:4px;padding:9px;border:1px solid #8f7650;border-radius:7px;background:#26372c;
+}
+.world-card[data-locked=true]{background:#1b221e;border-color:#444944;color:#beb8a9}
+.world-card button{margin:0}
+#battle[data-terrain=deserto]{background-image:linear-gradient(180deg,#271e1b78,#d99d5944 54%,#1c1611d9),url('./battle-art/floresta.webp')}
+#battle[data-terrain=gelo]{background-image:linear-gradient(180deg,#102c43a3,#6fafd050 58%,#102036dc),url('./battle-art/ruinas.webp')}
+#battle[data-terrain=cinza]{background-image:linear-gradient(180deg,#371e21ab,#d76a423b 54%,#301518e8),url('./battle-art/ruinas.webp')}
+#battle[data-terrain=sombras]{background-image:linear-gradient(180deg,#231433d9,#3318584c 54%,#1c0e2be8),url('./battle-art/ruinas.webp')}
+
+body.in-world #screen,[data-layout=landscape] body.in-world #screen{
+  top:max(8px,env(safe-area-inset-top));width:min(232px,calc(100% - 68px));
+  padding:4px 6px;
+}
+body.in-world #screen .summary{gap:4px;font-size:.75rem}
+body.in-world .map-avatar{width:25px;height:29px}
+body.in-world .map-identity small{font-size:.58rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.in-world #screen .xp{font-size:.58rem}
+body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
+.paper-doll{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,minmax(47px,auto));
+  grid-template-areas:"ring1 hood hood ring2" "gloves avatar avatar weapon" "body avatar avatar offhand" "cape avatar avatar amulet" "legs boots boots .";
+  gap:4px;padding:5px;background:#1c1c20;border:1px solid #c09551;border-radius:7px;
+}
+.paper-doll-art{grid-area:avatar;width:100%;height:100%;max-height:194px;min-height:0;object-fit:contain}
+#modal .equipment-slot{display:grid;place-content:center;justify-items:center;gap:2px;min-width:0;margin:0;
+  padding:2px;background:#302b33;color:#e9dbd0;border:1px solid #675249;overflow-wrap:anywhere;font-size:.57rem}
+#modal .equipment-slot[data-rarity=Lendário]{border-color:#e4b058;color:#ffe3a1}
+#modal .equipment-slot[data-rarity=Raro]{border-color:#7da7cf}
+#modal .equipment-slot[data-rarity=Épico]{border-color:#a789c8}
+#modal .equipment-slot small{font-size:.60rem;color:#b8a894}
+#modal .equipment-slot .item-icon{width:23px;height:23px}
+@media (prefers-reduced-motion:no-preference){
+  .foe:not(.boss) .fighter-art{animation:enemy-float 2.6s ease-in-out infinite}
+  @keyframes enemy-float{0%,100%{translate:0 0}50%{translate:0 -2px}}
+}

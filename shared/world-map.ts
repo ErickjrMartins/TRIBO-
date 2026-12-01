@@ -1,3 +1,4 @@
+import {landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
 import type {Point} from './game.js';
 
 type Area = {x:number;y:number;width:number;height:number;name:string;terrain:'forest'|'ruins'};
@@ -26,15 +27,23 @@ export const bridge={x:-6,y:8};
 export const houses:Point[]=[{x:1,y:17},{x:6,y:16},{x:8,y:20}];
 const key=(p:Point)=>p.x+','+p.y;
 const obstacles=new Set([...trees,...walls,...houses,...river.filter(p=>p.y!==bridge.y)].map(key));
-export const areaAt=(p:Point)=>areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height);
-export const terrainAt=(p:Point)=>areaAt(p)?.terrain;
+export const areaAt=(p:Point)=>regionAt(p)??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height);
+const regionalEncounters=new Set(regionalSpawns.map(key));
+const localReserved=new Set(Object.values(services).map(key));
+export const terrainAt=(p:Point)=>regionAt(p)?.id??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height)?.terrain;
 
-export function walkable(p:Point){
-  return Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Boolean(areaAt(p))&&!obstacles.has(key(p));
+export function walkable(p:Point,level=50){
+  if(!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!areaAt(p)) return false;
+  const region=regionAt(p);
+  if(!region) return !obstacles.has(key(p));
+  if(level<region.level) return false;
+  if(localReserved.has(key({x:p.x-region.x,y:p.y}))||regionalEncounters.has(key(p))) return true;
+  const land=landscapeAt(region,p.x,p.y);
+  return land!=='rock'&&land!=='water'&&land!=='vegetation';
 }
 
-export function route(from:Point,to:Point):Point[]{
-  if(!walkable(from)||!walkable(to)) return [];
+export function route(from:Point,to:Point,level=50):Point[]{
+  if(regionAt(from)!==regionAt(to)||!walkable(from,level)||!walkable(to,level)) return [];
   const start=key(from);
   const goal=key(to);
   const queue=[from];
@@ -48,7 +57,7 @@ export function route(from:Point,to:Point):Point[]{
     }
     for(const next of [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}]){
       const id=key(next);
-      if(parent.has(id)||!walkable(next)) continue;
+      if(parent.has(id)||!walkable(next,level)) continue;
       parent.set(id,p);
       queue.push(next);
     }

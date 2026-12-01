@@ -1,3 +1,4 @@
+import {regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
 export const classes = {
   guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:['Golpe Poderoso','Corte Duplo','Impacto de Escudo']},
   arqueiro: {name:'Arqueiro', feminine:'Arqueira', base:[110,60,24,8,9,10,18,10], growth:[12,6,4,1,2,2,3,0], weapon:'Arco', skills:['Tiro Preciso','Tiro Duplo','Flecha Venenosa']},
@@ -15,22 +16,32 @@ export const monsters = {
   guardian:{name:'Guardião do Freixo',level:10,hp:240,atk:32,def:20,res:15,agi:12,xp:200,gold:80,boss:true},
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
-export const spawns = [
+export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number}> = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',x:3,y:3},{kind:'skeleton',x:6,y:1},{kind:'guardian',x:5,y:1},
   {kind:'wolf',x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
-] as const;
+  ...regionalSpawns,
+];
 export function encounter(id:number){
   const spawn=spawns[id];
   const base=monsters[spawn.kind];
-  if(!('elite' in spawn)) return {...base,tier:'boss' in base?'boss' as const:'common' as const};
+  if(spawn.region){
+    const region=regions.find(r=>r.id===spawn.region)!;
+    const index=spawn.index!;
+    const boss=index===5;
+    const level=region.level+(boss?region.level===50?10:9:[0,2,4,6,8][index]);
+    return {name:boss?region.boss:region.enemies[index],tier:boss?'boss' as const:index===4?'elite' as const:'common' as const,
+      level,hp:45+level*(boss?11:6),atk:12+level*2,def:8+level,res:8+level,agi:5+Math.floor(level*.7),
+      xp:level*(boss?48:24),gold:level*(boss?12:5)};
+  }
+  if(!spawn.elite) return {...base,tier:'boss' in base?'boss' as const:'common' as const};
   return {...base,name:base.name+' de elite',tier:'elite' as const,level:base.level+2,
     hp:Math.round(base.hp*1.35),atk:Math.round(base.atk*1.25),xp:Math.round(base.xp*1.35),gold:Math.round(base.gold*1.35)};
 }
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
-export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean};
+export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number};
 export type Battle = {spawn:number;hp:number;poison:number};
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;skillRanks?:number[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;dungeon?:{stage:number}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;manaPotions?:number;xpElixirs?:number;xpVictories?:number;skillRanks?:number[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function stats(p:Player) {
   const c=classes[p.class];
