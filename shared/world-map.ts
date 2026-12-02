@@ -1,3 +1,4 @@
+import {creatureSpawns} from './creatures.js';
 import {landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
 import type {Point} from './game.js';
 
@@ -28,7 +29,7 @@ export const houses:Point[]=[{x:1,y:17},{x:6,y:16},{x:8,y:20}];
 const key=(p:Point)=>p.x+','+p.y;
 const obstacles=new Set([...trees,...walls,...houses,...river.filter(p=>p.y!==bridge.y)].map(key));
 export const areaAt=(p:Point)=>regionAt(p)??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height);
-const regionalEncounters=new Set(regionalSpawns.map(key));
+const regionalEncounters=new Set([...regionalSpawns,...creatureSpawns].map(key));
 const localReserved=new Set(Object.values(services).map(key));
 export const terrainAt=(p:Point)=>regionAt(p)?.id??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height)?.terrain;
 

@@ -1,7 +1,7 @@
 import {shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
 import './style.css';
-import {classes,distance,encounter,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
-import {figure,mountWorld,World} from './world.js';
+import {battleUnits,encounterParty,classes,distance,encounter,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {equipmentIcon,itemIcon} from './item-icon.js';
@@ -127,9 +127,11 @@ async function run(action:()=>Promise<void>){
   }
   finally{working=false;}
 }
+let targetEnemy:number|undefined;
 async function act(action:string,data:object={},after?:()=>void){
   await run(async()=>{
-    const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
+    const target=action==='attack'||action==='skill'?targetEnemy:undefined;
+    const reply=await api('/player/action','POST',{action,revision:save!.revision,target,...data});
     const result=reply.result!;
     if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
     save=reply.save!;
@@ -450,7 +452,7 @@ function rewardTile(label:string,amount:number,icon:Parameters<typeof itemIcon>[
 function showVictory(reward:Reward,events:string[]){
   const p=save!.state;
   const rewards=text('div','','reward-grid');
-  rewards.append(rewardTile('XP',reward.xp,'xp'),rewardTile('Ouro',reward.gold,'gold'),rewardTile(reward.material,1,'material'));
+  rewards.append(rewardTile('XP',reward.xp,'xp'),rewardTile('Ouro',reward.gold,'gold'),rewardTile(reward.material,reward.materialCount??1,'material'));
   if(reward.item) rewards.append(rewardTile(reward.item.name,1,reward.item.slot,reward.item.rarity));
   if(reward.potions) rewards.append(rewardTile('Poção de vida',reward.potions,'potion'));
   const notes=[text('p',reward.monster+' derrotado.'),rewards];
@@ -547,6 +549,7 @@ function openSkillTree(){
 }
 function encounterArt(id:number){
   const spawn=spawns[id];
+  if(spawn.creature) return creatureArt(spawn.creature);
   return spawn.region&&spawn.index===5?regionBossArt(spawn.region):figure(spawn.kind);
 }
 
@@ -563,6 +566,15 @@ function inspect(id:number){
   const portrait=encounterArt(id);
   portrait.className='encounter-art';
   const boss=m.tier==='boss';
+  const party=encounterParty(id).map(encounter);
+  if(party.length>1){
+    const level=Math.max(...party.map(member=>member.level));
+    const difficulty=level+party.length-1>save.state.level+2?'Difícil':'Moderado';
+    show('Grupo de '+party.length+' inimigos',[portrait,text('p',difficulty),
+      ...party.map(member=>text('p',member.name+' · Nv. '+member.level)),
+      text('p',party.reduce((sum,member)=>sum+member.xp,0)+' XP · '+party.reduce((sum,member)=>sum+member.gold,0)+' ouro'),fight]);
+    return;
+  }
   show(m.name+' · Nv. '+m.level,[portrait,text('p',(boss?'Chefão':m.tier==='elite'?'Elite':'Monstro comum')+' · '+(m.level>save.state.level+2?'Difícil':m.level+2<save.state.level?'Fácil':'Moderado')),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),fight]);
 }
 function battleButton(label:string,symbol:string,run:()=>void,primary=false){
@@ -578,46 +590,53 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animations:Promise<unknown>[]=[];
   const role=save?.state.class;
+  const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
+  const struck=feedback.find(event=>event.target==='foe')?.enemy;
   if(!reduced&&(action==='attack'||action==='skill')){
     const sprite=stage.querySelector('.hero .fighter-art');
     if(role==='guerreiro'&&sprite) animations.push(sprite.animate([
       {translate:'0'},{translate:'22px -5px',offset:.45},{translate:'0'}
     ],{duration:230}).finished.catch(()=>{}));
-    else if(!(role==='mago'&&action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex))){
+    else if(!(role==='mago'&&action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck))){
       const projectile=text('span','','combat-projectile '+role);
+      const area=stage.getBoundingClientRect();
+      const from=stage.querySelector('.hero .fighter-art')?.getBoundingClientRect();
+      const to=foeBody(struck)?.querySelector('.fighter-art')?.getBoundingClientRect();
+      const center=(rect:DOMRect|undefined,defaultX:string)=>rect?
+        {left:rect.left-area.left+rect.width/2+'px',top:rect.top-area.top+rect.height/2+'px'}:{left:defaultX};
       stage.append(projectile);
       animations.push(projectile.animate([
-        {left:'24%',opacity:0,scale:.65},{opacity:1,offset:.17},
-        {left:'75%',opacity:.8,scale:1.3},
+        {...center(from,'24%'),opacity:0,scale:.65},{opacity:1,offset:.17},
+        {...center(to,'75%'),opacity:.8,scale:1.3},
       ],{duration:240,fill:'forwards'}).finished.catch(()=>{}).finally(()=>projectile.remove()));
     }
   }
-  if(!reduced&&feedback.some(event=>event.target==='hero'&&event.kind==='hit')){
-    const attacker=stage.querySelector('.foe .fighter-body');
-    const boss=stage.querySelector('.foe.boss');
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind==='hit');
+  const strikes=feedback.length-retaliation.length;
+  if(!reduced) for(const [index,event] of retaliation.entries()){
+    const attacker=foeBody(event.enemy);
     if(attacker) animations.push(attacker.animate([
-      {translate:'0'},{translate:boss?'-13px -3px':'-17px 0',offset:.42},{translate:'0'},
-    ],{duration:240,easing:'ease-in-out'}).finished.catch(()=>{}));
+      {translate:'0'},{translate:'-17px 0',offset:.42},{translate:'0'},
+    ],{duration:200,delay:(index+Math.min(strikes,2))*125,easing:'ease-in-out'}).finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
-    const target=stage.querySelector(event.target==='hero'?'.hero .fighter-body':'.foe .fighter-body');
+    const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
     if(!target) continue;
-    const floating=text('span',(event.kind==='heal'?'+':'−')+event.amount,'damage-number'+(event.critical?' critical':'')+(event.kind==='heal'?' heal':''));
+    const floating=text('span',(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR'),'damage-number '+(event.target==='hero'?'incoming':'outgoing')+(event.critical?' critical':'')+(event.kind==='heal'?' heal':''));
     target.append(floating);
     if(!reduced&&event.kind==='hit'){
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
-        {duration:165,delay:60+index*50});
+        {duration:165,delay:60+index*115});
     }
     animations.push(floating.animate([
       {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
-      {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -23px)',opacity:0},
-    ],{duration:reduced?180:360,delay:Math.min(index,3)*55,fill:'both'}).finished.catch(()=>{}).finally(()=>floating.remove()));
+      {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
+    ],{duration:reduced?260:575,delay:index*115,fill:'both'}).finished.catch(()=>{}).finally(()=>floating.remove()));
   }
   await Promise.all(animations);
 }
 function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const spawn=spawns[battle.spawn];
-  const {kind}=spawn;
   arena.dataset.terrain=terrainAt(spawn)??'forest';
   if(p.dungeon&&!regionAt(p.pos)) arena.dataset.terrain='ruins';
   const foe=encounter(battle.spawn);
@@ -633,29 +652,62 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     top.append(text('span','Chefão · Nv. '+foe.level,'battle-tag'),
       text('h1',foe.name),meter('Vida do chefão',battle.hp,foe.hp,'hp boss-health'));
   }
-  const stage=text('div','','battle-stage');
+  const units=battleUnits(battle);
+  const group=units.length>1;
+  const stage=text('div','','battle-stage'+(group?' group-encounter':''));
   const hero=text('div','','fighter hero '+p.class);
-  const opponent=text('div','','fighter foe'+(boss?' boss':foe.tier==='elite'?' elite':''));
   const heroKey=p.class+':'+p.female+':'+staffStyle(p);
   if(battleHero?.key!==heroKey) battleHero={key:heroKey,element:heroBattleArt(p)};
   const heroArt=battleHero.element;
   const heroSprite=heroArt instanceof HTMLPictureElement?heroArt.querySelector('img')!:heroArt;
-  const foeKey=spawn.region&&spawn.index===5?spawn.region:kind;
-  if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:spawn.region&&spawn.index===5?regionalBossBattleArt(spawn.region):foeBattleArt(kind)};
-  const foeArt=battleFoe.element;
-  const foeSprite=foeArt instanceof HTMLPictureElement?foeArt.querySelector('img')!:foeArt;
-  heroSprite.className=foeSprite.className='fighter-art';
+  heroSprite.className='fighter-art';
   heroArt.setAttribute('aria-hidden','true');
-  foeArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
-  const foeBody=text('div','','fighter-body');
   heroBody.append(heroArt);
-  foeBody.append(foeArt);
   hero.append(heroBody,text('strong',p.name+' · Nv. '+p.level),meter('HP',p.hp,a[0],'hp'),meter('MP',p.mp,a[1],'mp'));
-  opponent.append(foeBody);
-  if(!boss) opponent.append(text('strong',foe.name+' · Nv. '+foe.level),meter('HP do inimigo',battle.hp,foe.hp,'hp'));
-  if(battle.poison>0) opponent.append(text('small','Envenenado · '+battle.poison,'poison'));
-  stage.append(hero,opponent);
+  if(!units.some(unit=>unit.hp>0&&unit.spawn===targetEnemy)){
+    targetEnemy=units.find(unit=>unit.hp>0)?.spawn;
+  }
+  stage.append(hero);
+  const formation=group?text('div','','foe-stack'):stage;
+  for(const unit of units){
+    const enemy=encounter(unit.spawn);
+    const entry=spawns[unit.spawn];
+    const opponent=text('div','','fighter foe'+(boss?' boss':enemy.tier==='elite'?' elite':''));
+    opponent.dataset.enemy=String(unit.spawn);
+    const foeKey=entry.region&&entry.index===5?entry.region:entry.kind;
+    let foeArt;
+    if(entry.creature) foeArt=creatureArt(entry.creature);
+    else{
+      if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:entry.region&&entry.index===5?regionalBossBattleArt(entry.region):foeBattleArt(entry.kind)};
+      foeArt=battleFoe.element;
+    }
+    const foeSprite=foeArt instanceof HTMLPictureElement?foeArt.querySelector('img')!:foeArt;
+    foeSprite.className='fighter-art';
+    foeArt.setAttribute('aria-hidden','true');
+    const body=text('div','','fighter-body');
+    body.append(foeArt);
+    opponent.append(body);
+    if(!boss){
+      const name=enemy.name+' · Nv. '+enemy.level;
+      if(group){
+        const select=button(name,()=>{
+          if(working) return;
+          targetEnemy=unit.spawn;
+          for(const option of formation.querySelectorAll('button')) option.setAttribute('aria-pressed',String(option===select));
+        },'foe-select');
+        select.setAttribute('aria-label','Selecionar alvo: '+name);
+        select.setAttribute('aria-pressed',String(targetEnemy===unit.spawn));
+        select.disabled=unit.hp===0;
+        opponent.classList.toggle('defeated',select.disabled);
+        opponent.append(select);
+      }else opponent.append(text('strong',name));
+      opponent.append(meter('HP do inimigo',unit.hp,enemy.hp,'hp'));
+    }
+    if(unit.poison>0&&unit.hp>0) opponent.append(text('small','Envenenado · '+unit.poison,'poison'));
+    formation.append(opponent);
+  }
+  if(group) stage.append(formation);
   const log=text('p',notice.textContent??'','battle-log');
   log.setAttribute('role','status');
   const actions=document.createElement('nav');
@@ -718,6 +770,7 @@ function render(path:Point[]=[]){
   if(wasBattling){
     battleHero=undefined;
     battleFoe=undefined;
+    targetEnemy=undefined;
     arena.replaceChildren();
   }
   screen.hidden=false;

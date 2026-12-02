@@ -311,3 +311,33 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
   .foe:not(.boss) .fighter-art{animation:enemy-float 2.6s ease-in-out infinite}
   @keyframes enemy-float{0%,100%{translate:0 0}50%{translate:0 -2px}}
 }
+
+.battle-stage.group-encounter{
+  top:clamp(30px,8cqh,70px);bottom:calc(3 * clamp(44px,7.8dvh,65px) + 85px);
+  gap:5%;padding-inline:5%;align-items:center;
+}
+[data-layout=landscape] .battle-stage.group-encounter{top:30px;bottom:105px}
+.foe-stack{display:grid;grid-auto-rows:minmax(0,1fr);height:100%;min-height:0;gap:3px}
+.foe-stack .foe{
+  display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);
+  grid-template-rows:auto auto;align-content:center;align-items:center;
+  gap:2px 4px;padding:1px;min-height:0;
+}
+.foe-stack .fighter-body{grid-row:span 2;height:clamp(24px,6cqh,52px)}
+.foe-stack .fighter-art{height:100%}
+.foe-stack .foe-select{
+  grid-column:2;min-width:0;width:100%;min-height:24px;padding:2px 3px;
+  font-size:clamp(.62rem,2cqw,.82rem);line-height:1.05;
+  color:#eee3d0;background:#142422df;border:1px solid #74847a;pointer-events:auto;
+}
+.foe-stack .foe-select[aria-pressed=true]{border-color:#ffd885;color:#ffe5ad;background:#443723}
+.foe-stack .meter{grid-column:2;width:100%}
+#battle .foe-stack .hp progress{height:12px}
+#battle .foe-stack .meter span{font-size:.58rem}
+.foe-stack .defeated{opacity:.42}
+.foe-stack .poison{position:absolute;margin-top:-30px;font-size:.58rem}
+.damage-number{top:0;line-height:1;white-space:nowrap;text-shadow:-1px -1px #25170c,1px 1px #25170c,0 2px 4px #000}
+.damage-number.outgoing{color:#ffda75}
+.damage-number.incoming{color:#ff887c}
+.damage-number.critical{color:#fff0a5}
+.damage-number.heal{color:#b1f798}

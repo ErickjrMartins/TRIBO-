@@ -1,3 +1,4 @@
+import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
 import {RegionalMap} from './region-scene.js';
@@ -17,6 +18,14 @@ const artwork = Object.fromEntries(
   Object.entries(import.meta.glob<string>('./art/*.webp',{eager:true,query:'?url',import:'default'}))
     .map(([path,url])=>[path.slice('./art/'.length,-'.webp'.length),url]),
 );
+
+const creatureAssets=import.meta.glob<string>('./creature-art/*.webp',{eager:true,query:'?url',import:'default'});
+export function creatureArt(id:number){
+  const image=new Image();
+  image.src=creatureAssets['./creature-art/'+String(id).padStart(2,'0')+'.webp'];
+  image.alt='';
+  return image;
+}
 
 function figureKey(kind:FigureKind,female=false){
   if(kind==='mago') return female?'maga-feminina':'mago-masculino';
@@ -59,6 +68,9 @@ export class World extends Phaser.Scene {
   onWalk=(moving:boolean)=>{};
   preload(){
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
+    for(const [path,url] of Object.entries(creatureAssets)){
+      this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
+    }
     this.load.image('freixo-tree',treeArt);
     this.load.image('freixo-camp',campArt);
     this.load.image('freixo-shop',shopArt);
@@ -360,13 +372,14 @@ export class World extends Phaser.Scene {
       shade.setPosition(spawn.x,spawn.y+10).setDepth(spawn.y-1);
       this.recenter();
     }
+    const labeledPacks=new Set<string>();
     spawns.forEach((enemy,id)=>{
       if(regionAt(enemy)!==regionAt(p.pos)||(p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
       const m=encounter(id);
       const shadow=this.add.ellipse(x,y+10,26,10,0x15201b,.72).setDepth(y-1);
-      const custom=enemy.region&&enemy.index===5?enemy.region+'/creature':'';
+      const custom=enemy.creature?creatureTexture(enemy.creature):enemy.region&&enemy.index===5?enemy.region+'/creature':'';
       const sprite=this.add.image(x,y,this.textures.exists(custom)?custom:enemy.kind).setDepth(y);
       if(custom&&!this.textures.exists(custom)){
         const applyArt=()=>{
@@ -381,8 +394,11 @@ export class World extends Phaser.Scene {
         targets:sprite,y:y-2,duration:1350,yoyo:true,repeat:-1,delay:(id*137)%450,ease:'Sine.inOut',
       });
       if(m.tier==='elite') sprite.setTint(0xf4b37c);
-      const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level,{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
-      this.enemies.push(shadow,sprite,label);
+      this.enemies.push(shadow,sprite);
+      if(enemy.pack&&labeledPacks.has(enemy.pack)) return;
+      if(enemy.pack) labeledPacks.add(enemy.pack);
+      const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level+(enemy.groupSize&&enemy.groupSize>1?' · '+enemy.groupSize+'×':''),{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
+      this.enemies.push(label);
     });
   }
 }

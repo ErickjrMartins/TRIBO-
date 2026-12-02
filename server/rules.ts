@@ -1,6 +1,6 @@
 import {shopGear,supplies,type Supply} from '../shared/shop.js';
 import { randomUUID } from 'node:crypto';
-import {classes, damage, distance, encounter, home, monsters, route, skill, skillUpgradeRequirement, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {battleUnits, encounterParty, classes, damage, distance, encounter, home, monsters, route, skill, skillUpgradeRequirement, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
@@ -243,20 +243,22 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     return result;
   }
   const a=stats(p);
-  const enemyTurn=(guard=false)=>{
-    const match=p.battle!;
-    const m=encounter(match.spawn);
-    const hit=damage(m.atk,1,a[4],random(),false,guard);
-    p.hp=Math.max(0,p.hp-hit);
-    result.events.push(m.name+' causou '+hit+' de dano.');
-    result.feedback.push({target:'hero',amount:hit,kind:'hit'});
-    if(p.hp===0){
+  const enemyTurn=(guard=false,opening=false,stunned?:number)=>{
+    for(const unit of battleUnits(p.battle!)){
+      const m=encounter(unit.spawn);
+      if(!unit.hp||unit.spawn===stunned||opening&&m.agi<=a[6]) continue;
+      const hit=damage(m.atk,1,a[4],random(),false,guard);
+      p.hp=Math.max(0,p.hp-hit);
+      result.events.push(m.name+' causou '+hit+' de dano.');
+      result.feedback.push({target:'hero',enemy:unit.spawn,amount:hit,kind:'hit'});
+      if(p.hp>0) continue;
       p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
       delete p.dungeon;
       p.hp=Math.ceil(a[0]/2);
       p.mp=Math.ceil(a[1]/2);
       p.battle=null;
       result.outcome='Derrota';
+      break;
     }
   };
   if(input.action==='fight'){
@@ -264,9 +266,11 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     insist(typeof id==='number'&&Number.isInteger(id)&&spawns[id],'Encontro inválido.');
     const spawn=spawns[id];
     insist(!p.battle&&!p.dungeon&&(!spawn.region||region?.id===spawn.region&&p.level>=region.level)&&distance(p.pos,spawn)<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
-    const m=encounter(id);
-    p.battle={spawn:id,hp:m.hp,poison:0};
-    if(m.agi>a[6]) enemyTurn();
+    const party=encounterParty(id);
+    insist(party.every(member=>(p.respawn[member]??0)<=now),'O grupo ainda está se reagrupando.');
+    const [leader,...companions]=party.map(member=>({spawn:member,hp:encounter(member).hp,poison:0}));
+    p.battle=companions.length?{...leader,companions}:leader;
+    enemyTurn(false,true);
     return result;
   }
   if(input.action==='dungeon'){
@@ -303,7 +307,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const battle=p.battle;
   insist(battle,'Nenhuma batalha ativa.');
   const m=encounter(battle.spawn);
-  let stun=false;
+  const units=battleUnits(battle);
+  let stunned:number|undefined;
   switch(input.action){
     case 'flee':
       p.battle=null;
@@ -327,6 +332,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       break;
     case 'attack':
     case 'skill': {
+      const target=input.target===undefined?units.find(unit=>unit.hp>0):
+        units.find(unit=>unit.hp>0&&unit.spawn===input.target);
+      insist(target,'Selecione um inimigo vivo deste encontro.');
+      const enemy=encounter(target.spawn);
       const useSkill=input.action==='skill';
       const index=input.skill;
       insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3),'Habilidade inválida.');
@@ -336,40 +345,44 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
       p.mp-=s.cost;
       const magic=p.class==='mago';
-      for(let i=0;i<s.hits&&battle.hp>0;i++){
+      for(let i=0;i<s.hits&&target.hp>0;i++){
         const factor=random();
         const critical=random()<Math.min(50,a[7])/100;
-        const hit=damage(a[magic?3:2],s.multiplier,m[magic?'res':'def'],factor,critical);
-        battle.hp=Math.max(0,battle.hp-hit);
-        result.feedback.push({target:'foe',amount:hit,critical,kind:'hit'});
+        const hit=damage(a[magic?3:2],s.multiplier,enemy[magic?'res':'def'],factor,critical);
+        target.hp=Math.max(0,target.hp-hit);
+        result.feedback.push({target:'foe',enemy:target.spawn,amount:hit,critical,kind:'hit'});
         result.events.push(s.name+' causou '+hit+' de dano'+(critical?' crítico.':'.'));
       }
-      if(shieldSkill) stun=random()<0.2;
-      if(useSkill&&p.class==='arqueiro'&&index===2) battle.poison=3;
+      if(shieldSkill&&random()<0.2) stunned=target.spawn;
+      if(useSkill&&p.class==='arqueiro'&&index===2) target.poison=3;
       break;
     }
     default: throw new Error('Ação inválida.');
   }
-  if(battle.hp>0&&battle.poison>0){
-    battle.poison--;
-    battle.hp=Math.max(0,battle.hp-5);
-    result.events.push('Veneno causou 5 de dano.');
-    result.feedback.push({target:'foe',amount:5,kind:'hit'});
+  for(const unit of units){
+    if(!unit.hp||!unit.poison) continue;
+    unit.poison--;
+    unit.hp=Math.max(0,unit.hp-5);
+    result.events.push('Veneno causou 5 de dano a '+encounter(unit.spawn).name+'.');
+    result.feedback.push({target:'foe',enemy:unit.spawn,amount:5,kind:'hit'});
   }
-  if(battle.hp===0){
+  if(units.every(unit=>unit.hp===0)){
     p.battle=null;
-    if(!p.dungeon) p.respawn[battle.spawn]=now+8_000;
+    if(!p.dungeon) for(const unit of units) p.respawn[unit.spawn]=now+8_000;
     const kind=spawns[battle.spawn].kind;
     if(!region){
       const stash=p.materials??={};
-      stash[kind]=(stash[kind]??0)+1;
+      for(const unit of units){
+        const material=spawns[unit.spawn].kind;
+        stash[material]=(stash[material]??0)+1;
+      }
     }
     if(region){
       const world=p.world??={};
       const resources=world.resources??={};
-      resources[region.id]=(resources[region.id]??0)+1;
+      resources[region.id]=(resources[region.id]??0)+units.length;
       const progress=world.quests?.[region.id];
-      if(progress&&!progress.claimed) progress.kills=Math.min(progress.kills+1,3);
+      if(progress&&!progress.claimed) progress.kills=Math.min(progress.kills+units.length,3);
       if(m.tier==='boss'){
         const bosses=world.bosses??=[];
         if(!bosses.includes(region.id)) bosses.push(region.id);
@@ -378,13 +391,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const dungeonStage=p.dungeon?++p.dungeon.stage:undefined;
     const dungeonComplete=dungeonStage===dungeonStages.length;
     if(dungeonComplete) delete p.dungeon;
-    let xp=m.xp+(dungeonComplete?dungeonReward.xp+(region?.level??0)*15:0);
+    let xp=units.reduce((total,unit)=>total+encounter(unit.spawn).xp,0)+(dungeonComplete?dungeonReward.xp+(region?.level??0)*15:0);
     if((p.xpVictories??0)>0){
       xp+=Math.floor(xp*.25);
       p.xpVictories!--;
       result.events.push('Bônus de experiência · '+p.xpVictories+' vitórias restantes.');
     }
-    const gold=m.gold+(dungeonComplete?dungeonReward.gold+(region?.level??0)*5:0);
+    const gold=units.reduce((total,unit)=>total+encounter(unit.spawn).gold,0)+(dungeonComplete?dungeonReward.gold+(region?.level??0)*5:0);
     p.gold+=gold;
     const before=p.level;
     const levels=gainXp(p,xp);
@@ -398,16 +411,15 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     if(p.quest&&!p.quest.claimed&&kind===quest.target&&p.quest.kills<quest.count){
       questProgress=++p.quest.kills;
     }
-    result.reward={monster:m.name,xp,gold,material:region?.material??materials[kind],item:received,potions,levels,questProgress,dungeonStage,dungeonComplete};
+    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,material:region?.material??materials[kind],item:received,potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';
     if(item&&!received) result.events.push('Inventário cheio. Equipamento não recolhido.');
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
 
-  }else if(stun){
-    result.events.push(m.name+' ficou atordoado.');
   }else{
-    enemyTurn(input.action==='defend');
+    if(stunned!==undefined) result.events.push(encounter(stunned).name+' ficou atordoado.');
+    enemyTurn(input.action==='defend',false,stunned);
   }
   return result;
 }
