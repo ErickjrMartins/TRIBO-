@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {landmarks} from '../shared/adventure.js';
+import {staffs,staffStyle} from '../shared/shop.js';
+import {apply,newPlayer} from '../server/rules.js';
+import {stats} from '../shared/game.js';
+
+test('a loja compra e equipa os cinco cajados com potência e aparências diferentes',()=>{
+  const player=newPlayer('Eira','mago',true);
+  player.level=50;
+  player.pos={...landmarks.merchant};
+  player.gold=1000;
+  for(const {gear} of staffs){
+    apply(player,{action:'purchase',id:gear.definition});
+    const item=player.items.find(i=>i.definition===gear.definition)!;
+    apply(player,{action:'equip',id:item.id});
+    assert.equal(staffStyle(player),gear.definition);
+    assert.equal(stats(player)[3],28+49*5+gear.bonus);
+  }
+  assert.equal(staffs.at(-1)?.gear.rarity,'Lendário');
+  assert.equal(Math.max(...staffs.map(s=>s.gear.bonus)),58);
+  assert.throws(()=>apply(player,{action:'purchase',id:'forjado'}),/Produto inválido/);
+});
+
+test('mana restaura até 35 MP e elixir dá XP por cinco vitórias sem empilhar',()=>{
+  const player=newPlayer('Eira','mago',true);
+  player.pos={...landmarks.merchant};
+  player.gold=100;
+  apply(player,{action:'purchase',id:'mana'});
+  apply(player,{action:'purchase',id:'experience'});
+  player.mp=10;
+  apply(player,{action:'manaPotion'});
+  assert.equal(player.mp,45);
+  assert.equal(player.manaPotions,0);
+  apply(player,{action:'drinkXp'});
+  player.xpElixirs=1;
+  assert.throws(()=>apply(player,{action:'drinkXp'}),/bônus ativo/);
+  player.pos={x:5,y:9};
+  for(let i=0;i<6;i++){
+    const now=10000*i;
+    player.mp=stats(player)[1];
+    apply(player,{action:'fight',spawn:0},()=>.5,now);
+    const win=apply(player,{action:'skill',skill:0},()=>.5,now);
+    assert.equal(win.reward?.xp,i<5?31:25);
+  }
+  assert.equal(player.xpVictories,0);
+});

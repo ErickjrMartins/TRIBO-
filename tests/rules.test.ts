@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {damage,route,skill,skillPoints,stats,walkable,xpRequired} from '../shared/game.js';
+import {battleUnits,damage,encounter,route,skill,skillPoints,spawns,stats,walkable,xpRequired} from '../shared/game.js';
 import {apply,gainXp,loot,newPlayer} from '../server/rules.js';
 
 test('dano físico, mágico, crítico, defesa e limites',()=>{
@@ -151,4 +151,38 @@ test('cripta só avança ao vencer e concede bônus na quinta etapa',()=>{
   }
   assert.equal(p.dungeon,undefined);
   assert.equal(Object.keys(p.respawn).length,0);
+});
+
+test('grupos de dois a quatro mantêm alvos individuais e pagam apenas na vitória',()=>{
+  for(const size of [2,3,4]){
+    const id=spawns.findIndex(spawn=>!spawn.region&&spawn.groupSize===size);
+    const p=newPlayer('Teste','mago',true);
+    p.level=30;
+    [p.hp,p.mp]=stats(p);
+    p.pos={x:spawns[id].x,y:spawns[id].y};
+    apply(p,{action:'fight',spawn:id},()=>.5,1000);
+    const units=battleUnits(p.battle!);
+    assert.equal(units.length,size);
+    const initialGold=p.gold;
+    assert.throws(()=>apply(p,{action:'attack',target:0}),/Selecione um inimigo/);
+    const target=units.at(-1)!;
+    const partial=apply(p,{action:'skill',skill:0,target:target.spawn},()=>.5,1000);
+    assert.equal(target.hp,0);
+    assert.deepEqual(partial.feedback.filter(event=>event.target==='hero').map(event=>event.enemy),units.slice(0,-1).map(unit=>unit.spawn));
+    assert.equal(partial.feedback[0].enemy,target.spawn);
+    assert.equal(partial.reward,undefined);
+    assert.equal(p.gold,initialGold);
+    assert.throws(()=>apply(p,{action:'attack',target:target.spawn}),/Selecione um inimigo/);
+    for(let n=0;n<size-1;n++){
+      const turn=apply(p,{action:'attack'},()=>.5,1000);
+      if(n<size-2) assert.equal(turn.reward,undefined);
+      else{
+        assert.equal(turn.outcome,'Vitória');
+        assert.equal(turn.reward?.materialCount,size);
+        assert.equal(turn.reward?.gold,units.reduce((sum,unit)=>sum+encounter(unit.spawn).gold,0));
+      }
+    }
+    assert.equal(p.battle,null);
+    assert.ok(units.every(unit=>p.respawn[unit.spawn]===9000));
+  }
 });

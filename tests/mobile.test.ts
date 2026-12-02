@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
+import {spawns} from "../shared/game.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -237,4 +238,56 @@ test('moldura de celular no desktop e área útil sem rolagem lateral no telefon
     }
     await context.close();
   }finally{await browser.close();}
+});
+
+test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o golpe',{skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+    const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(character.ok(),await character.text());
+    const {x,y}=spawns[spawn];
+    for(const [revision,action] of [{action:'move',x,y},{action:'fight',spawn}].entries()){
+      const reply=await page.request.post(base+'/api/player/action',{headers,data:{revision,...action}});
+      assert.ok(reply.ok(),await reply.text());
+    }
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    const arena=page.getByRole('main',{name:'Batalha'});
+    const enemies=arena.locator('.foe-stack .foe');
+    const checkFormation=async()=>{
+      assert.equal(await enemies.count(),4);
+      const rows=await enemies.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+      for(let i=1;i<rows.length;i++) assert.ok(rows[i].top>=rows[i-1].bottom);
+      const actions=await arena.getByRole('navigation').boundingBox();
+      assert.ok(actions&&rows[3].bottom<=actions.y);
+      await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.foe-stack .fighter-art')]
+        .every(img=>img.complete&&img.naturalWidth>0));
+    };
+    await enemies.last().waitFor();
+    await checkFormation();
+    await page.setViewportSize({width:640,height:320});
+    await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
+    await checkFormation();
+    await page.setViewportSize({width:320,height:640});
+    await page.locator('html[data-layout=portrait]').waitFor({state:'attached'});
+    const target=enemies.last();
+    const id=Number(await target.getAttribute('data-enemy'));
+    await target.getByRole('button').tap();
+    assert.equal(await target.getByRole('button').getAttribute('aria-pressed'),'true');
+    const attack=page.waitForResponse(response=>response.url().endsWith('/api/player/action'));
+    await arena.getByRole('button',{name:'Atacar',exact:false}).tap();
+    const reply=await attack;
+    assert.equal(reply.request().postDataJSON().target,id);
+    assert.equal(reply.status(),200);
+    await target.locator('.damage-number.outgoing').waitFor();
+    await arena.locator('.hero .damage-number.incoming').first().waitFor();
+  }finally{
+    await browser.close();
+  }
 });
