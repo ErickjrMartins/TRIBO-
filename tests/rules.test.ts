@@ -138,13 +138,14 @@ test('cripta só avança ao vencer e concede bônus na quinta etapa',()=>{
   const p=newPlayer('Teste','mago',false);
   assert.throws(()=>apply(p,{action:'dungeon'}),/entrada/);
   p.pos={x:5,y:-2};
-  p.level=25;
+  p.level=26;
+  p.skillRanks=[0,3,0];
   p.hp=300;
   p.mp=300;
   for(let i=0;i<5;i++){
     apply(p,{action:'dungeon'},()=>.5);
     assert.throws(()=>apply(p,{action:'dungeon'}),/entrada/);
-    const win=apply(p,{action:'skill',skill:2},()=>.5);
+    const win=apply(p,{action:'skill',skill:1},()=>.5);
     assert.equal(win.reward?.dungeonStage,i+1);
     assert.equal(win.reward?.dungeonComplete,i===4);
     if(i===4) assert.equal(win.reward?.gold,180);
@@ -185,4 +186,35 @@ test('grupos de dois a quatro mantêm alvos individuais e pagam apenas na vitór
     assert.equal(p.battle,null);
     assert.ok(units.every(unit=>p.respawn[unit.spawn]===9000));
   }
+});
+
+test('Fúria cresce uma vez por ataque e Arcana só gasta a carga cheia, atingindo todos os vivos',()=>{
+  const p=newPlayer('Delta','mago',false);
+  p.level=8;
+  p.hp=500;
+  p.mp=stats(p)[1];
+  const spawn=spawns.findIndex(entry=>entry.groupSize===4&&!entry.region);
+  p.pos={x:spawns[spawn].x,y:spawns[spawn].y};
+  apply(p,{action:'fight',spawn},()=>.5);
+  const battle=p.battle!;
+  const units=battleUnits(battle);
+  for(const unit of units) unit.hp=500;
+  assert.throws(()=>apply(p,{action:'special'},()=>.5),/Fúria/);
+  assert.throws(()=>apply(p,{action:'skill',skill:2},()=>.5),/Fúria/);
+  apply(p,{action:'defend'},()=>.5);
+  assert.equal(battle.fury??0,0);
+  let normalHit=0;
+  for(let turn=1;turn<=4;turn++){
+    const attack=apply(p,{action:'skill',skill:0},()=>.5);
+    normalHit=attack.feedback.find(event=>event.target==='foe')!.amount;
+    assert.equal(battle.fury,turn*25);
+  }
+  const mana=p.mp;
+  const arcana=apply(p,{action:'special'},()=>.5);
+  const hits=arcana.feedback.filter(event=>event.target==='foe');
+  assert.deepEqual(hits.map(hit=>hit.enemy),units.map(unit=>unit.spawn));
+  assert.ok(hits.every(hit=>hit.amount>normalHit));
+  assert.equal(p.mp,mana);
+  assert.equal(battle.fury,0);
+  assert.throws(()=>apply(p,{action:'special'},()=>.5),/Fúria/);
 });

@@ -1,5 +1,5 @@
 import {creatureSpawns} from './creatures.js';
-import {canEnterRegion,landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
+import {landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
 import type {Point} from './game.js';
 
 type Area = {x:number;y:number;width:number;height:number;name:string;terrain:'forest'|'ruins'};
@@ -33,18 +33,17 @@ const regionalEncounters=new Set([...regionalSpawns,...creatureSpawns].map(key))
 const localReserved=new Set(Object.values(services).map(key));
 export const terrainAt=(p:Point)=>regionAt(p)?.id??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height)?.terrain;
 
-export function walkable(p:Point,level=50){
+export function walkable(p:Point){
   if(!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!areaAt(p)) return false;
   const region=regionAt(p);
   if(!region) return !obstacles.has(key(p));
-  if(!canEnterRegion(region,level)) return false;
   if(localReserved.has(key({x:p.x-region.x,y:p.y}))||regionalEncounters.has(key(p))) return true;
   const land=landscapeAt(region,p.x,p.y);
   return land!=='rock'&&land!=='water'&&land!=='vegetation';
 }
 
-export function route(from:Point,to:Point,level=50):Point[]{
-  if(regionAt(from)!==regionAt(to)||!walkable(from,level)||!walkable(to,level)) return [];
+export function route(from:Point,to:Point):Point[]{
+  if(!walkable(from)||!walkable(to)) return [];
   const start=key(from);
   const goal=key(to);
   const queue=[from];
@@ -58,7 +57,7 @@ export function route(from:Point,to:Point,level=50):Point[]{
     }
     for(const next of [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}]){
       const id=key(next);
-      if(parent.has(id)||!walkable(next,level)) continue;
+      if(parent.has(id)||!walkable(next)) continue;
       parent.set(id,p);
       queue.push(next);
     }

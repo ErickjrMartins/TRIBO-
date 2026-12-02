@@ -45,7 +45,7 @@ Use `CHROMIUM_PATH` para um Chromium já instalado. O teste mobile cria contas d
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Portais-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/372eb81e9bab91b334c4f20a69b08d4c9f3b983f/TRIBO-Windows-Portais-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Baixe o ZIP [TRIBO-Windows-Mundo-Aberto-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/b038f0a0d8007b52e812467e0008c6553c69d3ab/TRIBO-Windows-Mundo-Aberto-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -73,6 +73,8 @@ Encontre **Lia** a oeste do acampamento para aceitar a primeira missão, **Bento
 
 ## Mapa-múndi
 
-Abra **Menu → Mapa-múndi → Ver no mapa** para inspecionar uma região. O terreno das regiões bloqueadas aparece escurecido com o nível exigido. Os cinco destinos abrem nos níveis 10, 20, 30, 40 e 50. Aproxime-se do portal da Vila do Freixo ou do portal da região atual para viajar aos destinos liberados.
+Siga a estrada para explorar todas as regiões a pé. Em **Menu → Mapa-múndi → Ver no mapa**, confira o terreno e o nível recomendado de cada região. O botão **Mudar ângulo do mapa**, acima dos controles de zoom, alterna a vista de cima e duas vistas inclinadas. A viagem rápida fica disponível ao se aproximar do portal do destino pela primeira vez ou ao atingir o nível recomendado.
+
+Cada turno ofensivo bem-sucedido enche 25% do orbe amarelo de **Fúria**. Toque no orbe cheio para usar o especial da sua classe. A **Explosão Arcana** atinge todos os inimigos vivos.
 
 Em uma loja, selecione o item para comparar atributos e revisar raridade, nível, classe, origem e preço antes de confirmar a venda.

@@ -1,13 +1,13 @@
 import {shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
 import './style.css';
-import {battleUnits,encounterParty,classes,distance,encounter,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleUnits,encounterParty,classes,distance,encounter,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {equipmentIcon,itemIcon} from './item-icon.js';
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
-import {canEnterRegion,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Service} from '../shared/regions.js';
+import {canUsePortal,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -130,9 +130,11 @@ async function run(action:()=>Promise<void>){
 let targetEnemy:number|undefined;
 async function act(action:string,data:object={},after?:()=>void){
   await run(async()=>{
-    const target=action==='attack'||action==='skill'?targetEnemy:undefined;
+    const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
     const reply=await api('/player/action','POST',{action,revision:save!.revision,target,...data});
     const result=reply.result!;
+    const nextBattle=reply.save?.state.battle;
+    if(nextBattle) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',(nextBattle.fury??0)+'%');
     if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
@@ -366,16 +368,14 @@ function worldMap(){
   const current=regionAt(p.pos);
   const cards=text('div','','world-list');
   for(const region of regions){
-    const locked=!canEnterRegion(region,p.level);
     const card=text('article','','world-card map-overview-card');
-    card.dataset.locked=String(locked);
     card.append(regionMiniMap(region),text('strong',region.name),
-      text('small',locked?'Bloqueada · Exige nível '+region.level:region===current?'Região atual':'Desbloqueada'));
+      text('small',region===current?'Região atual':'Nível recomendado '+region.level));
     const preview=button('Ver no mapa',()=>{
       if(!ready) return;
       modal.close();
       scene?.previewRegion(region);
-      inform(locked?region.name+' · Bloqueada até o nível '+region.level+'.':region.name);
+      inform(region.name+' · Nível recomendado '+region.level+'.');
     },'secondary');
     preview.setAttribute('aria-label','Ver '+region.name+' no mapa');
     card.append(preview);
@@ -389,9 +389,9 @@ function travelPortal(){
   const current=regionAt(p.pos);
   const origin=current?spot(current,'portal'):worldPortal;
   const close=distance(p.pos,origin)<=1;
-  const destinations=regions.filter(region=>region!==current&&canEnterRegion(region,p.level));
+  const destinations=regions.filter(region=>region!==current&&canUsePortal(region,p.level,p.world?.portals));
   const cards=text('div','','world-list');
-  if(!current&&!destinations.length) cards.append(text('p','Nenhum destino desbloqueado.'));
+  if(!current&&!destinations.length) cards.append(text('p','Descubra um portal a pé ou alcance o nível recomendado.'));
   else if(!close) cards.append(button('Ir ao portal de viagem',()=>{
     modal.close();
     void act('move',origin,travelPortal);
@@ -412,11 +412,20 @@ function travelPortal(){
   show('Portal de viagem',[cards,button('Mapa-múndi',worldMap,'secondary')]);
 }
 
-function regionalService(id:Service){
+function regionalService(id:Service,destination?:Region){
   if(!save) return;
-  if(id==='portal'){travelPortal();return;}
   const p=save.state;
-  const region=regionAt(p.pos);
+  const current=regionAt(p.pos);
+  if(id==='portal'){
+    if(destination&&destination!==current){
+      show('Portal · '+destination.name,[button('Ir a pé',()=>{
+        modal.close();
+        void act('move',spot(destination,'portal'),travelPortal);
+      })]);
+    }else travelPortal();
+    return;
+  }
+  const region=destination??current;
   if(!region) return;
   const title=services[id].label+' · '+region.name;
   const target=spot(region,id);
@@ -476,12 +485,12 @@ function showVictory(reward:Reward,events:string[]){
   const p=save!.state;
   const rewards=text('div','','reward-grid');
   rewards.append(rewardTile('XP',reward.xp,'xp'),rewardTile('Ouro',reward.gold,'gold'),rewardTile(reward.material,reward.materialCount??1,'material'));
-  if(reward.item) rewards.append(rewardTile(reward.item.name,1,reward.item.slot,reward.item.rarity));
+  for(const item of reward.items??(reward.item?[reward.item]:[])) rewards.append(rewardTile(item.name,1,item.slot,item.rarity));
   if(reward.potions) rewards.append(rewardTile('Poção de vida',reward.potions,'potion'));
   const notes=[text('p',reward.monster+' derrotado.'),rewards];
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
-  for(const event of events.filter(event=>event.includes('Inventário cheio')||event.endsWith('desbloqueada!'))) notes.push(text('p',event));
+  for(const event of events.filter(event=>event.includes('Inventário cheio')||event.startsWith('Portal liberado'))) notes.push(text('p',event));
   if(reward.levels){
     const gains=classes[p.class].growth.flatMap((value,i)=>value?[attributes[i]+' +'+value*reward.levels]:[]);
     notes.push(text('strong','Nível '+p.level,'level-reward'),text('p',gains.join(' · '),'gain'));
@@ -560,7 +569,7 @@ function openSkillTree(){
     const node=text('article','','skill-node');
     node.append(
       text('strong',s.name),
-      text('small','Nv. '+s.level+' · '+s.cost+' MP · Grau '+rank+'/'+maxSkillRank),
+      text('small',(p.class==='mago'&&index===2?'Especial · 100% Fúria':'Nv. '+s.level+' · '+s.cost+' MP')+' · Grau '+rank+'/'+maxSkillRank),
       text('p',rank?'Bônus de dano: +'+rank*10+'%':'Dano base'),
     );
     const upgrade=button(requirement||'Aprimorar · 1 ponto',()=>void act('upgradeSkill',{skill:index},openSkillTree),'secondary');
@@ -645,16 +654,24 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   for(const [index,event] of feedback.entries()){
     const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
     if(!target) continue;
+    if(action==='special'&&event.target==='foe'&&!reduced){
+      const flare=text('span','','fury-impact '+role);
+      target.append(flare);
+      animations.push(flare.animate([
+        {opacity:0,scale:.2},{opacity:1,scale:.85,offset:.22},{opacity:0,scale:1.55},
+      ],{duration:500,easing:'ease-out'}).finished.catch(()=>{}).finally(()=>flare.remove()));
+    }
+    const delay=action==='special'&&event.target==='foe'?95:index*115;
     const floating=text('span',(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR'),'damage-number '+(event.target==='hero'?'incoming':'outgoing')+(event.critical?' critical':'')+(event.kind==='heal'?' heal':''));
     target.append(floating);
     if(!reduced&&event.kind==='hit'){
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
-        {duration:165,delay:60+index*115});
+        {duration:165,delay:60+delay});
     }
     animations.push(floating.animate([
       {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
       {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
-    ],{duration:reduced?260:575,delay:index*115,fill:'both'}).finished.catch(()=>{}).finally(()=>floating.remove()));
+    ],{duration:reduced?260:575,delay,fill:'both'}).finished.catch(()=>{}).finally(()=>floating.remove()));
   }
   await Promise.all(animations);
 }
@@ -668,7 +685,17 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const content=text('div','','battle-content');
   const top=text('div','','battle-top');
   const tools=text('div','','battle-tools');
-  tools.append(orientationButton());
+  const fury=battle.fury??0;
+  const finisher=special(p.class);
+  const orb=button('' ,()=>void act('special'),'fury-orb');
+  orb.style.setProperty('--fury',fury+'%');
+  orb.disabled=fury<maxFury;
+  orb.setAttribute('aria-label',finisher.name+' · Fúria '+fury+'%');
+  orb.title=finisher.name+' · Fúria '+fury+'%';
+  orb.append(text('span','','fury-liquid'),text('strong',fury+'%','fury-value'));
+  const specialPanel=text('div','','battle-fury');
+  specialPanel.append(orb,text('span',finisher.name+' · Fúria'));
+  tools.append(specialPanel,orientationButton());
   top.append(tools);
   if(p.dungeon) top.append(text('small','Cripta do Freixo · '+(p.dungeon.stage+1)+'/'+dungeonStages.length));
   if(boss){
@@ -693,6 +720,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   }
   stage.append(hero);
   const formation=group?text('div','','foe-stack'):stage;
+  if(group) formation.dataset.count=String(units.length);
   for(const unit of units){
     const enemy=encounter(unit.spawn);
     const entry=spawns[unit.spawn];
@@ -744,7 +772,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     quick,
     battleButton('Atacar','⚔',()=>void act('attack')),
     battleButton('Habilidades','✦',()=>{
-      const abilities=[0,1,2].map(index=>{
+      const abilities=(p.class==='mago'?[0,1]:[0,1,2]).map(index=>{
         const rank=p.skillRanks?.[index]??0;
         const s=skill(p.class,index,rank);
         const b=button(s.name+(rank?' · Grau '+rank:'')+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
@@ -822,13 +850,7 @@ function render(path:Point[]=[]){
     scene=new World();
     scene.onMove=pt=>{
       if(!areaAt(pt)){inform('Área ainda não desbloqueada.');return;}
-      if(!save) return;
-      const region=regionAt(pt);
-      if(region&&!canEnterRegion(region,save.state.level)){
-        inform(region.name+' · Bloqueada até o nível '+region.level+'.');
-      }else if(region!==regionAt(save.state.pos)){
-        inform('Use um portal de viagem para chegar a '+(region?.name??'Vale do Freixo')+'.');
-      }else if(distance(save.state.pos,pt)) void act('move',pt);
+      if(save&&distance(save.state.pos,pt)) void act('move',pt);
     };
     scene.onMonster=inspect;
     scene.onLandmark=openLandmark;
@@ -855,7 +877,12 @@ function render(path:Point[]=[]){
   const center=button('⌖',()=>scene?.recenter(),'secondary');
   center.setAttribute('aria-label','Centralizar no personagem');
   const camera=text('div','','map-camera');
-  camera.append(unzoom,center,zoom);
+  const angle=button('◩',()=>{
+    const view=scene?.cycleAngle();
+    if(view) inform(view);
+  },'secondary');
+  angle.setAttribute('aria-label','Mudar ângulo do mapa');
+  camera.append(angle,unzoom,center,zoom);
   const shortcuts=text('nav','','map-shortcuts');
   shortcuts.setAttribute('aria-label','Navegação do jogo');
   const character=battleButton('Personagem','♜',playerPanel);

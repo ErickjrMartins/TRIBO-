@@ -26,21 +26,24 @@ export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boo
 ];
 export function encounter(id:number){
   const spawn=spawns[id];
+  const region=regions.find(r=>r.id===spawn.region);
   const base=monsters[spawn.kind];
   if(spawn.creature&&spawn.level){
     const level=spawn.level;
     const crowd=spawn.groupSize??1;
     return {name:creatureName(spawn.creature),tier:'common' as const,level,
-      hp:Math.round((28+level*7)*(crowd>1?.65:1)),atk:Math.round((8+level*2)*(crowd>1?.68:1)),
+      hp:Math.round(((region?85:28)+level*(region?8:7))*(crowd>1?.65:1)),
+      atk:Math.round((region?region.power+12*(level-region.level):8+level*2)*(crowd>1?.68:1)),
       def:3+level,res:3+level,agi:4+Math.floor(level*.7),xp:18+level*(spawn.region?19:8),gold:7+level*3};
   }
-  if(spawn.region){
-    const region=regions.find(r=>r.id===spawn.region)!;
+  if(region){
     const index=spawn.index!;
     const boss=index===5;
     const level=region.level+(boss?region.level===50?10:9:[0,2,4,6,8][index]);
     return {name:boss?region.boss:region.enemies[index],tier:boss?'boss' as const:index===4?'elite' as const:'common' as const,
-      level,hp:45+level*(boss?11:6),atk:12+level*2,def:8+level,res:8+level,agi:5+Math.floor(level*.7),
+      level,hp:boss?160+level*17:100+level*8,
+      atk:region.power+(boss?Math.max(84,Math.round(region.power*.22)):(level-region.level)*8),
+      def:8+level,res:8+level,agi:5+Math.floor(level*.7),
       xp:level*(boss?48:24),gold:level*(boss?12:5)};
   }
   if(!spawn.elite) return {...base,tier:'boss' in base?'boss' as const:'common' as const};
@@ -50,7 +53,7 @@ export function encounter(id:number){
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
 export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number};
 export type BattleEnemy={spawn:number;hp:number;poison:number};
-export type Battle=BattleEnemy & {companions?:BattleEnemy[]};
+export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
   const leader=spawns[id];
@@ -72,12 +75,19 @@ export function damage(power:number, multiplier:number, mitigation:number, roll:
   if(critical) value=Math.round(value*1.5);
   return guard?Math.max(1,Math.round(value/2)):value;
 }
+export const maxFury=100;
+export const furyPerAttack=25;
+export function special(c:Class,rank=0){
+  const names={mago:'Explosão Arcana',guerreiro:'Ruptura Titânica',arqueiro:'Flecha do Eclipse'};
+  return {name:names[c],multiplier:4.5*(1+rank/10),area:c==='mago'};
+}
 export const skillLevels=[1,5,10];
 export function skill(c:Class,index:number,rank=0) {
+  if(c==='mago'&&index===2) return {...special(c,rank),level:skillLevels[index],cost:0,hits:1};
   return {
     name:classes[c].skills[index],
-    level:skillLevels[index], cost:(c==='mago'?[12,18,28]:[8,14,18])[index],
-    multiplier:(c==='mago'?[1.6,1.8,2.2]:[1.5,0.9,c==='guerreiro'?1.3:1.2])[index]*(1+rank/10),
+    level:skillLevels[index], cost:(c==='mago'?[12,18]:[8,14,18])[index],
+    multiplier:(c==='mago'?[1.6,1.8]:[1.5,0.9,c==='guerreiro'?1.3:1.2])[index]*(1+rank/10),
     hits:c!=='mago'&&index===1?2:1,
   };
 }

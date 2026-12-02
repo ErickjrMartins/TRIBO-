@@ -14,6 +14,7 @@ import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js
 const tile=32;
 const initialZoom=1.05;
 const minZoom=.12;
+const mapAngles=[0,-.22,.22];
 export type FigureKind = Player['class'] | keyof typeof monsters;
 const artwork = Object.fromEntries(
   Object.entries(import.meta.glob<string>('./art/*.webp',{eager:true,query:'?url',import:'default'}))
@@ -55,7 +56,8 @@ export class World extends Phaser.Scene {
   private staff?:string;
   private regional=regions.map(region=>new RegionalMap(this,region));
   private zoomBeforePreview?:number;
-  onRegionService=(id:Service)=>{};
+  private angle=0;
+  onRegionService=(id:Service,region?:Region)=>{};
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
   private visibleSpawns:number[]=[];
@@ -166,6 +168,7 @@ export class World extends Phaser.Scene {
     this.add.text(portal.x,portal.y+14,'Portal de viagem',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
     const camera=this.cameras.main;
     camera.setZoom(initialZoom);
+    camera.disableCull=true;
     let viewport={width:camera.width,height:camera.height};
     this.scale.on(Phaser.Scale.Events.RESIZE,()=>{
       const x=camera.scrollX+viewport.width/2,y=camera.scrollY+viewport.height/2;
@@ -177,7 +180,7 @@ export class World extends Phaser.Scene {
     this.onReady();
   }
 
-  update(){for(const region of this.regional) region.update();}
+  update(){for(const region of this.regional) region.update(mapAngles[this.angle]);}
 
   private screenPoint(event:PointerEvent|WheelEvent):Point|undefined{
     const box=this.game.canvas.getBoundingClientRect();
@@ -189,7 +192,24 @@ export class World extends Phaser.Scene {
   private worldPoint(screen:Point):Point{
     const camera=this.cameras.main;
     const x=camera.width/2,y=camera.height/2;
-    return {x:camera.scrollX+x+(screen.x-x)/camera.zoom,y:camera.scrollY+y+(screen.y-y)/camera.zoom};
+    const dx=screen.x-x,dy=screen.y-y;
+    const cos=Math.cos(mapAngles[this.angle]),sin=Math.sin(mapAngles[this.angle]);
+    return {
+      x:camera.scrollX+x+(dx*cos+dy*sin)/camera.zoomX,
+      y:camera.scrollY+y+(-dx*sin+dy*cos)/camera.zoomY,
+    };
+  }
+
+  private setMapZoom(zoom:number){
+    this.cameras.main.setZoom(zoom,zoom*(this.angle?.68:1));
+  }
+
+  cycleAngle(){
+    this.angle=(this.angle+1)%3;
+    const camera=this.cameras.main;
+    camera.setRotation(mapAngles[this.angle]);
+    this.setMapZoom(camera.zoomX);
+    return ['Vista de cima','Vista inclinada à esquerda','Vista inclinada à direita'][this.angle];
   }
 
   private zoomAt(factor:number,previous:Point,next=previous){
@@ -197,7 +217,7 @@ export class World extends Phaser.Scene {
     camera.stopFollow();
     this.following=false;
     const anchor=this.worldPoint(previous);
-    camera.setZoom(Phaser.Math.Clamp(camera.zoom*factor,minZoom,3.5));
+    this.setMapZoom(Phaser.Math.Clamp(camera.zoomX*factor,minZoom,3.5));
     const target=this.worldPoint(next);
     camera.setScroll(camera.scrollX+anchor.x-target.x,camera.scrollY+anchor.y-target.y);
   }
@@ -213,7 +233,7 @@ export class World extends Phaser.Scene {
     camera.stopFollow();
     this.following=false;
     if(this.zoomBeforePreview!==undefined){
-      camera.setZoom(this.zoomBeforePreview);
+      this.setMapZoom(this.zoomBeforePreview);
       this.zoomBeforePreview=undefined;
     }
     camera.centerOn(this.player.x,this.player.y);
@@ -221,20 +241,21 @@ export class World extends Phaser.Scene {
 
   previewRegion(region:Region){
     const camera=this.cameras.main;
-    this.zoomBeforePreview??=camera.zoom;
+    this.zoomBeforePreview??=camera.zoomX;
     camera.stopFollow();
     this.following=false;
     const width=region.width*tile,height=region.height*tile;
-    camera.setZoom(Math.max(minZoom,Math.min((camera.width-32)/width,(camera.height-96)/height)));
+    this.setMapZoom(Math.max(minZoom,Math.min((camera.width-36)/(width+72),(camera.height-96)/height)));
     camera.centerOn(region.x*tile+width/2,region.y*tile+height/2);
   }
 
   private select(screen:Point){
     const point=this.worldPoint(screen);
-    const region=this.position&&regionAt(this.position);
+    const tilePoint={x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)};
+    const region=regionAt(tilePoint);
     if(region){
       for(const id of Object.keys(services) as Service[]){
-        if(id!=='boss'&&separation(point,center(spot(region,id)))<=15){this.onRegionService(id);return;}
+        if(id!=='boss'&&separation(point,center(spot(region,id)))<=15){this.onRegionService(id,region);return;}
       }
     }else if(separation(point,center(worldPortal))<=15){
       this.onRegionService('portal');
@@ -254,7 +275,7 @@ export class World extends Phaser.Scene {
     if(Math.abs(point.x-center(home).x)<23&&Math.abs(point.y-(home.y*tile-18))<13){
       this.onRest();return;
     }
-    this.onMove({x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)});
+    this.onMove(tilePoint);
   }
 
   private registerGestures(){
@@ -351,8 +372,6 @@ export class World extends Phaser.Scene {
     this.visibleSpawns=[];
     const status=questStatus(p);
     this.landmarks.get('ranger')?.setText(status==='ready'?'✓ Entregar':status==='available'?'! Missão':'Lia');
-    const current=regionAt(p.pos);
-    for(const region of this.regional) region.setAccess(p.level,current);
     const key=figureKey(p.class,p.female);
     const spawn=center(p.pos);
     const camera=this.cameras.main;
@@ -375,7 +394,7 @@ export class World extends Phaser.Scene {
         onComplete:()=>{if(this.following) this.recenter();this.onWalk(false);},
         tweens:path.map(pt=>{
           const target=center(pt);
-          return {...target,duration:65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
+          return {...target,duration:path.length>60?Math.max(12,4000/path.length):65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
             const sideways=target.x!==player.x;
             const suffix=sideways?'-side':target.y<player.y?'-back':'';
             player.setTexture(texture(suffix)).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
@@ -393,7 +412,7 @@ export class World extends Phaser.Scene {
     }
     const labeledPacks=new Set<string>();
     spawns.forEach((enemy,id)=>{
-      if(regionAt(enemy)!==current||(p.respawn[id]??0)>Date.now()) return;
+      if((p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
       const m=encounter(id);

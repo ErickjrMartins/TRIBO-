@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
 import {spawns} from "../shared/game.js";
-import {worldPortal} from "../shared/regions.js";
+import {regionAt,regions} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -161,6 +161,9 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await arena.getByRole('button',{name:'Bola de Fogo 12 MP'}).tap();
         await page.waitForFunction(()=>document.querySelector('#battle .mp progress')?.getAttribute('value')==='96');
         assert.equal(await mana.getAttribute('value'),'96');
+        const fury=arena.getByRole('button',{name:'Explosão Arcana · Fúria 25%'});
+        assert.ok(await fury.isDisabled());
+        assert.equal(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),'25%');
         const landscape={width:viewport.height,height:viewport.width};
         await page.setViewportSize(landscape);
         await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
@@ -264,13 +267,19 @@ test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o gol
     const checkFormation=async()=>{
       assert.equal(await enemies.count(),4);
       const rows=await enemies.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
-      for(let i=1;i<rows.length;i++) assert.ok(rows[i].top>=rows[i-1].bottom);
+      for(const [index,row] of rows.entries()) for(const other of rows.slice(index+1)){
+        assert.ok(row.right<=other.left||other.right<=row.left||row.bottom<=other.top||other.bottom<=row.top);
+      }
+      const feet=await enemies.locator('.fighter-body').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().bottom));
+      assert.ok(feet[2]>feet[0]&&feet[3]>feet[1]);
       const actions=await arena.getByRole('navigation').boundingBox();
       assert.ok(actions&&rows[3].bottom<=actions.y);
       await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.foe-stack .fighter-art')]
         .every(img=>img.complete&&img.naturalWidth>0));
     };
     await enemies.last().waitFor();
+    const orb=arena.getByRole('button',{name:'Explosão Arcana · Fúria 0%'});
+    assert.ok(await orb.isDisabled());
     await checkFormation();
     await page.setViewportSize({width:640,height:320});
     await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
@@ -293,7 +302,7 @@ test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o gol
   }
 });
 
-test('mapa mostra terreno bloqueado e o portal libera destinos de acordo com o nível',{skip:!base,timeout:30_000},async()=>{
+test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de bioma a pé',{skip:!base,timeout:30_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -303,65 +312,40 @@ test('mapa mostra terreno bloqueado e o portal libera destinos de acordo com o n
     const headers={Authorization:'Bearer '+token};
     const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
     assert.ok(character.ok(),await character.text());
-    const moved=await page.request.post(base+'/api/player/action',{headers,data:{action:'move',revision:0,...worldPortal}});
-    assert.ok(moved.ok(),await moved.text());
     await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
-    const canvas=page.locator('#world[aria-busy=false] canvas');
-    const dialog=page.locator('dialog');
-    const openAtlas=async()=>{
-      await canvas.waitFor();
-      await page.getByRole('button',{name:'Menu',exact:true}).tap();
-      await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
-    };
-    const preview=async()=>{
-      await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
-      return canvas.evaluate(async (el:HTMLCanvasElement)=>{
-        await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-        const ctx=el.getContext('2d')!;
-        return [...Array(6)].map((_,index)=>[...ctx.getImageData(el.width/2+65+index*4,el.height/2+70,1,1).data].slice(0,3));
-      });
-    };
     await page.goto(base!);
-    await openAtlas();
-    assert.equal(await dialog.locator('.world-card[data-locked=true]').count(),5);
+    const board=page.locator('#world[aria-busy=false]');
+    await board.locator('canvas').waitFor();
+    const angle=page.getByRole('button',{name:'Mudar ângulo do mapa'});
+    await angle.tap();
+    await page.getByText('Vista inclinada à esquerda',{exact:true}).waitFor();
+    const steps=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='move');
+    const delta=32*1.05;
+    const tilted=steps();
+    await page.touchscreen.tap(195+delta*Math.cos(-.22),422+delta*Math.sin(-.22));
+    const first=await tilted;
+    assert.equal(first.status(),200);
+    assert.deepEqual((await first.json()).save.state.pos,{x:4,y:9});
+    await board.locator('xpath=self::*[@data-walking="false"]').waitFor();
+    await angle.tap();
+    await page.getByText('Vista inclinada à direita',{exact:true}).waitFor();
+    await angle.tap();
+    await page.getByText('Vista de cima',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Menu',exact:true}).tap();
+    const dialog=page.locator('dialog');
+    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
     assert.equal(await dialog.locator('.region-mini-map').count(),5);
-    await dialog.getByText('Bloqueada · Exige nível 10',{exact:true}).waitFor();
-    await dialog.getByRole('button',{name:'Portal de viagem',exact:true}).tap();
-    await dialog.getByText('Nenhum destino desbloqueado.').waitFor();
-    assert.equal(await dialog.getByRole('button',{name:'Viajar',exact:true}).count(),0);
-    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
-    const dimmed=await preview();
-    assert.ok(dimmed.some(pixel=>pixel.some((value,index)=>value!==[16,21,19][index])));
-
-    let movement=0;
-    page.on('request',request=>{
-      if(request.url().endsWith('/api/player/action')) movement++;
-    });
-    await page.touchscreen.tap(260,492);
-    await page.getByText('Floresta Esmeralda · Bloqueada até o nível 10.',{exact:true}).waitFor();
-    assert.equal(movement,0);
-
-    await page.route('**/api/player',async route=>{
-      const response=await route.fetch();
-      const json=await response.json();
-      json.save.state.level=10;
-      await route.fulfill({response,json});
-    });
-    await page.reload();
-    await openAtlas();
-    assert.equal(await dialog.locator('.world-card[data-locked=true]').count(),4);
-    await dialog.getByText('Desbloqueada',{exact:true}).waitFor();
-    await dialog.getByRole('button',{name:'Portal de viagem',exact:true}).tap();
-    const destinations=dialog.locator('.world-card');
-    assert.equal(await destinations.count(),1);
-    assert.match(await destinations.innerText(),/Floresta Esmeralda/);
-    assert.ok(await destinations.getByRole('button',{name:'Viajar',exact:true}).isEnabled());
-    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
-    const bright=await preview();
-    const luminance=(pixels:number[][])=>pixels.flat().reduce((sum,value)=>sum+value,0);
-    assert.ok(luminance(bright)>1.3*luminance(dimmed),JSON.stringify({bright,dimmed}));
-    await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
-    await page.getByText('Iara · Nv. 10',{exact:true}).waitFor();
+    await dialog.getByText('Nível recomendado 10',{exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
+    const crossing=steps();
+    await page.touchscreen.tap(195,422);
+    const entered=await crossing;
+    assert.ok(entered.ok(),await entered.text());
+    const {save,result}=await entered.json();
+    assert.equal(save.state.level,1);
+    assert.equal(regionAt(save.state.pos),regions[0]);
+    assert.equal(regionAt(result.path[0]),undefined);
+    assert.ok(result.path.some((point:{x:number;y:number})=>regionAt(point)===regions[0]));
   }finally{
     await browser.close();
   }

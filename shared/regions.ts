@@ -9,13 +9,33 @@ const definitions=[
 ] as const;
 export type RegionId=typeof definitions[number][0];
 export const regions=definitions.map(([id,name,level,boss,material,enemies],index)=>({
-  id,name,level,boss,material,enemies,x:100+index*80,y:0,width:52,height:52,
+  id,name,level,boss,material,enemies,x:11+index*52,y:0,width:52,height:52,power:[110,300,500,680,850][index],
 }));
 export type Region=typeof regions[number];
-export const canEnterRegion=(region:Region,level:number)=>level>=region.level;
+export const canUsePortal=(region:Region,level:number,visited?:RegionId[])=>level>=region.level||Boolean(visited?.includes(region.id));
+export const worldMapVersion=2;
+export const coastMargin=3;
+const seam=(y:number)=>Math.round(2*Math.sin(y/7)+Math.sin(y/3));
+const roadY=(x:number)=>9+Math.round(2*Math.sin((x-11)/9)+Math.sin((x-11)/4));
+export function containsRegion(r:Region,x:number,y:number){
+  if(x<r.x-coastMargin||x>=r.x+r.width+coastMargin||y<0||y>=r.height) return false;
+  const west=r===regions[0]?r.x:r.x+seam(y);
+  const east=r.x+r.width+seam(y);
+  const north=2+Math.round(Math.sin(x/11)+Math.sin(x/5));
+  const south=r.height-3+Math.round(Math.sin(x/9)+Math.sin(x/5));
+  return x>=west&&x<east&&y>=north&&y<south;
+}
+export function migrateWorldPosition(pos:Point):Point{
+  const index=Math.floor((pos.x-100)/80);
+  const region=regions[index];
+  const lx=pos.x-(100+index*80);
+  if(!region||lx<0||lx>=52||pos.y<0||pos.y>=52) return pos;
+  const x=region.x+lx;
+  return containsRegion(region,x,pos.y)?{x,y:pos.y}:arrival(region);
+}
 export const worldPortal={x:4,y:14};
 export const arrival=(r:Region):Point=>({x:r.x+5,y:6});
-export const regionAt=(p:Point)=>regions.find(r=>p.x>=r.x&&p.x<r.x+r.width&&p.y>=0&&p.y<r.height);
+export const regionAt=(p:Point)=>regions.find(r=>containsRegion(r,p.x,p.y));
 export const services={
   portal:{x:4,y:6,label:'Portal'},
   shop:{x:8,y:4,label:'Loja'},
@@ -34,10 +54,13 @@ export const spot=(r:Region,id:Service):Point=>({x:r.x+services[id].x,y:services
 export function landscapeAt(r:Region,x:number,y:number){
   const lx=x-r.x;
   if(Object.values(services).some(p=>p.x===lx&&p.y===y)||encounterPoints.some(p=>p.x===lx&&p.y===y)) return 'ground';
-  if(lx===0||y===0||lx===51||y===51) return 'rock';
-  if(lx===6||lx===18+r.level/5||lx===40||y===6||y===18||y===34+r.level/10%3||y===45) return 'path';
-  // The belt has fixed crossings on all three north–south paths.
-  if(y===26+r.level/10%3&&lx>8&&lx<48) return 'water';
+  if(y===roadY(x)||Math.abs(y-roadY(x))===1) return 'path';
+  const nearTown=lx>=4&&lx<=18&&y>=4&&y<=8;
+  if(nearTown||Math.abs(lx-6-Math.round(Math.sin(y/5)))<1||
+    lx===40+Math.round(2*Math.sin(y/6))||y===18+Math.round(2*Math.sin(lx/7))||
+    y===37+Math.round(3*Math.sin(lx/8))) return 'path';
+  const stream=26+r.level/10%3+Math.round(2*Math.sin(lx/8));
+  if(y===stream&&lx>8&&lx<48&&Math.abs(lx-21)>1) return 'water';
   if(y<11&&lx<20) return 'ground';
   const n=(lx*137+y*71+lx*y*17+r.level*53)%149;
   if(n<7) return 'vegetation';
@@ -51,4 +74,4 @@ export const regionalSpawns=regions.flatMap(region=>encounterPoints.map((p,i)=>(
   x:region.x+p.x,y:p.y,kind:regionalKinds[i],region:region.id,index:i,
 })));
 export const regionalDungeon=(r:Region)=>[0,1,2,4,5].map(i=>10+regions.indexOf(r)*6+i);
-export type RegionProgress={unlocked?:RegionId[];portals?:RegionId[];bosses?:RegionId[];chests?:string[];resources?:Partial<Record<RegionId,number>>;gathered?:Partial<Record<RegionId,number>>;quests?:Partial<Record<RegionId,{kills:number;claimed:boolean}>>};
+export type RegionProgress={unlocked?:RegionId[];portals?:RegionId[];mapVersion?:number;bosses?:RegionId[];chests?:string[];resources?:Partial<Record<RegionId,number>>;gathered?:Partial<Record<RegionId,number>>;quests?:Partial<Record<RegionId,{kills:number;claimed:boolean}>>};

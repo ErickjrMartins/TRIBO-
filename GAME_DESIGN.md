@@ -1424,9 +1424,11 @@ Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes dur
 INICIE O DESENVOLVIMENTO.
 ## Expansão do mapa-múndi
 
-O mapa-múndi mostra as cinco regiões criadas e permite inspecionar o terreno de cada uma. As regiões bloqueadas ficam escurecidas, com o nível exigido indicado. A Floresta Esmeralda, o Deserto dos Esquecidos, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras abrem, respectivamente, nos níveis 10, 20, 30, 40 e 50. Os portais listam os destinos liberados conforme o nível salvo. A viagem exige proximidade de um portal.
+O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, o Deserto dos Esquecidos, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
 
-Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Inimigos comuns e de elite integram o combate existente. Cada chefe tem uma aparência própria. O chefe do Reino das Sombras tem nível 60. O nível máximo do herói segue em 50.
+Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento, sujeito ao espaço na mochila. O chefe do Reino das Sombras tem nível 60. O nível máximo do herói segue em 50.
+
+A Fúria começa vazia a cada batalha e ganha 25 pontos por turno ofensivo. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Explosão Arcana atinge todos os inimigos vivos. Ruptura Titânica e Flecha do Eclipse atingem o alvo selecionado.
 
 Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. Forjas aprimoram um equipamento até três vezes, com +2 ao atributo original em cada aplicação, usando dois recursos e ouro. A loja apresenta a ficha completa do item antes de confirmar a venda.
 

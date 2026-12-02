@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import {canEnterRegion,landscapeAt,services,spot,type Region,type Service} from '../shared/regions.js';
+import {coastMargin,containsRegion,landscapeAt,services,spot,type Region,type Service} from '../shared/regions.js';
 
 const art=import.meta.glob<string>('./region-art/*/*.png',{eager:true,query:'?url',import:'default'});
 export function preloadRegions(loader:Phaser.Loader.LoaderPlugin){
@@ -37,6 +37,7 @@ export function regionMiniMap(region:Region){
   const [ground,path,vegetation,rock]=mapColors[region.id];
   const colors={ground,path,vegetation,rock,water:'#'+water[region.id].toString(16).padStart(6,'0')};
   for(let y=0;y<region.height;y++) for(let x=0;x<region.width;x++){
+    if(!containsRegion(region,x+region.x,y)) continue;
     ctx.fillStyle=colors[landscapeAt(region,x+region.x,y)];
     ctx.fillRect(x,y,1,1);
   }
@@ -50,33 +51,11 @@ type Chunk={objects:Phaser.GameObjects.GameObject[];texture:string};
 export class RegionalMap{
   private chunks=new Map<string,Chunk>();
   private stations:Phaser.GameObjects.GameObject[]=[];
-  private active=false;
-  private lock?:{shade:Phaser.GameObjects.Rectangle;label:Phaser.GameObjects.Text};
   private visible='';
   constructor(private scene:Phaser.Scene,private region:Region){}
 
   create(){
-    const {x,y,width,height,name,level}=this.region;
-    const left=x*tile,top=y*tile;
-    const shade=this.scene.add.rectangle(left,top,width*tile,height*tile,0x0c131b,.57)
-      .setOrigin(0).setDepth(4000);
-    const label=this.scene.add.text(left+width*tile/2,top+height*tile/2,name+'\nBloqueada · Nível '+level,{
-      fontFamily:'system-ui',fontSize:'14px',fontStyle:'bold',align:'center',
-      color:'#f7e9ce',backgroundColor:'#141b22',padding:{x:9,y:5},
-    }).setOrigin(.5).setDepth(4001);
-    this.lock={shade,label};
-  }
-
-  setAccess(level:number,current?:Region){
-    const unlocked=canEnterRegion(this.region,level);
-    this.lock?.shade.setVisible(!unlocked);
-    this.lock?.label.setVisible(!unlocked);
-    const active=unlocked&&current===this.region;
-    if(active===this.active) return;
-    this.active=active;
-    for(const prop of this.stations) prop.destroy();
-    this.stations=[];
-    if(active) this.createStations(this.region);
+    this.createStations(this.region);
   }
 
   private remove(id:string){
@@ -108,16 +87,19 @@ export class RegionalMap{
     }
   }
 
-  update(){
+  update(rotation:number){
     const region=this.region;
     const camera=this.scene.cameras.main;
-    if(this.lock?.label.visible) this.lock.label.setScale(1/camera.zoom);
     const x=camera.scrollX+camera.width/2,y=camera.scrollY+camera.height/2;
+    const cos=Math.abs(Math.cos(rotation)),sin=Math.abs(Math.sin(rotation));
+    const dx=(camera.width*cos+camera.height*sin)/(2*camera.zoomX);
+    const dy=(camera.width*sin+camera.height*cos)/(2*camera.zoomY);
     const span=tile*chunkSide;
-    const col0=Math.max(0,Math.floor((x-camera.width/(2*camera.zoom)-region.x*tile)/span)-1);
-    const col1=Math.min(Math.ceil(region.width/chunkSide)-1,Math.floor((x+camera.width/(2*camera.zoom)-region.x*tile)/span)+1);
-    const row0=Math.max(0,Math.floor((y-camera.height/(2*camera.zoom))/span)-1);
-    const row1=Math.min(Math.ceil(region.height/chunkSide)-1,Math.floor((y+camera.height/(2*camera.zoom))/span)+1);
+    const left=(region.x-coastMargin)*tile;
+    const col0=Math.max(0,Math.floor((x-dx-left)/span)-1);
+    const col1=Math.min(Math.ceil((region.width+coastMargin*2)/chunkSide)-1,Math.floor((x+dx-left)/span)+1);
+    const row0=Math.max(0,Math.floor((y-dy)/span)-1);
+    const row1=Math.min(Math.ceil(region.height/chunkSide)-1,Math.floor((y+dy)/span)+1);
     const bounds=[col0,col1,row0,row1].join(',');
     if(this.visible===bounds) return;
     this.visible=bounds;
@@ -137,17 +119,24 @@ export class RegionalMap{
     ctx.imageSmoothingEnabled=false;
     const floor=this.scene.textures.get(region.id+'/ground').getSourceImage() as HTMLImageElement;
     const trail=this.scene.textures.get(region.id+'/path').getSourceImage() as HTMLImageElement;
-    const x0=region.x+cx*chunkSide,y0=cy*chunkSide;
+    const x0=region.x-coastMargin+cx*chunkSide,y0=cy*chunkSide;
     const objects:Phaser.GameObjects.GameObject[]=[];
-    for(let dy=0;dy<chunkSide&&y0+dy<region.height;dy++) for(let dx=0;dx<chunkSide&&x0+dx<region.x+region.width;dx++){
+    for(let dy=0;dy<chunkSide&&y0+dy<region.height;dy++) for(let dx=0;dx<chunkSide&&x0+dx<region.x+region.width+coastMargin;dx++){
       const x=x0+dx,y=y0+dy;
+      if(!containsRegion(region,x,y)) continue;
       const land=landscapeAt(region,x,y);
-      ctx.fillStyle=land==='water'?'#'+water[region.id].toString(16).padStart(6,'0'):'#33382d';
-      ctx.fillRect(dx*tile,dy*tile,tile,tile);
-      if(land!=='water') ctx.drawImage(land==='path'?trail:floor,dx*tile,dy*tile,tile,tile);
-      else{
+      const left=dx*tile,top=dy*tile;
+      ctx.fillStyle=land==='water'?'#'+water[region.id].toString(16).padStart(6,'0'):mapColors[region.id][land==='path'?1:0];
+      ctx.fillRect(left,top,tile,tile);
+      if(land!=='water'){
+        // Sample the interior so transparent sprite borders never turn into grid lines.
+        const texture=land==='path'?trail:floor;
+        const variation=((x*17+y*13)%5)*.014;
+        ctx.drawImage(texture,texture.width*(.14+variation),texture.height*(.21-variation),
+          texture.width*.64,texture.height*.64,left,top,tile,tile);
+      }else{
         ctx.fillStyle='#ffffff28';
-        ctx.fillRect(dx*tile+3,dy*tile+12,19,2);
+        ctx.fillRect(left+3,top+12,19,2);
       }
       if(land==='vegetation'||land==='rock'){
         const prop=this.scene.add.image((x+.5)*tile,(y+.66)*tile,region.id+'/'+land).setOrigin(.5,.8).setDepth(y*tile+16);
