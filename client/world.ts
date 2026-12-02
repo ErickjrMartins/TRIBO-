@@ -1,8 +1,8 @@
 import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
-import {RegionalMap} from './region-scene.js';
-import {regionAt,services,spot,worldPortal,type Service} from '../shared/regions.js';
+import {preloadRegions,RegionalMap} from './region-scene.js';
+import {regionAt,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import treeArt from './map-art/freixo.webp';
 import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
@@ -13,6 +13,7 @@ import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js
 
 const tile=32;
 const initialZoom=1.05;
+const minZoom=.12;
 export type FigureKind = Player['class'] | keyof typeof monsters;
 const artwork = Object.fromEntries(
   Object.entries(import.meta.glob<string>('./art/*.webp',{eager:true,query:'?url',import:'default'}))
@@ -52,7 +53,8 @@ export class World extends Phaser.Scene {
   enemies:Phaser.GameObjects.GameObject[]=[];
   private position?:Point;
   private staff?:string;
-  private regional=new RegionalMap(this);
+  private regional=regions.map(region=>new RegionalMap(this,region));
+  private zoomBeforePreview?:number;
   onRegionService=(id:Service)=>{};
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
@@ -68,6 +70,7 @@ export class World extends Phaser.Scene {
   onWalk=(moving:boolean)=>{};
   preload(){
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
+    preloadRegions(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
@@ -160,7 +163,7 @@ export class World extends Phaser.Scene {
     }
     const portal=center(worldPortal);
     this.add.image(portal.x,portal.y,'freixo-crypt').setDisplaySize(30,35).setDepth(portal.y);
-    this.add.text(portal.x,portal.y+14,'Mapa-múndi',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
+    this.add.text(portal.x,portal.y+14,'Portal de viagem',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
     const camera=this.cameras.main;
     camera.setZoom(initialZoom);
     let viewport={width:camera.width,height:camera.height};
@@ -169,11 +172,12 @@ export class World extends Phaser.Scene {
       viewport={width:camera.width,height:camera.height};
       camera.centerOn(x,y);
     });
+    for(const region of this.regional) region.create();
     this.registerGestures();
     this.onReady();
   }
 
-  update(){this.regional.update();}
+  update(){for(const region of this.regional) region.update();}
 
   private screenPoint(event:PointerEvent|WheelEvent):Point|undefined{
     const box=this.game.canvas.getBoundingClientRect();
@@ -193,7 +197,7 @@ export class World extends Phaser.Scene {
     camera.stopFollow();
     this.following=false;
     const anchor=this.worldPoint(previous);
-    camera.setZoom(Phaser.Math.Clamp(camera.zoom*factor,.32,3.5));
+    camera.setZoom(Phaser.Math.Clamp(camera.zoom*factor,minZoom,3.5));
     const target=this.worldPoint(next);
     camera.setScroll(camera.scrollX+anchor.x-target.x,camera.scrollY+anchor.y-target.y);
   }
@@ -208,7 +212,21 @@ export class World extends Phaser.Scene {
     const camera=this.cameras.main;
     camera.stopFollow();
     this.following=false;
+    if(this.zoomBeforePreview!==undefined){
+      camera.setZoom(this.zoomBeforePreview);
+      this.zoomBeforePreview=undefined;
+    }
     camera.centerOn(this.player.x,this.player.y);
+  }
+
+  previewRegion(region:Region){
+    const camera=this.cameras.main;
+    this.zoomBeforePreview??=camera.zoom;
+    camera.stopFollow();
+    this.following=false;
+    const width=region.width*tile,height=region.height*tile;
+    camera.setZoom(Math.max(minZoom,Math.min((camera.width-32)/width,(camera.height-96)/height)));
+    camera.centerOn(region.x*tile+width/2,region.y*tile+height/2);
   }
 
   private select(screen:Point){
@@ -333,7 +351,8 @@ export class World extends Phaser.Scene {
     this.visibleSpawns=[];
     const status=questStatus(p);
     this.landmarks.get('ranger')?.setText(status==='ready'?'✓ Entregar':status==='available'?'! Missão':'Lia');
-    this.regional.setRegion(regionAt(p.pos));
+    const current=regionAt(p.pos);
+    for(const region of this.regional) region.setAccess(p.level,current);
     const key=figureKey(p.class,p.female);
     const spawn=center(p.pos);
     const camera=this.cameras.main;
@@ -374,21 +393,13 @@ export class World extends Phaser.Scene {
     }
     const labeledPacks=new Set<string>();
     spawns.forEach((enemy,id)=>{
-      if(regionAt(enemy)!==regionAt(p.pos)||(p.respawn[id]??0)>Date.now()) return;
+      if(regionAt(enemy)!==current||(p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
       const m=encounter(id);
       const shadow=this.add.ellipse(x,y+10,26,10,0x15201b,.72).setDepth(y-1);
       const custom=enemy.creature?creatureTexture(enemy.creature):enemy.region&&enemy.index===5?enemy.region+'/creature':'';
-      const sprite=this.add.image(x,y,this.textures.exists(custom)?custom:enemy.kind).setDepth(y);
-      if(custom&&!this.textures.exists(custom)){
-        const applyArt=()=>{
-          if(!sprite.scene||!this.textures.exists(custom)) return;
-          sprite.setTexture(custom);
-          fitSprite(sprite,43,43);
-        };
-        this.load.once('complete',applyArt);
-      }
+      const sprite=this.add.image(x,y,custom||enemy.kind).setDepth(y);
       fitSprite(sprite,m.tier==='boss'?43:30,m.tier==='boss'?43:33);
       if(m.tier!=='boss'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) this.tweens.add({
         targets:sprite,y:y-2,duration:1350,yoyo:true,repeat:-1,delay:(id*137)%450,ease:'Sine.inOut',

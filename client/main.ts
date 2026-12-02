@@ -6,8 +6,8 @@ import {animateSpell} from './spell-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {equipmentIcon,itemIcon} from './item-icon.js';
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
-import {regionBossArt} from './region-scene.js';
-import {regionAt,regionalDungeon,regions,services,spot,worldPortal,type Service} from '../shared/regions.js';
+import {regionBossArt,regionMiniMap} from './region-scene.js';
+import {canEnterRegion,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -364,34 +364,57 @@ function playerPanel(){
 function worldMap(){
   const p=save!.state;
   const current=regionAt(p.pos);
+  const cards=text('div','','world-list');
+  for(const region of regions){
+    const locked=!canEnterRegion(region,p.level);
+    const card=text('article','','world-card map-overview-card');
+    card.dataset.locked=String(locked);
+    card.append(regionMiniMap(region),text('strong',region.name),
+      text('small',locked?'Bloqueada · Exige nível '+region.level:region===current?'Região atual':'Desbloqueada'));
+    const preview=button('Ver no mapa',()=>{
+      if(!ready) return;
+      modal.close();
+      scene?.previewRegion(region);
+      inform(locked?region.name+' · Bloqueada até o nível '+region.level+'.':region.name);
+    },'secondary');
+    preview.setAttribute('aria-label','Ver '+region.name+' no mapa');
+    card.append(preview);
+    cards.append(card);
+  }
+  show('Mapa-múndi',[cards,button('Portal de viagem',travelPortal,'secondary')]);
+}
+
+function travelPortal(){
+  const p=save!.state;
+  const current=regionAt(p.pos);
   const origin=current?spot(current,'portal'):worldPortal;
   const close=distance(p.pos,origin)<=1;
+  const destinations=regions.filter(region=>region!==current&&canEnterRegion(region,p.level));
   const cards=text('div','','world-list');
-  if(!close) cards.append(button('Ir ao portal de viagem',()=>{
+  if(!current&&!destinations.length) cards.append(text('p','Nenhum destino desbloqueado.'));
+  else if(!close) cards.append(button('Ir ao portal de viagem',()=>{
     modal.close();
-    void act('move',origin,worldMap);
+    void act('move',origin,travelPortal);
   }));
   if(current){
     const home=button('Viajar ao Vale do Freixo',()=>{modal.close();void act('travel',{region:'vale'});},'secondary');
     home.disabled=!close;
     cards.append(home);
   }
-  for(const region of regions){
-    const locked=p.level<region.level;
+  for(const region of destinations){
     const card=text('article','','world-card');
-    card.dataset.locked=String(locked);
-    card.append(text('strong',(locked?'🔒 ':'')+region.name),text('small','Nível '+region.level+' · '+(locked?'Bloqueada':current===region?'Região atual':p.world?.portals?.includes(region.id)?'Portal descoberto':'Disponível')));
-    const travel=button(locked?'Exige nível '+region.level:'Viajar',()=>{modal.close();void act('travel',{region:region.id});},'secondary');
-    travel.disabled=locked||!close||region===current;
+    card.append(text('strong',region.name));
+    const travel=button('Viajar',()=>{modal.close();void act('travel',{region:region.id});},'secondary');
+    travel.disabled=!close;
     card.append(travel);
     cards.append(card);
   }
-  show('Mapa-múndi',[cards]);
+  show('Portal de viagem',[cards,button('Mapa-múndi',worldMap,'secondary')]);
 }
 
 function regionalService(id:Service){
   if(!save) return;
-  if(id==='portal'){worldMap();return;}
+  if(id==='portal'){travelPortal();return;}
   const p=save.state;
   const region=regionAt(p.pos);
   if(!region) return;
@@ -799,7 +822,13 @@ function render(path:Point[]=[]){
     scene=new World();
     scene.onMove=pt=>{
       if(!areaAt(pt)){inform('Área ainda não desbloqueada.');return;}
-      if(save&&distance(save.state.pos,pt)) void act('move',pt);
+      if(!save) return;
+      const region=regionAt(pt);
+      if(region&&!canEnterRegion(region,save.state.level)){
+        inform(region.name+' · Bloqueada até o nível '+region.level+'.');
+      }else if(region!==regionAt(save.state.pos)){
+        inform('Use um portal de viagem para chegar a '+(region?.name??'Vale do Freixo')+'.');
+      }else if(distance(save.state.pos,pt)) void act('move',pt);
     };
     scene.onMonster=inspect;
     scene.onLandmark=openLandmark;

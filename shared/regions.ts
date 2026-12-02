@@ -12,6 +12,7 @@ export const regions=definitions.map(([id,name,level,boss,material,enemies],inde
   id,name,level,boss,material,enemies,x:100+index*80,y:0,width:52,height:52,
 }));
 export type Region=typeof regions[number];
+export const canEnterRegion=(region:Region,level:number)=>level>=region.level;
 export const worldPortal={x:4,y:14};
 export const arrival=(r:Region):Point=>({x:r.x+5,y:6});
 export const regionAt=(p:Point)=>regions.find(r=>p.x>=r.x&&p.x<r.x+r.width&&p.y>=0&&p.y<r.height);

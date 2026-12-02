@@ -1424,7 +1424,7 @@ Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes dur
 INICIE O DESENVOLVIMENTO.
 ## Expansão do mapa-múndi
 
-O portal na Vila do Freixo liga a região inicial à Floresta Esmeralda, ao Deserto dos Esquecidos, às Montanhas do Gelo Eterno, às Terras da Cinza e ao Reino das Sombras. Os requisitos são, respectivamente, níveis 10, 20, 30, 40 e 50. O mapa-múndi mostra destinos bloqueados e o requisito correspondente. A liberação decorre do nível salvo. A viagem exige proximidade de um portal em qualquer direção.
+O mapa-múndi mostra as cinco regiões criadas e permite inspecionar o terreno de cada uma. As regiões bloqueadas ficam escurecidas, com o nível exigido indicado. A Floresta Esmeralda, o Deserto dos Esquecidos, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras abrem, respectivamente, nos níveis 10, 20, 30, 40 e 50. Os portais listam os destinos liberados conforme o nível salvo. A viagem exige proximidade de um portal.
 
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Inimigos comuns e de elite integram o combate existente. Cada chefe tem uma aparência própria. O chefe do Reino das Sombras tem nível 60. O nível máximo do herói segue em 50.
 

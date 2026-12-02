@@ -4,7 +4,7 @@ import {battleUnits, encounterParty, classes, damage, distance, encounter, home,
 
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
-import {arrival,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
+import {arrival,canEnterRegion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
 
 export function insist(condition:unknown,message:string): asserts condition {
   if(!condition) throw new Error(message);
@@ -77,7 +77,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     else{
       const destination=regions.find(r=>r.id===input.region);
       insist(destination,'Região desconhecida.');
-      insist(p.level>=destination.level,destination.name+' exige nível '+destination.level+'.');
+      insist(canEnterRegion(destination,p.level),destination.name+' exige nível '+destination.level+'.');
       p.pos=arrival(destination);
       const world=p.world??={};
       world.unlocked=regions.filter(r=>r.level<=p.level).map(r=>r.id);

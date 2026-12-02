@@ -32,7 +32,9 @@ test('entrada, comércio, coleta, forja e baús respeitam acesso e persistem por
     const p=newPlayer('Delta','mago',false);
     p.pos={...worldPortal};
     p.level=region.level-1;
+    p.world={unlocked:[region.id]};
     assert.throws(()=>apply(p,{action:'travel',region:region.id}),/exige nível/);
+    assert.deepEqual(p.pos,worldPortal);
     p.level=region.level;
     apply(p,{action:'travel',region:region.id});
     assert.deepEqual(p.pos,arrival(region));

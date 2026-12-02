@@ -1,5 +1,5 @@
 import {creatureSpawns} from './creatures.js';
-import {landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
+import {canEnterRegion,landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
 import type {Point} from './game.js';
 
 type Area = {x:number;y:number;width:number;height:number;name:string;terrain:'forest'|'ruins'};
@@ -37,7 +37,7 @@ export function walkable(p:Point,level=50){
   if(!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!areaAt(p)) return false;
   const region=regionAt(p);
   if(!region) return !obstacles.has(key(p));
-  if(level<region.level) return false;
+  if(!canEnterRegion(region,level)) return false;
   if(localReserved.has(key({x:p.x-region.x,y:p.y}))||regionalEncounters.has(key(p))) return true;
   const land=landscapeAt(region,p.x,p.y);
   return land!=='rock'&&land!=='water'&&land!=='vegetation';

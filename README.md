@@ -73,4 +73,6 @@ Encontre **Lia** a oeste do acampamento para aceitar a primeira missão, **Bento
 
 ## Mapa-múndi
 
-No mapa, abra **Menu → Mapa-múndi**. Vá ao portal da Vila do Freixo ou ao portal da região atual e selecione um destino. Os cinco destinos abrem nos níveis 10, 20, 30, 40 e 50. Em uma loja, selecione o item para comparar atributos e revisar raridade, nível, classe, origem e preço antes de confirmar a venda.
+Abra **Menu → Mapa-múndi → Ver no mapa** para inspecionar uma região. O terreno das regiões bloqueadas aparece escurecido com o nível exigido. Os cinco destinos abrem nos níveis 10, 20, 30, 40 e 50. Aproxime-se do portal da Vila do Freixo ou do portal da região atual para viajar aos destinos liberados.
+
+Em uma loja, selecione o item para comparar atributos e revisar raridade, nível, classe, origem e preço antes de confirmar a venda.
