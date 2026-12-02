@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
+import {spawns} from "../shared/game.js";
+import {worldPortal} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -237,4 +239,130 @@ test('moldura de celular no desktop e área útil sem rolagem lateral no telefon
     }
     await context.close();
   }finally{await browser.close();}
+});
+
+test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o golpe',{skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+    const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(character.ok(),await character.text());
+    const {x,y}=spawns[spawn];
+    for(const [revision,action] of [{action:'move',x,y},{action:'fight',spawn}].entries()){
+      const reply=await page.request.post(base+'/api/player/action',{headers,data:{revision,...action}});
+      assert.ok(reply.ok(),await reply.text());
+    }
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    const arena=page.getByRole('main',{name:'Batalha'});
+    const enemies=arena.locator('.foe-stack .foe');
+    const checkFormation=async()=>{
+      assert.equal(await enemies.count(),4);
+      const rows=await enemies.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+      for(let i=1;i<rows.length;i++) assert.ok(rows[i].top>=rows[i-1].bottom);
+      const actions=await arena.getByRole('navigation').boundingBox();
+      assert.ok(actions&&rows[3].bottom<=actions.y);
+      await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.foe-stack .fighter-art')]
+        .every(img=>img.complete&&img.naturalWidth>0));
+    };
+    await enemies.last().waitFor();
+    await checkFormation();
+    await page.setViewportSize({width:640,height:320});
+    await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
+    await checkFormation();
+    await page.setViewportSize({width:320,height:640});
+    await page.locator('html[data-layout=portrait]').waitFor({state:'attached'});
+    const target=enemies.last();
+    const id=Number(await target.getAttribute('data-enemy'));
+    await target.getByRole('button').tap();
+    assert.equal(await target.getByRole('button').getAttribute('aria-pressed'),'true');
+    const attack=page.waitForResponse(response=>response.url().endsWith('/api/player/action'));
+    await arena.getByRole('button',{name:'Atacar',exact:false}).tap();
+    const reply=await attack;
+    assert.equal(reply.request().postDataJSON().target,id);
+    assert.equal(reply.status(),200);
+    await target.locator('.damage-number.outgoing').waitFor();
+    await arena.locator('.hero .damage-number.incoming').first().waitFor();
+  }finally{
+    await browser.close();
+  }
+});
+
+test('mapa mostra terreno bloqueado e o portal libera destinos de acordo com o nível',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(character.ok(),await character.text());
+    const moved=await page.request.post(base+'/api/player/action',{headers,data:{action:'move',revision:0,...worldPortal}});
+    assert.ok(moved.ok(),await moved.text());
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    const canvas=page.locator('#world[aria-busy=false] canvas');
+    const dialog=page.locator('dialog');
+    const openAtlas=async()=>{
+      await canvas.waitFor();
+      await page.getByRole('button',{name:'Menu',exact:true}).tap();
+      await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
+    };
+    const preview=async()=>{
+      await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
+      return canvas.evaluate(async (el:HTMLCanvasElement)=>{
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+        const ctx=el.getContext('2d')!;
+        return [...Array(6)].map((_,index)=>[...ctx.getImageData(el.width/2+65+index*4,el.height/2+70,1,1).data].slice(0,3));
+      });
+    };
+    await page.goto(base!);
+    await openAtlas();
+    assert.equal(await dialog.locator('.world-card[data-locked=true]').count(),5);
+    assert.equal(await dialog.locator('.region-mini-map').count(),5);
+    await dialog.getByText('Bloqueada · Exige nível 10',{exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Portal de viagem',exact:true}).tap();
+    await dialog.getByText('Nenhum destino desbloqueado.').waitFor();
+    assert.equal(await dialog.getByRole('button',{name:'Viajar',exact:true}).count(),0);
+    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
+    const dimmed=await preview();
+    assert.ok(dimmed.some(pixel=>pixel.some((value,index)=>value!==[16,21,19][index])));
+
+    let movement=0;
+    page.on('request',request=>{
+      if(request.url().endsWith('/api/player/action')) movement++;
+    });
+    await page.touchscreen.tap(260,492);
+    await page.getByText('Floresta Esmeralda · Bloqueada até o nível 10.',{exact:true}).waitFor();
+    assert.equal(movement,0);
+
+    await page.route('**/api/player',async route=>{
+      const response=await route.fetch();
+      const json=await response.json();
+      json.save.state.level=10;
+      await route.fulfill({response,json});
+    });
+    await page.reload();
+    await openAtlas();
+    assert.equal(await dialog.locator('.world-card[data-locked=true]').count(),4);
+    await dialog.getByText('Desbloqueada',{exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Portal de viagem',exact:true}).tap();
+    const destinations=dialog.locator('.world-card');
+    assert.equal(await destinations.count(),1);
+    assert.match(await destinations.innerText(),/Floresta Esmeralda/);
+    assert.ok(await destinations.getByRole('button',{name:'Viajar',exact:true}).isEnabled());
+    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
+    const bright=await preview();
+    const luminance=(pixels:number[][])=>pixels.flat().reduce((sum,value)=>sum+value,0);
+    assert.ok(luminance(bright)>1.3*luminance(dimmed),JSON.stringify({bright,dimmed}));
+    await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
+    await page.getByText('Iara · Nv. 10',{exact:true}).waitFor();
+  }finally{
+    await browser.close();
+  }
 });
