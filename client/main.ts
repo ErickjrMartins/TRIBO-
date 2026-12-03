@@ -1,6 +1,6 @@
 import {shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
 import './style.css';
-import {battleUnits,encounterParty,classes,distance,encounter,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
@@ -225,7 +225,25 @@ function meter(label:string,current:number,max:number,style:string){
   wrap.append(text('span',label+' '+current+'/'+max),bar);
   return wrap;
 }
-const attributes=['HP','MP','ATK','MAG','DEF','RES','AGI','CRIT'];
+const attributes=['HP','MP','ATQ','MAG','DEF','RES','AGI','CRÍTICO','PRECISÃO','ESQUIVA','DANO MÁGICO DE HABILIDADE'];
+const statLabel=(index:number,value:number)=>(value>0?'+':'')+value+(index===10?'%':index===7||index===8||index===9?' p.p.':'')+' '+attributes[index];
+const oddsLabel=(odds:ReturnType<typeof strikeChances>)=>Math.round(odds.hit)+'% acerto · '+Math.round(odds.critical)+'% crítico';
+
+function boostButtons(p:Player,after?:()=>void){
+  const now=Date.now();
+  return boostKeys.filter(key=>(key!=='arcane'||p.class==='mago')&&((p.boostPotions?.[key]??0)>0||(p.boostExpires?.[key]??0)>now)).map(key=>{
+    const seconds=Math.ceil(((p.boostExpires?.[key]??0)-now)/1000);
+    const count=p.boostPotions?.[key]??0;
+    const potion=button(boosts[key].name+' ×'+count,()=>{
+      if(!after) modal.close();
+      void act('drinkBoost',{boost:key},after);
+    },'secondary');
+    potion.prepend(supplyIcon(key));
+    potion.append(text('small',seconds>0?' · Ativa por mais '+seconds+' s':' · '+supplies[key].description));
+    potion.disabled=!count||seconds>0;
+    return potion;
+  });
+}
 function inventory(){
   const p=save!.state;
   const order=document.createElement('select');
@@ -266,7 +284,7 @@ function inventory(){
   }
   order.onchange=drawItems;
   drawItems();
-  show('Inventário',[text('p',p.items.length+'/24 equipamentos'),order,potions,mana,elixir,...(p.xpVictories?[text('p','Bônus de XP: '+p.xpVictories+' vitórias restantes.')]:[]),grid,...components]);
+  show('Inventário',[text('p',p.items.length+'/24 equipamentos'),order,potions,mana,elixir,...boostButtons(p,inventory),...(p.xpVictories?[text('p','Bônus de XP: '+p.xpVictories+' vitórias restantes.')]:[]),grid,...components]);
 }
 
 function itemDetails(item:Item,returnToShop?:()=>void,back=inventory){
@@ -274,18 +292,18 @@ function itemDetails(item:Item,returnToShop?:()=>void,back=inventory){
   const equipped=p.equipped[item.slot]===item.id;
   const current=p.items.find(other=>p.equipped[item.slot]===other.id);
   const deltas=new Map<number,number>();
-  if(item.stat!==undefined) deltas.set(item.stat,item.bonus);
-  if(current?.stat!==undefined) deltas.set(current.stat,(deltas.get(current.stat)??0)-current.bonus);
+  for(const [stat,bonus] of itemStats(item)) deltas.set(stat,bonus);
+  if(current) for(const [stat,bonus] of itemStats(current)) deltas.set(stat,(deltas.get(stat)??0)-bonus);
   const comparison=[...deltas].filter(([,delta])=>delta!==0).map(([stat,delta])=>
-    text('p',(delta>0?'+':'')+delta+' '+attributes[stat],delta>0?'gain':'loss'));
+    text('p',statLabel(stat,delta),delta>0?'gain':'loss'));
   const action=returnToShop
     ?button('Confirmar venda · '+item.price+' ouro',()=>void act('sell',{id:item.id},returnToShop))
     :button(equipped?'Desequipar':'Equipar',()=>void act(equipped?'unequip':'equip',{id:item.id},back));
   action.disabled=returnToShop?equipped||item.price<=0:!equipped&&(p.level<item.level||Boolean(item.class&&item.class!==p.class));
-  show(item.name,[equipmentIcon(item),text('p',item.slot+' · '+item.rarity+' · Nv. '+item.level),
+  show(item.name,[equipmentIcon(item),text('p',item.slot+' · '+item.rarity+' · Nv. '+item.level+(equipped?' · Equipado':'')),
     text('p','Origem: '+item.origin+' · Venda: '+item.price+' ouro'),
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
-    ...(item.stat!==undefined?[text('p','Bônus: +'+item.bonus+' '+attributes[item.stat])]:[]),...comparison,action,
+    ...itemStats(item).map(([stat,bonus])=>text('p',statLabel(stat,bonus),'gain')),...comparison,action,
     button(returnToShop?'Voltar à loja':'Voltar',returnToShop??back,'secondary')]);
 }
 
@@ -294,6 +312,7 @@ function shop(title:string){
   const reopen=()=>shop(title);
   const products=text('div','','inventory-grid');
   for(const key of Object.keys(supplies) as Supply[]){
+    if(key==='arcane'&&p.class!=='mago') continue;
     const {name,cost,description}=supplies[key];
     const card=button(name,()=>purchaseDetails(title,key,name,cost,description,supplyIcon(key)),'inventory-item');
     card.prepend(supplyIcon(key));
@@ -301,19 +320,24 @@ function shop(title:string){
     products.append(card);
   }
   for(const {gear,cost} of shopGear.filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
+    const equipped=p.items.some(item=>item.definition===gear.definition&&p.equipped[item.slot]===item.id);
     const card=button(gear.name,()=>purchaseDetails(title,gear.definition,gear.name,cost,
-      gear.slot+' · '+gear.rarity+' · Nv. '+gear.level+' · +'+gear.bonus+' '+attributes[gear.stat!],equipmentIcon(gear),false),'inventory-item');
+      [gear.slot,gear.rarity,'Nv. '+gear.level,...itemStats(gear).map(([stat,bonus])=>statLabel(stat,bonus)),...(equipped?['Equipado']:[])].join(' · '),
+      equipmentIcon(gear),false),'inventory-item');
     card.dataset.rarity=gear.rarity;
     card.prepend(equipmentIcon(gear));
     card.append(text('small',gear.rarity+' · Nv. '+gear.level),text('small',cost+' ouro'));
+    if(equipped) card.append(text('small','Equipado','equipped-badge'));
     products.append(card);
   }
   const grid=text('div','','inventory-grid');
-  for(const item of p.items.filter(item=>item.price>0&&p.equipped[item.slot]!==item.id)){
+  for(const item of p.items.filter(item=>item.price>0||p.equipped[item.slot]===item.id)){
+    const equipped=p.equipped[item.slot]===item.id;
     const details=button(item.name,()=>itemDetails(item,reopen),'inventory-item');
     details.dataset.rarity=item.rarity;
     details.prepend(equipmentIcon(item));
-    details.append(text('small',item.rarity+' · Nv. '+item.level),text('small',item.price+' ouro'));
+    details.append(text('small',item.rarity+' · Nv. '+item.level));
+    details.append(equipped?text('small','Equipado','equipped-badge'):text('small',item.price+' ouro'));
     grid.append(details);
   }
   show(title,[text('p',p.gold+' ouro · '+p.potions+' poções de vida'),text('h3','Comprar'),products,
@@ -321,7 +345,9 @@ function shop(title:string){
 }
 
 function supplyIcon(key:Supply){
-  return itemIcon(key==='health'?'potion':key==='mana'?'mana':'elixir');
+  const icon=itemIcon(key==='health'?'potion':key==='mana'?'mana':'elixir');
+  if(Object.hasOwn(boosts,key)) icon.dataset.boost=key;
+  return icon;
 }
 function purchaseDetails(title:string,id:string,name:string,cost:number,description:string,icon:HTMLElement,consumable=true){
   const p=save!.state;
@@ -360,7 +386,9 @@ function playerPanel(){
     panel.append(cell);
   }
   show('Personagem',[text('p',p.name+' · Nv. '+p.level),panel,
-    text('p',stats(p).map((value,index)=>attributes[index]+' '+value).join(' · ')),
+    text('p',stats(p).slice(0,7).map((value,index)=>attributes[index]+' '+value).join(' · ')),
+    text('p','Precisão '+Math.round(playerCombat(p).accuracy)+' · Esquiva '+Math.round(playerCombat(p).evasion)+'% · Crítico '+Math.round(playerCombat(p).critical)+'%'),
+    text('p','Bônus de habilidades mágicas '+stats(p)[10]+'%'),
     button('Habilidades',openSkillTree,'secondary')]);
 }
 function worldMap(){
@@ -599,15 +627,19 @@ function inspect(id:number){
   portrait.className='encounter-art';
   const boss=m.tier==='boss';
   const party=encounterParty(id).map(encounter);
+  const heroProfile=playerCombat(save.state);
+  const enemyProfile=enemyCombat(m);
+  const odds=text('p','Seus golpes: '+oddsLabel(strikeChances(heroProfile,enemyProfile))
+    +' | '+m.name+': '+oddsLabel(strikeChances(enemyProfile,heroProfile)));
   if(party.length>1){
     const level=Math.max(...party.map(member=>member.level));
     const difficulty=level+party.length-1>save.state.level+2?'Difícil':'Moderado';
-    show('Grupo de '+party.length+' inimigos',[portrait,text('p',difficulty),
+    show('Grupo de '+party.length+' inimigos',[portrait,text('p',difficulty),odds,
       ...party.map(member=>text('p',member.name+' · Nv. '+member.level)),
       text('p',party.reduce((sum,member)=>sum+member.xp,0)+' XP · '+party.reduce((sum,member)=>sum+member.gold,0)+' ouro'),fight]);
     return;
   }
-  show(m.name+' · Nv. '+m.level,[portrait,text('p',(boss?'Chefão':m.tier==='elite'?'Elite':'Monstro comum')+' · '+(m.level>save.state.level+2?'Difícil':m.level+2<save.state.level?'Fácil':'Moderado')),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),fight]);
+  show(m.name+' · Nv. '+m.level,[portrait,text('p',(boss?'Chefão':m.tier==='elite'?'Elite':'Monstro comum')+' · '+(m.level>save.state.level+2?'Difícil':m.level+2<save.state.level?'Fácil':'Moderado')),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),odds,fight]);
 }
 function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   const action=button(label,run,'battle-action'+(primary?' primary':''));
@@ -643,7 +675,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       ],{duration:240,fill:'forwards'}).finished.catch(()=>{}).finally(()=>projectile.remove()));
     }
   }
-  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind==='hit');
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal');
   const strikes=feedback.length-retaliation.length;
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
@@ -662,7 +694,10 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       ],{duration:500,easing:'ease-out'}).finished.catch(()=>{}).finally(()=>flare.remove()));
     }
     const delay=action==='special'&&event.target==='foe'?95:index*115;
-    const floating=text('span',(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR'),'damage-number '+(event.target==='hero'?'incoming':'outgoing')+(event.critical?' critical':'')+(event.kind==='heal'?' heal':''));
+    const label=event.kind==='miss'?'Errou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR');
+    const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
+      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind));
+    if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
     target.append(floating);
     if(!reduced&&event.kind==='hit'){
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
@@ -789,7 +824,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
         potion.disabled=!amount||full;
         return potion;
       };
-      show('Itens',[use('health',p.potions,'potion',p.hp>=a[0]),use('mana',p.manaPotions??0,'manaPotion',p.mp>=a[1])]);
+      show('Itens',[use('health',p.potions,'potion',p.hp>=a[0]),use('mana',p.manaPotions??0,'manaPotion',p.mp>=a[1]),...boostButtons(p)]);
     }),
     battleButton('Fugir','➜',()=>void act('flee')),
   );
@@ -849,7 +884,7 @@ function render(path:Point[]=[]){
     board.setAttribute('aria-busy','true');
     scene=new World();
     scene.onMove=pt=>{
-      if(!areaAt(pt)){inform('Área ainda não desbloqueada.');return;}
+      if(!areaAt(pt)){inform('Fim da área explorável.');return;}
       if(save&&distance(save.state.pos,pt)) void act('move',pt);
     };
     scene.onMonster=inspect;

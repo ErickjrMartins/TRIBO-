@@ -23,3 +23,7 @@ A loja, o menu do personagem e o inventário usam ícones em pixel art para os t
 ### Criaturas adicionais
 
 Os 23 sprites de `inimigos novos.zip` foram recortados com transparência e convertidos para WebP em `client/creature-art`. A orientação dos sprites direcionais favorece o confronto com o herói à esquerda. Os mesmos arquivos são usados no mapa, na inspeção e na batalha. O vídeo de referência orientou a exibição dos números de dano.
+
+### Cajados lendários
+
+O ZIP enviado contém quatro cajados usados nos ícones em `client/staff-icons` e nos sprites de frente, lado, costas e batalha de Mago e Maga. Os modelos foram recortados e compostos com o encaixe da mão, mantendo a aura dos personagens.

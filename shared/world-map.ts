@@ -26,12 +26,14 @@ export const walls:Point[]=[
 export const river=Array.from({length:9},(_,i)=>({x:-6,y:i+4}));
 export const bridge={x:-6,y:8};
 export const houses:Point[]=[{x:1,y:17},{x:6,y:16},{x:8,y:20}];
+const outskirts:Area={x:-36,y:-28,width:340,height:104,name:'Campos do Freixo',terrain:'forest'};
+const contains=(area:Area,p:Point)=>p.x>=area.x&&p.y>=area.y&&p.x<area.x+area.width&&p.y<area.y+area.height;
 const key=(p:Point)=>p.x+','+p.y;
 const obstacles=new Set([...trees,...walls,...houses,...river.filter(p=>p.y!==bridge.y)].map(key));
-export const areaAt=(p:Point)=>regionAt(p)??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height);
+export const areaAt=(p:Point)=>regionAt(p)??areas.find(a=>contains(a,p))??(contains(outskirts,p)?outskirts:undefined);
 const regionalEncounters=new Set([...regionalSpawns,...creatureSpawns].map(key));
 const localReserved=new Set(Object.values(services).map(key));
-export const terrainAt=(p:Point)=>regionAt(p)?.id??areas.find(a=>p.x>=a.x&&p.y>=a.y&&p.x<a.x+a.width&&p.y<a.y+a.height)?.terrain;
+export const terrainAt=(p:Point)=>regionAt(p)?.id??areas.find(a=>contains(a,p))?.terrain??(contains(outskirts,p)?'forest':undefined);
 
 export function walkable(p:Point){
   if(!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||!areaAt(p)) return false;

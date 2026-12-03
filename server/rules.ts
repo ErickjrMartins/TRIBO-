@@ -1,6 +1,6 @@
-import {shopGear,supplies,type Supply} from '../shared/shop.js';
+import {legendaryStaffs,shopGear,supplies,type Supply} from '../shared/shop.js';
 import { randomUUID } from 'node:crypto';
-import {battleUnits, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, monsters, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, monsters, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
@@ -53,6 +53,10 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
   if(region){
     const monster=encounter(spawn);
     if(monster.tier!=='boss'&&random()>=.15) return;
+    if(monster.tier==='boss'&&monster.level>70&&random()<.03){
+      const index=Math.floor(random()*legendaryStaffs.length);
+      return {...legendaryStaffs[index].gear,id:randomUUID(),origin:monster.name};
+    }
     const tiers=monster.tier==='boss'?['Raro','Épico','Lendário']:rarities;
     const rarity=tiers[Math.min(tiers.length-1,Math.floor(random()**3*tiers.length))];
     const weapon=monster.tier==='boss'||definition.index===0||definition.index===2;
@@ -71,6 +75,27 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
     return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:monsters[source].name,price:10+5*rank,twoHanded:c==='arqueiro'};
   }
   return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:monsters[source].name,price:12+5*rank};
+}
+
+function drinkBoost(p:Player,key:unknown,now:number){
+  insist(typeof key==='string'&&Object.hasOwn(boosts,key),'Poção inválida.');
+  const kind=key as Boost;
+  const stock=p.boostPotions??={};
+  const active=p.boostExpires??={};
+  insist((stock[kind]??0)>0,'Nenhuma poção disponível.');
+  insist((active[kind]??0)<=now,'Este efeito ainda está ativo.');
+  insist(kind!=='arcane'||p.class==='mago','Apenas magos podem usar esta poção.');
+  stock[kind]=stock[kind]!-1;
+  active[kind]=now+boostDuration;
+  return boosts[kind].name+' ativa por 3 minutos.';
+}
+function rollStrike(
+  power:number,multiplier:number,mitigation:number,chances:ReturnType<typeof strikeChances>,random:()=>number,guard=false,
+):Pick<TurnFeedback,'kind'|'amount'|'critical'>{
+  if(random()*100>=chances.hit) return {kind:'miss',amount:0};
+  const factor=random();
+  const critical=random()*100<chances.critical;
+  return {kind:'hit',amount:damage(power,multiplier,mitigation,factor,critical,guard),critical};
 }
 
 export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()) {
@@ -205,7 +230,11 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         p.gold-=product.cost;
         if(key==='health') p.potions++;
         else if(key==='mana') p.manaPotions=(p.manaPotions??0)+1;
-        else p.xpElixirs=(p.xpElixirs??0)+1;
+        else if(key==='experience') p.xpElixirs=(p.xpElixirs??0)+1;
+        else{
+          const stock=p.boostPotions??={};
+          stock[key]=(stock[key]??0)+1;
+        }
         result.events.push(product.name+' comprado.');
       }else{
         const product=shopGear.find(entry=>entry.gear.definition===id);
@@ -261,16 +290,21 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push(classes[p.class].skills[index]+' aprimorada.');
     return result;
   }
-  const a=stats(p);
+  if(input.action==='drinkBoost'&&!p.battle){
+    result.events.push(drinkBoost(p,input.boost,now));
+    return result;
+  }
+  let a=stats(p,now);
   const enemyTurn=(guard=false,opening=false,stunned?:number)=>{
     for(const unit of battleUnits(p.battle!)){
       const m=encounter(unit.spawn);
       if(!unit.hp||unit.spawn===stunned||opening&&m.agi<=a[6]) continue;
       const mitigation=a[4]+(spawns[unit.spawn].region?p.level*12:0);
-      const hit=damage(m.atk,1,mitigation,random(),false,guard);
-      p.hp=Math.max(0,p.hp-hit);
-      result.events.push(m.name+' causou '+hit+' de dano.');
-      result.feedback.push({target:'hero',enemy:unit.spawn,amount:hit,kind:'hit'});
+      const strike=rollStrike(m.atk,1,mitigation,strikeChances(enemyCombat(m),playerCombat(p,a)),random,guard);
+      p.hp=Math.max(0,p.hp-strike.amount);
+      result.events.push(strike.kind==='miss'?m.name+' errou o ataque.':
+        m.name+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
+      result.feedback.push({target:'hero',enemy:unit.spawn,...strike});
       if(p.hp>0) continue;
       p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
       delete p.dungeon;
@@ -337,6 +371,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.outcome='Retirada';
       return result;
     case 'defend': result.events.push('Você assumiu uma posição defensiva.'); break;
+    case 'drinkBoost':
+      result.events.push(drinkBoost(p,input.boost,now));
+      a=stats(p,now);
+      break;
     case 'manaPotion':
       insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
       p.manaPotions!--;
@@ -371,21 +409,25 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const shieldSkill=!rage&&useSkill&&p.class==='guerreiro'&&index===2;
       insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
       p.mp-=spell.cost;
-      battle.fury=rage?0:Math.min(maxFury,(battle.fury??0)+furyPerAttack);
+      if(rage) battle.fury=0;
       const magic=p.class==='mago';
+      const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
+      let landed=false;
       for(const victim of area?units.filter(unit=>unit.hp>0):[target!]){
         const enemy=encounter(victim.spawn);
         for(let i=0;i<spell.hits&&victim.hp>0;i++){
-          const factor=random();
-          const critical=random()<Math.min(50,a[7])/100;
-          const hit=damage(a[magic?3:2],spell.multiplier,enemy[magic?'res':'def'],factor,critical);
-          victim.hp=Math.max(0,victim.hp-hit);
-          result.feedback.push({target:'foe',enemy:victim.spawn,amount:hit,critical,kind:'hit'});
-          result.events.push(spell.name+' atingiu '+enemy.name+' por '+hit+(critical?' de dano crítico.':' de dano.'));
+          const strike=rollStrike(a[magic?3:2],spell.multiplier*bonus,enemy[magic?'res':'def'],
+            strikeChances(playerCombat(p,a),enemyCombat(enemy)),random);
+          victim.hp=Math.max(0,victim.hp-strike.amount);
+          landed||=strike.kind==='hit';
+          result.feedback.push({target:'foe',enemy:victim.spawn,...strike});
+          result.events.push(strike.kind==='miss'?spell.name+' errou '+enemy.name+'.':
+            spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
         }
       }
-      if(shieldSkill&&random()<0.2) stunned=target!.spawn;
-      if(!rage&&useSkill&&p.class==='arqueiro'&&index===2) target!.poison=3;
+      if(landed&&!rage) battle.fury=Math.min(maxFury,(battle.fury??0)+furyPerAttack);
+      if(landed&&shieldSkill&&random()<0.2) stunned=target!.spawn;
+      if(landed&&!rage&&useSkill&&p.class==='arqueiro'&&index===2) target!.poison=3;
       break;
     }
     default: throw new Error('Ação inválida.');

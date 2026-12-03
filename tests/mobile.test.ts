@@ -53,10 +53,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.waitForFunction(()=>{
           const surface=document.querySelector<HTMLCanvasElement>('#world canvas');
           const color=surface?.getContext('2d')?.getImageData(10,130,1,1).data;
-          return color?.[0]===16&&color[1]===21&&color[2]===19;
+          return color&&color[1]>color[0]&&color[1]>55;
         });
-        await page.touchscreen.tap(12,130);
-        await page.getByText('Área ainda não desbloqueada.').waitFor();
         for(let step=0;step<4;step++) await page.getByRole('button',{name:'Aproximar mapa'}).tap();
         await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
         const dialog=page.locator('dialog');
@@ -110,6 +108,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getByRole('progressbar',{name:'HP do inimigo'}).count(),1);
         assert.equal(await arena.getByRole('progressbar',{name:'Vida do chefão'}).count(),0);
         await page.getByRole('button',{name:'Habilidades'}).tap();
+        const spellReply=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='skill');
+        const firstCast=spellReply();
         await dialog.getByRole('button',{name:/Bola de Fogo/}).tap();
         const projectile=arena.locator('.spell-projectile[data-spell=fogo]');
         await projectile.waitFor();
@@ -120,12 +120,26 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         });
         const center=await hitCenter.jsonValue();
         assert.ok(typeof center==='number'&&foeGround&&center>foeGround.x&&center<foeGround.x+foeGround.width);
+        let turn=(await (await firstCast).json()).result;
+        for(let retry=0;retry<3&&!turn.reward;retry++){
+          await arena.locator('.battle-log').filter({hasText:'Bola de Fogo errou Slime.'}).waitFor();
+          const pending=spellReply();
+          await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+          turn=(await (await pending).json()).result;
+        }
         await page.getByRole('heading',{name:'Vitória'}).waitFor();
         await dialog.getByText('+25',{exact:true}).waitFor();
         await dialog.getByText('+10',{exact:true}).waitFor();
         await dialog.getByText('Gel de slime',{exact:true}).waitFor();
         await dialog.getByText('A infestação de slimes · 1/5',{exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Continuar aventura'}).tap();
+        await walk(-1,0);
+        await page.getByRole('button',{name:'Loja',exact:true}).tap();
+        const worn=dialog.getByRole('button',{name:/Cajado de aprendiz.*Equipado/});
+        await worn.tap();
+        assert.ok(await dialog.getByRole('button',{name:/Confirmar venda/}).isDisabled());
+        await dialog.getByRole('button',{name:'Fechar'}).tap();
+        await walk(1,0);
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await dialog.getByRole('button',{name:'Inventário'}).tap();
         await page.getByText('Cajado de aprendiz').waitFor();
@@ -161,9 +175,9 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await arena.getByRole('button',{name:'Bola de Fogo 12 MP'}).tap();
         await page.waitForFunction(()=>document.querySelector('#battle .mp progress')?.getAttribute('value')==='96');
         assert.equal(await mana.getAttribute('value'),'96');
-        const fury=arena.getByRole('button',{name:'Explosão Arcana · Fúria 25%'});
+        const fury=arena.getByRole('button',{name:/Explosão Arcana · Fúria (0|25)%/});
         assert.ok(await fury.isDisabled());
-        assert.equal(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),'25%');
+        assert.match(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),/^(0|25)%$/);
         const landscape={width:viewport.height,height:viewport.width};
         await page.setViewportSize(landscape);
         await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
@@ -322,7 +336,7 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     const steps=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='move');
     const delta=32*1.05;
     const tilted=steps();
-    await page.touchscreen.tap(195+delta*Math.cos(-.22),422+delta*Math.sin(-.22));
+    await page.touchscreen.tap(195+delta*Math.cos(-.38),422+delta*Math.sin(-.38)*.64);
     const first=await tilted;
     assert.equal(first.status(),200);
     assert.deepEqual((await first.json()).save.state.pos,{x:4,y:9});
@@ -331,6 +345,15 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     await page.getByText('Vista inclinada à direita',{exact:true}).waitFor();
     await angle.tap();
     await page.getByText('Vista de cima',{exact:true}).waitFor();
+    const touch=await page.context().newCDPSession(page);
+    const pair=(y:number)=>[{x:100,y,id:1},{x:280,y,id:2}];
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(370)});
+    for(const y of [377,386,398,412,430]) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(y)});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await board.locator('canvas').evaluate(element=>{
+      if(!(element as HTMLElement).style.transform.includes('matrix3d')) throw new Error('Inclinação por toque não aplicada');
+    });
+    for(let index=0;index<3;index++) await angle.tap();
     await page.getByRole('button',{name:'Menu',exact:true}).tap();
     const dialog=page.locator('dialog');
     await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();

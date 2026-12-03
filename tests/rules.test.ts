@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {battleUnits,damage,encounter,route,skill,skillPoints,spawns,stats,walkable,xpRequired} from '../shared/game.js';
+import {battleUnits,damage,encounter,enemyCombat,playerCombat,strikeChances,route,skill,skillPoints,spawns,stats,walkable,xpRequired} from '../shared/game.js';
 import {apply,gainXp,loot,newPlayer} from '../server/rules.js';
 
 test('dano físico, mágico, crítico, defesa e limites',()=>{
@@ -217,4 +217,31 @@ test('Fúria cresce uma vez por ataque e Arcana só gasta a carga cheia, atingin
   assert.equal(p.mp,mana);
   assert.equal(battle.fury,0);
   assert.throws(()=>apply(p,{action:'special'},()=>.5),/Fúria/);
+});
+
+test('herói e monstro podem errar e acertar crítico, com chance crescente por nível e equipamento',()=>{
+  const p=newPlayer('Eira','mago',false);
+  const mob=0;
+  p.pos={x:5,y:9};
+  apply(p,{action:'fight',spawn:mob},()=>.5);
+  p.battle!.hp=200;
+  const oldHp=p.hp;
+  const failed=apply(p,{action:'attack'},()=>.999);
+  assert.deepEqual(failed.feedback.map(hit=>[hit.target,hit.kind]),[['foe','miss'],['hero','miss']]);
+  assert.equal(p.hp,oldHp);
+  assert.equal(p.battle!.hp,200);
+  assert.equal(p.battle!.fury??0,0);
+  const critical=apply(p,{action:'attack'},()=>.01);
+  assert.ok(critical.feedback.every(hit=>hit.kind==='hit'&&hit.critical));
+  assert.equal(p.battle!.fury,25);
+  const oddsAtOne=strikeChances(playerCombat(p),enemyCombat(encounter(mob)));
+  p.level=30;
+  assert.ok(playerCombat(p).critical>oddsAtOne.critical);
+  assert.ok(enemyCombat(encounter(6)).critical>enemyCombat(encounter(mob)).critical);
+  const ring={id:'test',name:'Anel',definition:'test',stat:7,bonus:8,slot:'Anel 1' as const,level:1,rarity:'Raro',origin:'Teste',price:1,modifiers:{8:3}};
+  p.items.push(ring);
+  const without=playerCombat(p);
+  p.equipped['Anel 1']=ring.id;
+  assert.equal(playerCombat(p).critical,without.critical+8);
+  assert.equal(playerCombat(p).accuracy,without.accuracy+3);
 });

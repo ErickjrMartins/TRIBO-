@@ -87,19 +87,14 @@ export class RegionalMap{
     }
   }
 
-  update(rotation:number){
+  update(view:{left:number;top:number;right:number;bottom:number}){
     const region=this.region;
-    const camera=this.scene.cameras.main;
-    const x=camera.scrollX+camera.width/2,y=camera.scrollY+camera.height/2;
-    const cos=Math.abs(Math.cos(rotation)),sin=Math.abs(Math.sin(rotation));
-    const dx=(camera.width*cos+camera.height*sin)/(2*camera.zoomX);
-    const dy=(camera.width*sin+camera.height*cos)/(2*camera.zoomY);
     const span=tile*chunkSide;
     const left=(region.x-coastMargin)*tile;
-    const col0=Math.max(0,Math.floor((x-dx-left)/span)-1);
-    const col1=Math.min(Math.ceil((region.width+coastMargin*2)/chunkSide)-1,Math.floor((x+dx-left)/span)+1);
-    const row0=Math.max(0,Math.floor((y-dy)/span)-1);
-    const row1=Math.min(Math.ceil(region.height/chunkSide)-1,Math.floor((y+dy)/span)+1);
+    const col0=Math.max(0,Math.floor((view.left-left)/span)-1);
+    const col1=Math.min(Math.ceil((region.width+coastMargin*2)/chunkSide)-1,Math.floor((view.right-left)/span)+1);
+    const row0=Math.max(0,Math.floor(view.top/span)-1);
+    const row1=Math.min(Math.ceil(region.height/chunkSide)-1,Math.floor(view.bottom/span)+1);
     const bounds=[col0,col1,row0,row1].join(',');
     if(this.visible===bounds) return;
     this.visible=bounds;

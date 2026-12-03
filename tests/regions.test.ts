@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {arrival,regionAt,regions,services,spot,worldPortal,type Service} from '../shared/regions.js';
 import {encounter,home,route,spawns,stats,walkable} from '../shared/game.js';
 import {areas} from '../shared/world-map.js';
+import {staffs} from '../shared/shop.js';
 import {apply,loot,migratePlayerMap,newPlayer} from '../server/rules.js';
 
 test('cinco regiões têm área caminhável cinco vezes maior e caminhos aos serviços e inimigos',()=>{
@@ -69,6 +70,9 @@ test('expedições, masmorras e chefes concedem prêmios regionais uma única ve
   p.pos=spot(region,'dungeon');
   const ids:number[]=[];
   p.skillRanks=[0,3,0];
+  const staff={...staffs[4].gear,id:'aurora-teste',origin:'Loja'};
+  p.items.push(staff);
+  p.equipped['Arma principal']=staff.id;
   for(let stage=0;stage<5;stage++){
     p.hp=stats(p)[0];
     p.mp=stats(p)[1];
@@ -85,7 +89,7 @@ test('expedições, masmorras e chefes concedem prêmios regionais uma única ve
     assert.equal(result?.reward?.dungeonStage,stage+1);
   }
   assert.equal(new Set(ids).size,5);
-  assert.equal(encounter(ids[4]).level,60);
+  assert.equal(encounter(ids[4]).level,75);
   assert.ok(p.world?.bosses?.includes(region.id));
   p.pos=spot(region,'quest');
   apply(p,{action:'regionClaim'});

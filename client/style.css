@@ -367,3 +367,11 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 .damage-number.incoming{color:#ff887c}
 .damage-number.critical{color:#fff0a5}
 .damage-number.heal{color:#b1f798}
+
+.damage-number.miss{color:#dbe4ef;font-size:.88rem}
+.equipped-badge{color:#bbeb9e;font-weight:750}
+.legendary-staff-icon{width:42px;height:48px}
+.item-icon[data-boost=strength]{filter:hue-rotate(335deg) saturate(1.5)}
+.item-icon[data-boost=defense]{filter:hue-rotate(62deg)}
+.item-icon[data-boost=critical]{filter:hue-rotate(275deg)}
+.item-icon[data-boost=arcane]{filter:hue-rotate(225deg)}
