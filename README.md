@@ -45,7 +45,7 @@ Use `CHROMIUM_PATH` para um Chromium já instalado. O teste mobile cria contas d
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Duelo-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/windows-download/TRIBO-Windows-Duelo-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Baixe o ZIP [TRIBO-Windows-Cajados-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/ec9a65864aa36792d8d6a202a08d5e5ba808257e/TRIBO-Windows-Cajados-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -63,10 +63,24 @@ No mapa, abra **Árvore de habilidades**. Cada classe começa com um ponto e rec
 
 Toque no chão para caminhar, arraste para explorar e use dois dedos, a roda do mouse ou os botões **−** e **+** para controlar o zoom. O botão **⌖** centraliza no personagem. A vida e a mana aparecem durante as batalhas. Inventário, árvore de habilidades, descanso e saída ficam em **Menu**.
 
-O Vale do Freixo se conecta ao Bosque Ocidental e às Ruínas do Freixo. O espaço fora das áreas criadas permanece escuro. Para acrescentar uma região, configure o terreno e os obstáculos em `shared/world-map.ts`. O cliente e o servidor usam essa mesma definição.
+O Vale do Freixo se conecta ao Bosque Ocidental e às Ruínas do Freixo. Os arredores dos biomas têm grama apagada, com uma faixa explorável ao redor do mundo. Para acrescentar uma região, configure o terreno e os obstáculos em `shared/world-map.ts`. O cliente e o servidor usam essa mesma definição.
 
 ## Segunda etapa
 
 No desktop, o jogo abre no formato de um celular. Use o botão de orientação para testar o layout horizontal. Em dispositivos móveis, o jogo ocupa a área disponível e respeita as áreas seguras.
 
 Encontre **Lia** a oeste do acampamento para aceitar a primeira missão, **Bento** para comprar poções e vender equipamentos e a **Cripta do Freixo** ao norte para enfrentar cinco etapas. O painel de recompensas mostra XP, ouro, materiais e itens concedidos pelo servidor. A presença de jogadores próximos é ativada no modo online e sincronizada entre sessões na mesma instância do servidor. O pacote portátil usa o modo local.
+
+## Mapa-múndi
+
+Siga a estrada para explorar todas as regiões a pé. Em **Menu → Mapa-múndi → Ver no mapa**, confira o terreno e o nível recomendado de cada região. Arraste para mover a câmera, faça pinça para aproximar, gire dois dedos para mudar a direção e deslize os dois juntos na vertical para inclinar. O botão **Mudar ângulo do mapa** também alterna três vistas. A viagem rápida fica disponível ao se aproximar do portal do destino pela primeira vez ou ao atingir o nível recomendado.
+
+Cada turno ofensivo bem-sucedido enche 25% do orbe amarelo de **Fúria**. Toque no orbe cheio para usar o especial da sua classe. A **Explosão Arcana** atinge todos os inimigos vivos.
+
+Em uma loja, selecione o item para comparar atributos e revisar raridade, nível, classe, origem e preço antes de confirmar a venda.
+
+## Precisão e equipamentos
+
+A ficha do encontro mostra as chances de acerto e crítico de cada lado. Luvas, anéis e botas podem melhorar ataque, precisão, esquiva ou crítico. As poções de força, defesa, crítico e poder arcano duram três minutos. Na loja, o selo **Equipado** indica o item em uso.
+
+Os quatro cajados lendários exigem mago de nível 50. Eles custam de 8.500 a 15.000 ouro na loja ou podem cair do chefe de nível 75 no Reino das Sombras.

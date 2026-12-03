@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {arrival,regionAt,regions,services,spot,worldPortal,type Service} from '../shared/regions.js';
+import {encounter,home,route,spawns,stats,walkable} from '../shared/game.js';
+import {areas} from '../shared/world-map.js';
+import {staffs} from '../shared/shop.js';
+import {apply,loot,migratePlayerMap,newPlayer} from '../server/rules.js';
+
+test('cinco regiões têm área caminhável cinco vezes maior e caminhos aos serviços e inimigos',()=>{
+  const original=new Set<string>();
+  for(const area of areas) for(let y=area.y;y<area.y+area.height;y++) for(let x=area.x;x<area.x+area.width;x++){
+    if(walkable({x,y})) original.add(x+','+y);
+  }
+  for(const region of regions){
+    let open=0;
+    for(let y=0;y<region.height;y++) for(let x=region.x;x<region.x+region.width;x++){
+      if(walkable({x,y})) open++;
+    }
+    assert.ok(open>=original.size*5,region.name+' · '+open+' vs '+original.size*5);
+    for(const service of Object.keys(services) as Service[]){
+      assert.ok(route(arrival(region),spot(region,service)).length,region.id+'/'+service);
+    }
+    for(const spawn of spawns.filter(s=>s.region===region.id)){
+      assert.ok(route(arrival(region),spawn).length,region.id+'/'+spawn.index);
+    }
+    assert.ok(route(worldPortal,arrival(region)).length);
+  }
+});
+
+test('entrada, comércio, coleta, forja e baús respeitam acesso e persistem por região',()=>{
+  for(const region of regions){
+    const p=newPlayer('Delta','mago',false);
+    p.pos={...worldPortal};
+    p.level=region.level-1;
+    p.world={unlocked:[region.id]};
+    assert.throws(()=>apply(p,{action:'travel',region:region.id}),/exige nível/);
+    assert.deepEqual(p.pos,worldPortal);
+    p.level=region.level;
+    apply(p,{action:'travel',region:region.id});
+    assert.deepEqual(p.pos,arrival(region));
+    assert.ok(p.world?.portals?.includes(region.id));
+    assert.throws(()=>apply(p,{action:'forge',id:p.items[0].id}),/Aproxime-se/);
+    p.pos=spot(region,'collect');
+    apply(p,{action:'collectRegion'},Math.random,100);
+    assert.throws(()=>apply(p,{action:'collectRegion'},Math.random,101),/regenerando/);
+    p.pos=spot(region,'chest');
+    apply(p,{action:'openChest'});
+    assert.throws(()=>apply(p,{action:'openChest'}),/já coletada/);
+    p.pos=spot(region,'forge');
+    apply(p,{action:'forge',id:p.items[0].id});
+    assert.equal(p.items[0].bonus,4);
+    p.pos=spot(region,'shop');
+    apply(p,{action:'buyPotion'});
+    p.pos=spot(region,'inn');
+    p.hp=1;
+    apply(p,{action:'rest'});
+    assert.equal(p.hp,stats(p)[0]);
+    p.pos=spot(region,'portal');
+    apply(p,{action:'travel',region:'vale'});
+    assert.deepEqual(p.pos,worldPortal);
+  }
+});
+
+test('expedições, masmorras e chefes concedem prêmios regionais uma única vez por etapa',()=>{
+  const region=regions[4];
+  const p=newPlayer('Delta','mago',false);
+  p.level=50;
+  p.pos=spot(region,'quest');
+  apply(p,{action:'regionQuest'});
+  p.pos=spot(region,'dungeon');
+  const ids:number[]=[];
+  p.skillRanks=[0,3,0];
+  const staff={...staffs[4].gear,id:'aurora-teste',origin:'Loja'};
+  p.items.push(staff);
+  p.equipped['Arma principal']=staff.id;
+  for(let stage=0;stage<5;stage++){
+    p.hp=stats(p)[0];
+    p.mp=stats(p)[1];
+    apply(p,{action:'dungeon'},()=>.5);
+    const id=p.battle!.spawn;
+    ids.push(id);
+    assert.equal(spawns[id].region,region.id);
+    let result;
+    for(let turn=0;p.battle&&turn<12;turn++){
+      result=apply(p,p.battle.fury===100?{action:'special'}:{action:'skill',skill:1},()=>.5);
+    }
+    assert.equal(result?.outcome,'Vitória');
+    assert.equal(result?.reward?.material,region.material);
+    assert.equal(result?.reward?.dungeonStage,stage+1);
+  }
+  assert.equal(new Set(ids).size,5);
+  assert.equal(encounter(ids[4]).level,75);
+  assert.ok(p.world?.bosses?.includes(region.id));
+  p.pos=spot(region,'quest');
+  apply(p,{action:'regionClaim'});
+  assert.throws(()=>apply(p,{action:'regionClaim'}),/indisponível/);
+});
+
+test('explorador de nível 1 caminha pelo mundo, mas enfrenta inimigos mais fortes a cada região',()=>{
+  const p=newPlayer('Delta','mago',false);
+  const last=regions.at(-1)!;
+  const portal=spot(last,'portal');
+  const walk=apply(p,{action:'move',...portal});
+  assert.deepEqual(p.pos,portal);
+  assert.equal(p.level,1);
+  assert.deepEqual([...new Set(walk.path.flatMap(step=>regionAt(step)?.id??[]))],regions.map(region=>region.id));
+  assert.ok(p.world?.portals?.includes(last.id));
+  apply(p,{action:'travel',region:'vale'});
+  apply(p,{action:'travel',region:last.id});
+  assert.deepEqual(p.pos,arrival(last));
+  const firstEnemies=regions.map(region=>spawns.findIndex(spawn=>spawn.region===region.id&&spawn.index===0));
+  assert.deepEqual(firstEnemies.map(id=>encounter(id).atk),[110,300,500,680,850]);
+  for(const [index,region] of regions.entries()){
+    const boss=spawns.findIndex(spawn=>spawn.region===region.id&&spawn.index===5);
+    assert.ok(encounter(boss).hp>encounter(firstEnemies[index]).hp);
+    assert.ok(spawns.every((spawn,id)=>spawn.region!==region.id||id===boss||encounter(id).atk<encounter(boss).atk));
+    assert.ok(loot('mago',boss,()=>.99));
+  }
+  const danger=spawns.findIndex(spawn=>spawn.region===last.id&&spawn.index===5);
+  apply(p,{action:'move',x:spawns[danger].x,y:spawns[danger].y});
+  assert.equal(apply(p,{action:'fight',spawn:danger},()=>.5).outcome,'Derrota');
+});
+
+test('coordenadas salvas da versão anterior migram uma vez para o mesmo bioma',()=>{
+  const p=newPlayer('Delta','mago',false);
+  delete p.world?.mapVersion;
+  p.pos={x:185,y:6};
+  migratePlayerMap(p);
+  assert.deepEqual(p.pos,arrival(regions[1]));
+  migratePlayerMap(p);
+  assert.deepEqual(p.pos,arrival(regions[1]));
+  p.pos={...home};
+  delete p.world?.mapVersion;
+  migratePlayerMap(p);
+  assert.deepEqual(p.pos,home);
+});

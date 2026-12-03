@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
+import {spawns} from "../shared/game.js";
+import {regionAt,regions} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -51,10 +53,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.waitForFunction(()=>{
           const surface=document.querySelector<HTMLCanvasElement>('#world canvas');
           const color=surface?.getContext('2d')?.getImageData(10,130,1,1).data;
-          return color?.[0]===16&&color[1]===21&&color[2]===19;
+          return color&&color[1]>color[0]&&color[1]>55;
         });
-        await page.touchscreen.tap(12,130);
-        await page.getByText('Área ainda não desbloqueada.').waitFor();
         for(let step=0;step<4;step++) await page.getByRole('button',{name:'Aproximar mapa'}).tap();
         await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
         const dialog=page.locator('dialog');
@@ -108,6 +108,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getByRole('progressbar',{name:'HP do inimigo'}).count(),1);
         assert.equal(await arena.getByRole('progressbar',{name:'Vida do chefão'}).count(),0);
         await page.getByRole('button',{name:'Habilidades'}).tap();
+        const spellReply=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='skill');
+        const firstCast=spellReply();
         await dialog.getByRole('button',{name:/Bola de Fogo/}).tap();
         const projectile=arena.locator('.spell-projectile[data-spell=fogo]');
         await projectile.waitFor();
@@ -118,12 +120,26 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         });
         const center=await hitCenter.jsonValue();
         assert.ok(typeof center==='number'&&foeGround&&center>foeGround.x&&center<foeGround.x+foeGround.width);
+        let turn=(await (await firstCast).json()).result;
+        for(let retry=0;retry<3&&!turn.reward;retry++){
+          await arena.locator('.battle-log').filter({hasText:'Bola de Fogo errou Slime.'}).waitFor();
+          const pending=spellReply();
+          await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+          turn=(await (await pending).json()).result;
+        }
         await page.getByRole('heading',{name:'Vitória'}).waitFor();
         await dialog.getByText('+25',{exact:true}).waitFor();
         await dialog.getByText('+10',{exact:true}).waitFor();
         await dialog.getByText('Gel de slime',{exact:true}).waitFor();
         await dialog.getByText('A infestação de slimes · 1/5',{exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Continuar aventura'}).tap();
+        await walk(-1,0);
+        await page.getByRole('button',{name:'Loja',exact:true}).tap();
+        const worn=dialog.getByRole('button',{name:/Cajado de aprendiz.*Equipado/});
+        await worn.tap();
+        assert.ok(await dialog.getByRole('button',{name:/Confirmar venda/}).isDisabled());
+        await dialog.getByRole('button',{name:'Fechar'}).tap();
+        await walk(1,0);
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await dialog.getByRole('button',{name:'Inventário'}).tap();
         await page.getByText('Cajado de aprendiz').waitFor();
@@ -159,6 +175,9 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await arena.getByRole('button',{name:'Bola de Fogo 12 MP'}).tap();
         await page.waitForFunction(()=>document.querySelector('#battle .mp progress')?.getAttribute('value')==='96');
         assert.equal(await mana.getAttribute('value'),'96');
+        const fury=arena.getByRole('button',{name:/Explosão Arcana · Fúria (0|25)%/});
+        assert.ok(await fury.isDisabled());
+        assert.match(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),/^(0|25)%$/);
         const landscape={width:viewport.height,height:viewport.width};
         await page.setViewportSize(landscape);
         await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
@@ -237,4 +256,120 @@ test('moldura de celular no desktop e área útil sem rolagem lateral no telefon
     }
     await context.close();
   }finally{await browser.close();}
+});
+
+test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o golpe',{skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+    const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(character.ok(),await character.text());
+    const {x,y}=spawns[spawn];
+    for(const [revision,action] of [{action:'move',x,y},{action:'fight',spawn}].entries()){
+      const reply=await page.request.post(base+'/api/player/action',{headers,data:{revision,...action}});
+      assert.ok(reply.ok(),await reply.text());
+    }
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    const arena=page.getByRole('main',{name:'Batalha'});
+    const enemies=arena.locator('.foe-stack .foe');
+    const checkFormation=async()=>{
+      assert.equal(await enemies.count(),4);
+      const rows=await enemies.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+      for(const [index,row] of rows.entries()) for(const other of rows.slice(index+1)){
+        assert.ok(row.right<=other.left||other.right<=row.left||row.bottom<=other.top||other.bottom<=row.top);
+      }
+      const feet=await enemies.locator('.fighter-body').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().bottom));
+      assert.ok(feet[2]>feet[0]&&feet[3]>feet[1]);
+      const actions=await arena.getByRole('navigation').boundingBox();
+      assert.ok(actions&&rows[3].bottom<=actions.y);
+      await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.foe-stack .fighter-art')]
+        .every(img=>img.complete&&img.naturalWidth>0));
+    };
+    await enemies.last().waitFor();
+    const orb=arena.getByRole('button',{name:'Explosão Arcana · Fúria 0%'});
+    assert.ok(await orb.isDisabled());
+    await checkFormation();
+    await page.setViewportSize({width:640,height:320});
+    await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
+    await checkFormation();
+    await page.setViewportSize({width:320,height:640});
+    await page.locator('html[data-layout=portrait]').waitFor({state:'attached'});
+    const target=enemies.last();
+    const id=Number(await target.getAttribute('data-enemy'));
+    await target.getByRole('button').tap();
+    assert.equal(await target.getByRole('button').getAttribute('aria-pressed'),'true');
+    const attack=page.waitForResponse(response=>response.url().endsWith('/api/player/action'));
+    await arena.getByRole('button',{name:'Atacar',exact:false}).tap();
+    const reply=await attack;
+    assert.equal(reply.request().postDataJSON().target,id);
+    assert.equal(reply.status(),200);
+    await target.locator('.damage-number.outgoing').waitFor();
+    await arena.locator('.hero .damage-number.incoming').first().waitFor();
+  }finally{
+    await browser.close();
+  }
+});
+
+test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de bioma a pé',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(character.ok(),await character.text());
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    const board=page.locator('#world[aria-busy=false]');
+    await board.locator('canvas').waitFor();
+    const angle=page.getByRole('button',{name:'Mudar ângulo do mapa'});
+    await angle.tap();
+    await page.getByText('Vista inclinada à esquerda',{exact:true}).waitFor();
+    const steps=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='move');
+    const delta=32*1.05;
+    const tilted=steps();
+    await page.touchscreen.tap(195+delta*Math.cos(-.38),422+delta*Math.sin(-.38)*.64);
+    const first=await tilted;
+    assert.equal(first.status(),200);
+    assert.deepEqual((await first.json()).save.state.pos,{x:4,y:9});
+    await board.locator('xpath=self::*[@data-walking="false"]').waitFor();
+    await angle.tap();
+    await page.getByText('Vista inclinada à direita',{exact:true}).waitFor();
+    await angle.tap();
+    await page.getByText('Vista de cima',{exact:true}).waitFor();
+    const touch=await page.context().newCDPSession(page);
+    const pair=(y:number)=>[{x:100,y,id:1},{x:280,y,id:2}];
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(370)});
+    for(const y of [377,386,398,412,430]) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(y)});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await board.locator('canvas').evaluate(element=>{
+      if(!(element as HTMLElement).style.transform.includes('matrix3d')) throw new Error('Inclinação por toque não aplicada');
+    });
+    for(let index=0;index<3;index++) await angle.tap();
+    await page.getByRole('button',{name:'Menu',exact:true}).tap();
+    const dialog=page.locator('dialog');
+    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
+    assert.equal(await dialog.locator('.region-mini-map').count(),5);
+    await dialog.getByText('Nível recomendado 10',{exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
+    const crossing=steps();
+    await page.touchscreen.tap(195,422);
+    const entered=await crossing;
+    assert.ok(entered.ok(),await entered.text());
+    const {save,result}=await entered.json();
+    assert.equal(save.state.level,1);
+    assert.equal(regionAt(save.state.pos),regions[0]);
+    assert.equal(regionAt(result.path[0]),undefined);
+    assert.ok(result.path.some((point:{x:number;y:number})=>regionAt(point)===regions[0]));
+  }finally{
+    await browser.close();
+  }
 });
