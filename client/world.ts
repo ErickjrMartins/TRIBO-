@@ -29,7 +29,8 @@ const artwork = Object.fromEntries(
 const creatureAssets=import.meta.glob<string>('./creature-art/*.webp',{eager:true,query:'?url',import:'default'});
 export function creatureArt(id:number){
   const image=new Image();
-  image.src=creatureAssets['./creature-art/'+String(id).padStart(2,'0')+'.webp'];
+  const texture=creatureTexture(id);
+  image.src=artwork[texture]??creatureAssets['./creature-art/'+String(id).padStart(2,'0')+'.webp'];
   image.alt='';
   return image;
 }
@@ -518,7 +519,7 @@ export class World extends Phaser.Scene {
     }
     const labeledPacks=new Set<string>();
     spawns.forEach((enemy,id)=>{
-      if((p.respawn[id]??0)>Date.now()) return;
+      if(enemy.dungeonOnly||(p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
       const m=encounter(id);

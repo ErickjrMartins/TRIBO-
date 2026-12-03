@@ -1,5 +1,4 @@
-import {creatureSpawns} from './creatures.js';
-import {landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
+import {creatureSpawns,landscapeAt,regionAt,regionalSpawns,services} from './regions.js';
 import type {Point} from './game.js';
 
 type Area = {x:number;y:number;width:number;height:number;name:string;terrain:'forest'|'ruins'};

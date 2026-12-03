@@ -100,7 +100,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const heroGround=await arena.locator('.hero .fighter-body').boundingBox();
         assert.ok(foeGround&&heroGround&&Math.abs(foeGround.y+foeGround.height-heroGround.y-heroGround.height)<1);
         assert.ok(foeGround.x-(heroGround.x+heroGround.width)>viewport.width*.1);
-        assert.ok(art&&art.height<viewport.height*.16);
+        assert.ok(art&&art.height>viewport.height*.14&&art.height<viewport.height*.17);
         const hp=await arena.getByRole('progressbar',{name:'HP',exact:true}).boundingBox();
         const mp=await arena.getByRole('progressbar',{name:'MP',exact:true}).boundingBox();
         assert.ok(art&&hp&&mp&&art.y+art.height<hp.y&&hp.y<mp.y);
@@ -204,8 +204,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await tapRelative(1,-1);
         await page.getByRole('button',{name:'Aproximar-se'}).tap();
         await page.getByRole('button',{name:'Enfrentar'}).tap();
-        await arena.getByText('Esqueleto · Nv. 8').waitFor();
-        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/skeleton-esquerda/);
+        await arena.getByText('Barata Gigante · Nv. 8').waitFor();
+        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/11-/);
         await page.getByRole('button',{name:'Fugir'}).tap();
         await page.getByRole('heading',{name:'Retirada'}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();
@@ -324,7 +324,7 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     assert.ok(auth.ok(),await auth.text());
     const {token}=await auth.json();
     const headers={Authorization:'Bearer '+token};
-    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'arqueiro',female:true}});
     assert.ok(character.ok(),await character.text());
     await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
     await page.goto(base!);
@@ -369,6 +369,16 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     assert.equal(regionAt(save.state.pos),regions[0]);
     assert.equal(regionAt(result.path[0]),undefined);
     assert.ok(result.path.some((point:{x:number;y:number})=>regionAt(point)===regions[0]));
+    const spawn=spawns.findIndex(entry=>entry.region===regions[0].id&&entry.index===3);
+    const monster=spawns[spawn];
+    const move=await page.request.post(base+'/api/player/action',{headers,data:{revision:save.revision,action:'move',x:monster.x,y:monster.y}});
+    assert.ok(move.ok(),await move.text());
+    const battle=await page.request.post(base+'/api/player/action',{headers,data:{revision:save.revision+1,action:'fight',spawn}});
+    assert.ok(battle.ok(),await battle.text());
+    await page.reload();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    await arena.getByText('Macaco de Um Olho · Nv. 16').waitFor();
+    assert.match(await arena.locator('.foe img').getAttribute('src')??'',/18-/);
   }finally{
     await browser.close();
   }

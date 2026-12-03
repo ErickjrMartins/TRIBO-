@@ -86,7 +86,11 @@ test('árvore exige nível e pré-requisito e aplica o grau no servidor',()=>{
   apply(p,{action:'upgradeSkill',skill:1});
   assert.deepEqual(p.skillRanks,[1,1,0]);
   apply(p,{action:'move',x:6,y:2});
-  apply(p,{action:'fight',spawn:5},()=>.5);
+  assert.throws(()=>apply(p,{action:'fight',spawn:5},()=>.5),/disponível/);
+  apply(p,{action:'move',x:5,y:-2});
+  p.dungeon={stage:2};
+  apply(p,{action:'dungeon'},()=>.5);
+  assert.equal(p.battle?.spawn,5);
   assert.throws(()=>apply(p,{action:'upgradeSkill',skill:0}),/Termine a batalha/);
   const before=p.battle!.hp;
   const mp=p.mp;

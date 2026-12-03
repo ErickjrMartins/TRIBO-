@@ -764,6 +764,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     const foeKey=entry.region&&entry.index===5?entry.region:entry.kind;
     let foeArt;
     if(entry.creature) foeArt=creatureArt(entry.creature);
+    else if(group) foeArt=foeBattleArt(entry.kind);
     else{
       if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:entry.region&&entry.index===5?regionalBossBattleArt(entry.region):foeBattleArt(entry.kind)};
       foeArt=battleFoe.element;

@@ -2,7 +2,7 @@
 
 Os arquivos em `client/art/` derivam dos ZIPs enviados pelo usuário. As folhas dos seis protagonistas foram recortadas em poses frontal, lateral e de costas. O mapa usa as três poses ao caminhar. A seleção usa a pose frontal. O Mago e a Maga têm chaves explícitas de imagem, a partir das folhas masculina e feminina respectivas.
 
-Slime, Goblin e Guardião do Freixo usam a pose frontal das folhas do novo ZIP de inimigos. O Esqueleto vem do ZIP separado e o Lobo vem do ZIP anterior. As mesmas imagens são usadas tanto no mapa quanto na arena. Os recortes mantêm a transparência e são exportados em WebP.
+Slime, Goblin e Guardião do Freixo usam a pose frontal das folhas do novo ZIP de inimigos. O Esqueleto da Cripta vem do ZIP separado. As Montanhas do Gelo Eterno usam o Lobo Branco de Duas Cabeças do ZIP anterior, e o Vale usa o Lobo Cinzento do ZIP de criaturas. As mesmas imagens são usadas tanto no mapa quanto na arena. Os recortes mantêm a transparência e são exportados em WebP.
 
 A animação de espera da Maga foi extraída de `maga parada.mp4`, enviado pelo usuário. Os quadros foram recortados no mesmo enquadramento, com o fundo verde removido, e montados em WebP animado a 12 quadros por segundo. Para o Mago, o movimento do vídeo foi aplicado à arte lateral masculina. O primeiro quadro de cada animação é usado quando o navegador solicita movimento reduzido.
 
@@ -12,7 +12,7 @@ O mapa usa novos sprites originais de freixo, acampamento, barraca e entrada da 
 
 Na arena, Mago e Maga usam os sprites do ZIP de ataques para Bola de Fogo e Lança de Gelo. Os projéteis partem do cajado e a explosão é gerada sobre o alvo. Slime, Goblin e Guardião usam poses laterais dos ZIPs de inimigos. A animação lateral do Guardião movimenta os tentáculos e alterna piscadas dos quatro olhos menores e do olho central. O Lobo usa a orientação de sua arte original.
 
-O Esqueleto usa na arena uma releitura de perfil baseada no sprite original enviado. A arte de exploração usa o sprite original.
+O Esqueleto usa na arena uma releitura de perfil baseada no sprite original enviado. A ficha da Cripta usa o sprite original.
 
 ## Cinco regiões
 

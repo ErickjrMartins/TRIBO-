@@ -80,6 +80,7 @@ body.in-battle .shell{visibility:hidden}
   display:block;width:100%;height:calc(var(--sprite-cap)*.80);object-fit:contain;object-position:center bottom;
   filter:drop-shadow(0 2px 1px #15150e81)
 }
+.hero .fighter-art{height:calc(var(--sprite-cap)*.96)}
 .hero.guerreiro .fighter-art{transform:scaleX(-1)}
 .foe.boss .fighter-art{height:var(--sprite-cap);filter:drop-shadow(0 2px 1px #081313) drop-shadow(0 0 10px #a1503280)}
 .fighter .meter{width:min(100%,8rem)}

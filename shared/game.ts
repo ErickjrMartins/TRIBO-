@@ -1,5 +1,5 @@
-import {creatureName,creatureSpawns} from './creatures.js';
-import {regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
+import {creatureName,creatures} from './creatures.js';
+import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
 export const classes = {
   guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:['Golpe Poderoso','Corte Duplo','Impacto de Escudo']},
   arqueiro: {name:'Arqueiro', feminine:'Arqueira', base:[110,60,24,8,9,10,18,10], growth:[12,6,4,1,2,2,3,0], weapon:'Arco', skills:['Tiro Preciso','Tiro Duplo','Flecha Venenosa']},
@@ -13,25 +13,27 @@ export const distance = (a:Point,b:Point) => Math.abs(a.x-b.x)+Math.abs(a.y-b.y)
 export const monsters = {
   slime:{name:'Slime',level:1,hp:40,atk:8,def:2,res:2,agi:3,xp:25,gold:10},
   goblin:{name:'Goblin',level:3,hp:80,atk:14,def:5,res:3,agi:9,xp:50,gold:20},
-  wolf:{name:'Lobo',level:5,hp:120,atk:22,def:8,res:5,agi:17,xp:85,gold:35},
+  wolf:{name:'Lobo Branco de Duas Cabeças',level:5,hp:120,atk:22,def:8,res:5,agi:17,xp:85,gold:35},
   guardian:{name:'Guardião do Freixo',level:10,hp:240,atk:32,def:20,res:15,agi:12,xp:200,gold:80,boss:true},
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
-export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number}> = [
+export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean}> = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
-  {kind:'goblin',x:7,y:5},{kind:'wolf',x:3,y:3},{kind:'skeleton',x:6,y:1},{kind:'guardian',x:5,y:1},
-  {kind:'wolf',x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
+  {kind:'goblin',x:7,y:5},{kind:'wolf',creature:creatures.grayWolf,x:3,y:3},{kind:'skeleton',x:6,y:1,dungeonOnly:true},{kind:'guardian',x:5,y:1},
+  {kind:'wolf',creature:creatures.grayWolf,x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
   ...regionalSpawns,
   ...creatureSpawns,
+  {kind:'goblin',creature:creatures.cockroach,level:8,x:6,y:1},
 ];
 export function encounter(id:number){
   const spawn=spawns[id];
   const region=regions.find(r=>r.id===spawn.region);
   const base=monsters[spawn.kind];
-  if(spawn.creature&&spawn.level){
+  const name=spawn.creature?creatureName(spawn.creature):base.name;
+  if(spawn.level){
     const level=spawn.level;
     const crowd=spawn.groupSize??1;
-    return {name:creatureName(spawn.creature),tier:'common' as const,level,
+    return {name,tier:'common' as const,level,
       hp:Math.round(((region?85:28)+level*(region?8:7))*(crowd>1?.65:1)),
       atk:Math.round((region?region.power+12*(level-region.level):8+level*2)*(crowd>1?.68:1)),
       def:3+level,res:3+level,agi:4+Math.floor(level*.7),xp:18+level*(spawn.region?19:8),gold:7+level*3};
@@ -40,14 +42,14 @@ export function encounter(id:number){
     const index=spawn.index!;
     const boss=index===5;
     const level=region.level+(boss?region.level===50?25:9:[0,2,4,6,8][index]);
-    return {name:boss?region.boss:region.enemies[index],tier:boss?'boss' as const:index===4?'elite' as const:'common' as const,
+    return {name:boss?region.boss:name,tier:boss?'boss' as const:index===4?'elite' as const:'common' as const,
       level,hp:boss?160+level*17:100+level*8,
       atk:region.power+(boss?Math.max(84,Math.round(region.power*.22)):(level-region.level)*8),
       def:8+level,res:8+level,agi:5+Math.floor(level*.7),
       xp:level*(boss?48:24),gold:level*(boss?12:5)};
   }
-  if(!spawn.elite) return {...base,tier:'boss' in base?'boss' as const:'common' as const};
-  return {...base,name:base.name+' de elite',tier:'elite' as const,level:base.level+2,
+  if(!spawn.elite) return {...base,name,tier:'boss' in base?'boss' as const:'common' as const};
+  return {...base,name:name+' de elite',tier:'elite' as const,level:base.level+2,
     hp:Math.round(base.hp*1.35),atk:Math.round(base.atk*1.25),xp:Math.round(base.xp*1.35),gold:Math.round(base.gold*1.35)};
 }
 export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;

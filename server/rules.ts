@@ -1,6 +1,6 @@
 import {legendaryStaffs,shopGear,supplies,type Supply} from '../shared/shop.js';
 import { randomUUID } from 'node:crypto';
-import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, monsters, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
@@ -69,12 +69,12 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
   const rarity=rarities;
   const rank=[60,85,95,99,100].findIndex(limit=>roll<limit);
   if(source==='guardian'){
-    return {id:randomUUID(),definition:'guardian-weapon-'+c,name:classes[c].weapon+' do Guardião',slot:'Arma principal',class:c,level:10,stat:c==='mago'?3:2,bonus:10+rank,rarity:rarity[rank],origin:monsters[source].name,price:30+5*rank,twoHanded:c==='arqueiro'};
+    return {id:randomUUID(),definition:'guardian-weapon-'+c,name:classes[c].weapon+' do Guardião',slot:'Arma principal',class:c,level:10,stat:c==='mago'?3:2,bonus:10+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:30+5*rank,twoHanded:c==='arqueiro'};
   }
   if(source==='slime'||source==='skeleton'){
-    return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:monsters[source].name,price:10+5*rank,twoHanded:c==='arqueiro'};
+    return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:10+5*rank,twoHanded:c==='arqueiro'};
   }
-  return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:monsters[source].name,price:12+5*rank};
+  return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:12+5*rank};
 }
 
 function drinkBoost(p:Player,key:unknown,now:number){
@@ -319,7 +319,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const id=input.spawn;
     insist(typeof id==='number'&&Number.isInteger(id)&&spawns[id],'Encontro inválido.');
     const spawn=spawns[id];
-    insist(!p.battle&&!p.dungeon&&distance(p.pos,spawn)<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
+    insist(!spawn.dungeonOnly&&!p.battle&&!p.dungeon&&distance(p.pos,spawn)<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
     const party=encounterParty(id);
     insist(party.every(member=>(p.respawn[member]??0)<=now),'O grupo ainda está se reagrupando.');
     const [leader,...companions]=party.map(member=>({spawn:member,hp:encounter(member).hp,poison:0}));
@@ -484,8 +484,9 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const potions=random()<0.12?1:0;
     p.potions+=potions;
     let questProgress:number|undefined;
-    if(p.quest&&!p.quest.claimed&&kind===quest.target&&p.quest.kills<quest.count){
-      questProgress=++p.quest.kills;
+    if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
+      const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;
+      if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
     result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,material:battleRegion?.material??materials[kind],item:received[0],items:received,potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';

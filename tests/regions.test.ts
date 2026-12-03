@@ -134,3 +134,24 @@ test('coordenadas salvas da versão anterior migram uma vez para o mesmo bioma',
   migratePlayerMap(p);
   assert.deepEqual(p.pos,home);
 });
+
+test('espécies, ordem dos encontros e chefes correspondem às suas regiões',()=>{
+  const rosters=[
+    ['Rato Monstro','Goblin Vermelho','Árvore Monstro','Macaco de Um Olho','Barata Gigante'],
+    ['Águia Vermelha','Cobra Monstro','Verme Gigante','Inseto Monstro','Aranha Gigante'],
+    ['Corvo de Três Olhos','Goblin Azul','Hipogrifo','Macaco Branco','Lobo Branco de Duas Cabeças'],
+    ['Águia Negra','Javali-Caveira','Urso-Caveira','Homem de Pedra','Elfo Monstro'],
+    ['Ciclope','Cervo Zumbi','Mago Esqueleto','Corvo de Três Olhos','Aranha Gigante','Cobra Monstro'],
+  ];
+  const bosses=['Guardião Ancestral','Imperador Escorpião','Dragão Glacial','Titã das Chamas','Senhor do Abismo'];
+  for(const [index,region] of regions.entries()){
+    const entries=spawns.flatMap((spawn,id)=>spawn.region===region.id?[{spawn,monster:encounter(id)}]:[]);
+    assert.deepEqual(entries.filter(({spawn})=>spawn.index!==undefined&&spawn.index<5).map(({monster})=>monster.name),rosters[index].slice(0,5));
+    const common=entries.filter(({monster})=>monster.tier!=='boss');
+    assert.ok(common.every(({spawn})=>Boolean(spawn.creature)));
+    assert.deepEqual(new Set(common.map(({monster})=>monster.name)),new Set(rosters[index]));
+    assert.deepEqual(entries.filter(({monster})=>monster.tier==='boss').map(({monster})=>monster.name),[bosses[index]]);
+  }
+  const valley=spawns.flatMap((spawn,id)=>spawn.region||spawn.dungeonOnly?[]:[encounter(id).name]);
+  assert.deepEqual(new Set(valley),new Set(['Goblin','Slime','Lobo Cinzento','Barata Gigante','Goblin de elite','Guardião do Freixo']));
+});

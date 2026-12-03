@@ -1424,7 +1424,7 @@ Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes dur
 INICIE O DESENVOLVIMENTO.
 ## Expansão do mapa-múndi
 
-O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, o Deserto dos Esquecidos, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
+O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
 
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento, sujeito ao espaço na mochila. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
 
@@ -1441,3 +1441,16 @@ Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser
 Cada golpe calcula acerto a partir da precisão do atacante e da esquiva do alvo. O acerto tem piso de 65% e teto de 99%. A chance de crítico de um golpe que acertou cresce com o nível e o equipamento, até 55%. Um crítico causa 50% mais dano. As poções de força, defesa, crítico e poder arcano duram três minutos e não acumulam o mesmo efeito.
 
 Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% o dano de habilidades mágicas, incluindo Explosão Arcana. A loja cobra de 8.500 a 15.000 ouro. Chefões acima do nível 70 têm 3% de chance de deixar um dos quatro cajados, com a mesma probabilidade para cada modelo.
+
+### Monstros por região
+
+| Área | Encontros comuns e de elite |
+| --- | --- |
+| Vale e Ruínas do Freixo | Goblin, Slime, Lobo Cinzento e Barata Gigante |
+| Floresta Esmeralda | Rato Monstro, Goblin Vermelho, Árvore Monstro, Macaco de Um Olho e Barata Gigante |
+| Floresta do Esquecimento | Águia Vermelha, Cobra Monstro, Verme Gigante, Inseto Monstro e Aranha Gigante |
+| Montanhas do Gelo Eterno | Corvo de Três Olhos, Goblin Azul, Hipogrifo, Macaco Branco e Lobo Branco de Duas Cabeças |
+| Terras da Cinza | Águia Negra, Javali-Caveira, Urso-Caveira, Homem de Pedra e Elfo Monstro |
+| Reino das Sombras | Ciclope, Cervo Zumbi, Mago Esqueleto, Corvo de Três Olhos, Aranha Gigante e Cobra Monstro |
+
+O Esqueleto aparece na Cripta do Freixo. Na arena, o campeão usa um sprite 20% mais alto, com os pés na mesma linha de chão.
