@@ -2,7 +2,7 @@
 
 Os arquivos em `client/art/` derivam dos ZIPs enviados pelo usuário. As folhas dos seis protagonistas foram recortadas em poses frontal, lateral e de costas. O mapa usa as três poses ao caminhar. A seleção usa a pose frontal. O Mago e a Maga têm chaves explícitas de imagem, a partir das folhas masculina e feminina respectivas.
 
-Slime, Goblin e Guardião do Freixo usam a pose frontal das folhas do novo ZIP de inimigos. O Esqueleto vem do ZIP separado e o Lobo vem do ZIP anterior. As mesmas imagens são usadas tanto no mapa quanto na arena. Os recortes mantêm a transparência e são exportados em WebP.
+Slime, Goblin e Guardião do Freixo usam a pose frontal das folhas do novo ZIP de inimigos. O Esqueleto da Cripta vem do ZIP separado. As Montanhas do Gelo Eterno usam o Lobo Branco de Duas Cabeças do ZIP anterior, e o Vale usa o Lobo Cinzento do ZIP de criaturas. As mesmas imagens são usadas tanto no mapa quanto na arena. Os recortes mantêm a transparência e são exportados em WebP.
 
 A animação de espera da Maga foi extraída de `maga parada.mp4`, enviado pelo usuário. Os quadros foram recortados no mesmo enquadramento, com o fundo verde removido, e montados em WebP animado a 12 quadros por segundo. Para o Mago, o movimento do vídeo foi aplicado à arte lateral masculina. O primeiro quadro de cada animação é usado quando o navegador solicita movimento reduzido.
 
@@ -12,4 +12,18 @@ O mapa usa novos sprites originais de freixo, acampamento, barraca e entrada da 
 
 Na arena, Mago e Maga usam os sprites do ZIP de ataques para Bola de Fogo e Lança de Gelo. Os projéteis partem do cajado e a explosão é gerada sobre o alvo. Slime, Goblin e Guardião usam poses laterais dos ZIPs de inimigos. A animação lateral do Guardião movimenta os tentáculos e alterna piscadas dos quatro olhos menores e do olho central. O Lobo usa a orientação de sua arte original.
 
-O Esqueleto usa na arena uma releitura de perfil baseada no sprite original enviado. A arte de exploração usa o sprite original.
+O Esqueleto usa na arena uma releitura de perfil baseada no sprite original enviado. A ficha da Cripta usa o sprite original.
+
+## Cinco regiões
+
+Os PNGs transparentes em `client/region-art` são peças individuais dos ZIPs regionais. Os recortes foram conferidos em folhas de contato. O mosaico da floresta foi recortado em peças únicas, os fragmentos desconectados foram removidos e a entrada do deserto foi isolada do pilar vizinho. Foram escolhidas peças específicas para solo, caminho, pedras, vegetação, recursos, baús, portais e construções. A folha original e os recortes restantes ficam como referência. Cada região recebeu um sprite de chefe complementar. Inimigos comuns e elites reaproveitam os sprites das famílias de criaturas existentes.
+
+A loja, o menu do personagem e o inventário usam ícones em pixel art para os tipos de itens e consumíveis. As imagens de ícones exibidas no chat foram referências visuais. Os arquivos individuais desses ícones não estavam anexados ao workspace, então o jogo usa desenhos próprios por categoria. Os cinco cajados têm variantes das poses do Mago e da Maga no mapa, no painel e nas animações de batalha.
+
+### Criaturas adicionais
+
+Os 23 sprites de `inimigos novos.zip` foram recortados com transparência e convertidos para WebP em `client/creature-art`. A orientação dos sprites direcionais favorece o confronto com o herói à esquerda. Os mesmos arquivos são usados no mapa, na inspeção e na batalha. O vídeo de referência orientou a exibição dos números de dano.
+
+### Cajados lendários
+
+O ZIP enviado contém quatro cajados usados nos ícones em `client/staff-icons` e nos sprites de frente, lado, costas e batalha de Mago e Maga. Os modelos foram recortados e compostos com o encaixe da mão, mantendo a aura dos personagens.
