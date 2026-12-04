@@ -4,6 +4,7 @@ import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagT
 import {backpackView} from './backpack.js';
 import {purchaseGearRestriction,shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
+import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import './style.css';
 import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
@@ -331,6 +332,12 @@ function equipmentType(item:Pick<Item,'definition'|'slot'|'twoHanded'>){
   const hands=item.slot==='Arma principal'?(item.twoHanded?' · Duas mãos':' · Uma mão'):'';
   return weaponTypes[definition.type]+' · '+item.slot+hands;
 }
+function armorSetDetails(p:Player,item:Pick<Item,'definition'>){
+  const definition=armorDefinition(item.definition);
+  if(!definition) return [];
+  const count=equippedSetCount(p,definition.setId);
+  return [text('p','Conjunto '+definition.setName+' · '+count+(count===1?' peça equipada':' peças equipadas'),'equipment-set')];
+}
 function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
   const {shop,back=inventory,onEquip=back}=options;
   const p=save!.state;
@@ -372,7 +379,8 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
   show(item.name,[icon,text('p',item.description??'Equipamento para '+slot.toLowerCase()+'. Seus bônus são aplicados enquanto estiver equipado.'),
     text('p',item.rarity+' · Nível necessário '+item.level+(worn?' · Equipado em '+worn:'')),
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
-    ...(weaponDefinition(item.definition)?[text('p',equipmentType(item))]:[]),
+    ...(weaponDefinition(item.definition)||armorDefinition(item.definition)?[text('p',equipmentType(item))]:[]),
+    ...armorSetDetails(p,item),
     text('p','Origem: '+item.origin+(item.price>0?' · Venda: '+item.price+' ouro':'')),
     ...(favorite?[text('small','Favorito · Protegido contra venda','gain')]:[]),
     ...itemStats(item).map(([stat,bonus])=>text('p',statLabel(stat,bonus),'gain')),...notes,...actions,
@@ -434,6 +442,7 @@ function purchaseDetails(title:string,id:string,name:string,cost:number,descript
     icon.classList.add('bag-preview');
     notes.push(text('p',[equipmentType(gear),gear.rarity,'Nv. '+gear.level,...(equipped?['Equipado']:[])].join(' · ')),
       text('p','Classe: '+(gear.class?classes[gear.class].name:'Todas')+' · Venda: '+gear.price+' ouro'),
+      ...armorSetDetails(p,gear),
       ...itemStats(gear).map(([stat,bonus])=>text('p',statLabel(stat,bonus),'gain')));
     if(!restriction){
       const preview:Item={...gear,id:'preview:'+id,origin:title};

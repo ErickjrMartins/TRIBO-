@@ -3,6 +3,7 @@ import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagT
 import {creditItem,deliverReward,inventoryState} from './inventory.js';
 import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies,type Supply} from '../shared/shop.js';
 import {weaponDrops} from '../shared/weapons.js';
+import {armorDropChance,armorDrops} from '../shared/armors.js';
 import { randomUUID } from 'node:crypto';
 import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
@@ -90,6 +91,16 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
     return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:10+5*rank,twoHanded:c==='arqueiro'};
   }
   return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:12+5*rank};
+}
+
+export function armorLoot(c:Class,spawn:number,random:()=>number,dungeonComplete=false):Item|undefined{
+  const monster=encounter(spawn);
+  const dungeonPool=dungeonComplete?armorDrops(c,'dungeon',monster.level):[];
+  const source=dungeonPool.length?'dungeon':monster.tier;
+  const candidates=dungeonPool.length?dungeonPool:armorDrops(c,source,monster.level);
+  if(!candidates.length||random()>=armorDropChance[source]) return;
+  const {gear}=candidates[Math.floor(random()*candidates.length)];
+  return {...gear,id:randomUUID(),origin:dungeonPool.length?'Masmorra · '+monster.name:monster.name};
 }
 
 function drinkBoost(p:Player,key:unknown,now:number){
@@ -538,6 +549,12 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<0.12?1:0;
     if(potions) award({kind:'stack',id:'supply:health',quantity:potions});
+    for(const unit of units){
+      const armor=armorLoot(p.class,unit.spawn,random,dungeonComplete);
+      if(!armor) continue;
+      if(award({kind:'equipment',item:armor})) received.push(armor);
+      break;
+    }
     let questProgress:number|undefined;
     if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
       const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;

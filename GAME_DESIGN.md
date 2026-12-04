@@ -789,6 +789,20 @@ O mercador vende as opções básicas e intermediárias do catálogo. É possív
 
 As fichas de compra mostram preço, nível, atributos e comparação com a peça em uso quando compatível. Preços de venda do novo catálogo equivalem à metade do valor de compra de referência, arredondada para baixo. A tela de vitória indica o requisito se uma peça ainda estiver acima do nível do jogador. Se faltar espaço, a caixa de recuperação recebe a peça.
 
+### Prompt 04/24 · Armaduras e vestimentas
+
+O catálogo compartilhado inclui 80 peças de vestimenta em 15 conjuntos. Os níveis mínimos são 1, 5, 10, 20 e 40. Cada peça concede dois atributos e ocupa Cabeça, Peitoral, Braços, Luvas, Pernas, Botas ou Capa. Os ornamentos de cabeça usam o mesmo espaço do capacete, chapéu ou capuz.
+
+| Classe | Conjuntos | Atributos |
+| --- | --- | --- |
+| Guerreiro · 28 peças | Couro, Bronze, Ferro, Aço e Dourado | Defesa física, vida máxima e força |
+| Mago · 28 peças | Aprendiz, Floresta, Fogo, Gelo e Arcano | Resistência mágica, mana máxima e poder mágico |
+| Arqueiro · 24 peças | Aprendiz, Caçador, Patrulheiro, Sombras e Real | Agilidade, força, chance de crítico e defesa leve |
+
+O identificador do conjunto fica na definição da peça. A ficha indica quantas peças desse conjunto estão equipadas. Cada peça aplica seus bônus individuais, inclusive quando combinada com outros conjuntos. Bônus por quantidade de peças ficam para uma etapa futura. Equipamentos anteriores preservam seus atributos, vínculos e IDs.
+
+O mercador vende todas as peças de nível 1 e 5 e parte das de nível 10 e 20. As outras peças vêm de monstros comuns, elites, chefões ou da conclusão da masmorra, conforme a fonte cadastrada. A fonte exige inimigo do nível da peça até dez níveis acima. As chances iniciais de armadura são 8% em encontros comuns, 16% em elites, 22% em chefões e 40% ao concluir uma masmorra que tenha peças elegíveis. Em grupo, a vitória concede até uma armadura do novo catálogo. O sorteio ocorre depois das recompensas anteriores e usa a mesma caixa de recuperação quando falta espaço. Fontes futuras de nível 40+ ficam marcadas como indisponíveis.
+
 ## 22. INVENTÁRIO
 
 A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.

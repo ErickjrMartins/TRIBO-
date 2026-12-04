@@ -7,7 +7,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {equipmentStats} from '../shared/game.js';
-import {legendaryStaffs,staffs,staffStyle} from '../shared/shop.js';
+import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
+import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
 
 test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:20_000},async()=>{
@@ -57,7 +58,10 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     legacy.items[0]={...staffs[0].gear,id:starter.id,origin:'Loja'};
     const legendary={...legendaryStaffs[0].gear,id:'legado-39',origin:'Loja'};
     legacy.items[40]=legendary;
-    legacy.gold=600;
+    const oldRobe={...shopGear.find(entry=>entry.gear.definition==='robe-traveler')!.gear,id:'legado-38',origin:'Loja'};
+    delete oldRobe.modifiers;
+    legacy.items[39]=oldRobe;
+    legacy.gold=650;
     legacy.materials={goblin:5};
     await stop();
     const database=new DatabaseSync(join(dir,'character.sqlite'));
@@ -70,7 +74,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(migrated.equipped,legacy.equipped);
     assert.deepEqual(migrated.materials,{goblin:5});
     assert.equal(migrated.potions,3);
-    assert.equal(migrated.gold,600);
+    assert.equal(migrated.gold,650);
 
     const act=(body:object)=>call('/player/action','POST',body);
     assert.equal((await act({action:'move',x:5,y:9,revision:0})).status,200);
@@ -104,6 +108,10 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(bookPurchase.status,200);
     const book=bookPurchase.data.save.state.items.at(-1);
     assert.equal((await act({action:'equip',id:book.id,revision:revision++})).status,200);
+    const armorPurchase=await act({action:'purchase',id:'armaduras04-mago-aprendiz-tunica',revision:revision++});
+    assert.equal(armorPurchase.status,200);
+    const newRobe=armorPurchase.data.save.state.items.at(-1);
+    assert.equal((await act({action:'equip',id:newRobe.id,revision:revision++})).status,200);
 
     await stop();
     await start();
@@ -113,10 +121,14 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const save=(await call('/player')).data.save;
     assert.equal(save.revision,revision);
     assert.equal(save.state.name,'Iara');
-    assert.equal(save.state.gold,18);
+    assert.equal(save.state.gold,34);
     assert.equal(save.state.xp,25);
     assert.equal(save.state.battle,null);
-    assert.equal(save.state.items.length,44);
+    assert.equal(save.state.items.length,45);
+    assert.equal(save.state.equipped.Peitoral,newRobe.id);
+    assert.equal(equippedSetCount(save.state,'mago-aprendiz'),1);
+    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===newRobe.id),newRobe);
+    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===oldRobe.id),oldRobe);
     assert.equal(save.state.equipped['Mão secundária'],book.id);
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===book.id),book);
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===legendary.id),legendary);

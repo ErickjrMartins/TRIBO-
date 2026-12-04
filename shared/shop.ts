@@ -1,5 +1,5 @@
 import {accuracyStat,boosts,evasionStat,magicSkillStat,type Item,type Player} from './game.js';
-import {weaponCatalog,weaponDefinition} from './weapons.js';
+import {catalogDefinition,equipmentCatalog} from './catalog.js';
 
 type Gear=Omit<Item,'id'|'origin'>;
 const staff=(definition:string,name:string,level:number,bonus:number,rarity:string,cost:number)=>({
@@ -53,11 +53,11 @@ export const shopGear=[
   equipment('boots-wind','Botas do Vento','Botas',18,evasionStat,7,260,'Épico',{6:8}),
   equipment('ring-precision','Anel de Precisão','Anel 2',22,accuracyStat,7,370,'Épico'),
   equipment('hood-arcane','Capuz Arcano','Cabeça',8,5,8,73,'Raro'),
-  ...weaponCatalog.filter(entry=>entry.source==='merchant'),
+  ...equipmentCatalog.filter(entry=>entry.source==='merchant'),
 ] as const;
 
 export function purchaseGearRestriction(p:Player,gear:Gear){
   if(gear.class&&p.class!==gear.class) return 'Equipamento incompatível com a classe.';
-  if(weaponDefinition(gear.definition)&&p.level<gear.level) return 'Disponível para compra no nível '+gear.level+'.';
+  if(catalogDefinition(gear.definition)&&p.level<gear.level) return 'Disponível para compra no nível '+gear.level+'.';
   return '';
 }

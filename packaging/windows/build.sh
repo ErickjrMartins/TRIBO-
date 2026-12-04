@@ -37,6 +37,6 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 "${GO:-go}" build -trimpath -ldflags='-s
   -o "$package/Jogar TRIBO.exe" "$root/packaging/windows/launcher_windows.go"
 cp "$root/packaging/windows/LEIA-ME.txt" "$package/"
 archive="$stage/TRIBO.zip"
-(cd "$stage" && zip -qr "$archive" TRIBO)
+(cd "$stage" && zip -9qr "$archive" TRIBO)
 mv -f "$archive" "$output"
 printf '%s\n' "$output"

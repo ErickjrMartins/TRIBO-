@@ -5,6 +5,7 @@ import {apply,newPlayer} from '../server/rules.js';
 import {shopGear} from '../shared/shop.js';
 import {landmarks} from '../shared/adventure.js';
 import {weaponCatalog} from '../shared/weapons.js';
+import {armorCatalog} from '../shared/armors.js';
 import {spawns} from "../shared/game.js";
 import {regionAt,regions} from "../shared/regions.js";
 
@@ -644,6 +645,96 @@ test('os 45 ícones carregam e aparecem na mochila, no Campeão, na loja e na vi
           assert.ok(await tile.locator('img').evaluate((image:HTMLImageElement)=>image.decode().then(()=>image.naturalWidth===264)));
         }
         assert.deepEqual(errors,[]);
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, comparação e recompensa', {skip:!base,timeout:60_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const profiles=[
+      {role:'guerreiro',viewport:{width:910,height:650},hasTouch:false},
+      {role:'mago',viewport:{width:390,height:844},hasTouch:true},
+      {role:'arqueiro',viewport:{width:844,height:390},hasTouch:true},
+    ] as const;
+    for(const {role,viewport,hasTouch} of profiles){
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        let revision=0;
+        const state=newPlayer('Lira',role,role!=='guerreiro');
+        state.level=role==='mago'?5:1;
+        state.pos={...landmarks.merchant};
+        state.gold=300;
+        const catalog=armorCatalog.filter(({gear})=>gear.class===role);
+        state.items.push(...catalog.map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const data=route.request().postDataJSON();
+          const result=apply(state,data,()=>.07);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const dialog=page.locator('dialog');
+        const press=async(name:string|RegExp,withinDialog=false)=>{
+          const button=(withinDialog?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+          if(hasTouch) await button.tap();
+          else await button.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        await press('Armaduras e vestimentas',true);
+        const icons=await dialog.locator('.bag-card img.armor-icon').evaluateAll(async elements=>{
+          const images=elements as HTMLImageElement[];
+          await Promise.all(images.map(image=>image.decode()));
+          return images.map(image=>[image.src,image.naturalWidth,image.naturalHeight] as const);
+        });
+        assert.equal(new Set(icons.map(([src])=>src)).size,catalog.length);
+        assert.ok(icons.every(([,width,height])=>width===264&&height===264));
+        if(role==='mago'){
+          await press('Túnica do aprendiz',true);
+          await dialog.getByText('Conjunto Aprendiz · 0 peças equipadas').waitFor();
+          assert.equal(await dialog.getByRole('row',{name:/Mana máxima/}).locator('.gain').textContent(),'+6');
+          await press('Equipar',true);
+          await press('Fechar',true);
+          await press('Campeão');
+          const robe=dialog.getByRole('button',{name:'Peitoral · Túnica do aprendiz'});
+          assert.equal(await robe.locator('img.armor-icon').count(),1);
+          await robe.tap();
+          await dialog.getByText('Conjunto Aprendiz · 1 peça equipada').waitFor();
+          await press('Fechar',true);
+          await press('Loja');
+          await press(/Botas da floresta.*54 ouro/,true);
+          await dialog.locator('img.armor-icon.bag-preview').waitFor();
+          await dialog.getByText('Conjunto Floresta · 0 peças equipadas').waitFor();
+          await press('Comprar · 54 ouro',true);
+          await dialog.getByText('246 ouro · 3 poções de vida').waitFor();
+        }
+        if(role==='arqueiro'){
+          const spawn=spawns.findIndex(entry=>entry.region==='cinza'&&entry.index===5);
+          state.level=39;
+          state.battle={spawn,hp:1,poison:0};
+          await page.reload();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
+          assert.equal(await arena.locator('.hero img.fighter-art').count(),1);
+          assert.equal(await arena.locator('img.armor-icon').count(),0);
+          await arena.getByRole('button',{name:'Atacar',exact:true}).tap();
+          await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
+          const tiles=dialog.locator('.reward-tile').filter({hasText:'Capuz real · Requer nível 40'});
+          assert.ok(await tiles.locator('img.armor-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth===264)));
+        }
       }finally{
         await context.close();
       }
