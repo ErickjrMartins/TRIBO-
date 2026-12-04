@@ -1,8 +1,9 @@
 import {equippedSlot,equipRestriction,type EquipmentSlot} from '../shared/equipment.js';
-import {rarities} from '../shared/adventure.js';
+import {rarityRank} from '../shared/rarity.js';
 import type {Item,Player} from '../shared/game.js';
 import {backpackCategories,bagCapacity,bagUsed,equipmentCategory,equipmentKey,isFavorite,nextBagTier,stacks,stackQuantity,type BackpackCategory,type StackDefinition} from '../shared/inventory.js';
 import {equipmentIcon} from './item-icon.js';
+import {applyRarity,rarityBadge} from './rarity-badge.js';
 import accessories from './inventory-art/acessorios.png';
 import armor from './inventory-art/armaduras.png';
 import weapons from './inventory-art/armas.png';
@@ -99,7 +100,8 @@ export function backpackView(p:Player,actions:BackpackActions){
     ...(slot?[]:stacks).flatMap((stack,index)=>{
       const quantity=stackQuantity(p,stack);
       return quantity<=0?[]:[{
-        key:stack.id,category:stack.kind==='supply'?'consumables':'materials',name:stack.name,rarity:'Comum',level:1,
+        key:stack.id,category:stack.kind==='supply'?'consumables':'materials',name:stack.name,
+        rarity:stack.upgrade?.rarity??'Comum',level:1,
         recent:p.backpack?.stackDates[stack.id]??0,index:p.items.length+index,quantity,
         icon:()=>actions.stackIcon(stack),open:()=>actions.stack(stack),
       }];
@@ -112,16 +114,16 @@ export function backpackView(p:Player,actions:BackpackActions){
     const visible=entries.filter(entry=>slot||category==='all'||entry.category===category||
       category==='favorites'&&isFavorite(p,entry.key));
     visible.sort((a,b)=>{
-      if(sort==='rarity') return rarities.indexOf(b.rarity)-rarities.indexOf(a.rarity)||a.name.localeCompare(b.name,'pt-BR');
+      if(sort==='rarity') return rarityRank(b.rarity)-rarityRank(a.rarity)||a.name.localeCompare(b.name,'pt-BR');
       if(sort==='level') return b.level-a.level||a.name.localeCompare(b.name,'pt-BR');
       if(sort==='recent') return b.recent-a.recent||b.index-a.index;
       return a.name.localeCompare(b.name,'pt-BR');
     });
     grid.replaceChildren(...visible.map(entry=>{
       const item=control('',entry.open,'inventory-item bag-card');
-      item.dataset.rarity=entry.rarity;
+      applyRarity(item,entry.rarity);
       item.setAttribute('aria-label',entry.name+(entry.quantity>1?' ×'+entry.quantity:''));
-      item.append(entry.icon(),label(entry.name,'bag-name'));
+      item.append(entry.icon(),label(entry.name,'bag-name'),rarityBadge(entry.rarity,false));
       if(entry.quantity>1) item.append(label('×'+entry.quantity,'bag-count'));
       if(isFavorite(p,entry.key)){
         const star=label('★','bag-star');

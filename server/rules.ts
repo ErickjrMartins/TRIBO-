@@ -1,13 +1,16 @@
 import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
-import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry} from '../shared/inventory.js';
-import {creditItem,deliverReward,inventoryState} from './inventory.js';
+import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry,type StackId} from '../shared/inventory.js';
+import {creditItem,deliverReward,inventoryState,writeStackQuantity} from './inventory.js';
 import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies,type Supply} from '../shared/shop.js';
 import {weaponDrops} from '../shared/weapons.js';
 import {armorDropChance,armorDrops} from '../shared/armors.js';
+import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
+import {gemDrop} from '../shared/gems.js';
+import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/rarity.js';
 import { randomUUID } from 'node:crypto';
 import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
-import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
 import {arrival,canUsePortal,migrateWorldPosition,worldMapVersion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
 
@@ -67,23 +70,21 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
   const catalogRoll=catalog.length?random():1;
   if(catalogRoll<.25){
     const {gear}=catalog[Math.floor(random()*catalog.length)];
-    const nextRarity=rarities[rarities.indexOf(gear.rarity)+1];
+    const nextRarity=rarities[rarityRank(gear.rarity)+1];
     if(catalogRoll<.025&&nextRarity){
       return {...gear,id:randomUUID(),origin:monster.name,rarity:nextRarity,bonus:gear.bonus+2};
     }
     return {...gear,id:randomUUID(),origin:monster.name};
   }
   if(region){
-    const tiers=monster.tier==='boss'?['Raro','Épico','Lendário']:rarities;
-    const rarity=tiers[Math.min(tiers.length-1,Math.floor(random()**3*tiers.length))];
+    const rarity=regionalRarity(random(),monster.tier==='boss');
     const weapon=monster.tier==='boss'||definition.index===0||definition.index===2;
     return {id:randomUUID(),definition:region.id+'-'+(weapon?c:'armadura'),name:weapon?classes[c].weapon+' · '+region.name:'Armadura · '+region.name,
       slot:weapon?'Arma principal':'Peitoral',level:region.level,class:weapon?c:undefined,stat:weapon?c==='mago'?3:2:4,
-      bonus:Math.floor(region.level*.9)+rarities.indexOf(rarity)*3,rarity,origin:monster.name,price:region.level*4,twoHanded:weapon&&c==='arqueiro'};
+      bonus:Math.floor(region.level*.9)+rarityRank(rarity)*3,rarity,origin:monster.name,price:region.level*4,twoHanded:weapon&&c==='arqueiro'};
   }
-  const roll=random()*100;
   const rarity=rarities;
-  const rank=[60,85,95,99,100].findIndex(limit=>roll<limit);
+  const rank=standardRarityRank(random());
   if(source==='guardian'){
     return {id:randomUUID(),definition:'guardian-weapon-'+c,name:classes[c].weapon+' do Guardião',slot:'Arma principal',class:c,level:10,stat:c==='mago'?3:2,bonus:10+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:30+5*rank,twoHanded:c==='arqueiro'};
   }
@@ -93,15 +94,25 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
   return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:12+5*rank};
 }
 
-export function armorLoot(c:Class,spawn:number,random:()=>number,dungeonComplete=false):Item|undefined{
+type BonusLootSource=keyof typeof accessoryDropChance;
+function bonusEquipmentLoot(
+  spawn:number,random:()=>number,dungeonComplete:boolean,
+  findDrops:(source:BonusLootSource,level:number)=>readonly {gear:Omit<Item,'id'|'origin'>}[],
+  chances:Readonly<Record<BonusLootSource,number>>,
+):Item|undefined{
   const monster=encounter(spawn);
-  const dungeonPool=dungeonComplete?armorDrops(c,'dungeon',monster.level):[];
+  const dungeonPool=dungeonComplete?findDrops('dungeon',monster.level):[];
   const source=dungeonPool.length?'dungeon':monster.tier;
-  const candidates=dungeonPool.length?dungeonPool:armorDrops(c,source,monster.level);
-  if(!candidates.length||random()>=armorDropChance[source]) return;
+  const candidates=dungeonPool.length?dungeonPool:findDrops(source,monster.level);
+  if(!candidates.length||random()>=chances[source]) return;
   const {gear}=candidates[Math.floor(random()*candidates.length)];
   return {...gear,id:randomUUID(),origin:dungeonPool.length?'Masmorra · '+monster.name:monster.name};
 }
+
+export const armorLoot=(c:Class,spawn:number,random:()=>number,dungeonComplete=false)=>
+  bonusEquipmentLoot(spawn,random,dungeonComplete,(source,level)=>armorDrops(c,source,level),armorDropChance);
+export const accessoryLoot=(spawn:number,random:()=>number,dungeonComplete=false)=>
+  bonusEquipmentLoot(spawn,random,dungeonComplete,accessoryDrops,accessoryDropChance);
 
 function drinkBoost(p:Player,key:unknown,now:number){
   insist(typeof key==='string'&&Object.hasOwn(boosts,key),'Poção inválida.');
@@ -275,7 +286,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push('Você saiu da cripta.');
     return result;
   }
-  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'){
+  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'){
     insist(atMerchant(p),'Aproxime-se da loja de Bento.');
     if(input.action==='buyPotion'){
       insist(p.gold>=potionPrice,'Ouro insuficiente.');
@@ -305,6 +316,20 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         creditItem(p,{kind:'equipment',item:{...product.gear,id:randomUUID(),origin:'Loja'}},now);
         result.events.push(product.gear.name+' comprado.');
       }
+    }else if(input.action==='sellMaterial'){
+      const stack=stackDefinition(input.id);
+      const quantity=input.quantity;
+      insist(stack?.upgrade&&typeof quantity==='number'&&Number.isSafeInteger(quantity)&&quantity>0,
+        'Material ou quantidade inválida.');
+      const owned=stackQuantity(p,stack);
+      insist(quantity<=owned,'Quantidade insuficiente na mochila.');
+      insist(!isFavorite(p,stack.id),'Remova o favorito antes de vender.');
+      const gold=quantity*stack.upgrade.price;
+      insist(Number.isSafeInteger(p.gold+gold),'Valor de venda inválido.');
+      writeStackQuantity(p,stack,owned-quantity);
+      if(quantity===owned) delete inventoryState(p).stackDates[stack.id];
+      p.gold+=gold;
+      result.events.push(stack.name+' ×'+quantity+' vendido por '+gold+' ouro.');
     }else{
       const item=p.items.find(i=>i.id===input.id);
       insist(item&&item.price>0&&!equippedSlot(p.equipped,item),'O item precisa estar na mochila e ter valor de venda.');
@@ -549,18 +574,30 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<0.12?1:0;
     if(potions) award({kind:'stack',id:'supply:health',quantity:potions});
-    for(const unit of units){
-      const armor=armorLoot(p.class,unit.spawn,random,dungeonComplete);
-      if(!armor) continue;
-      if(award({kind:'equipment',item:armor})) received.push(armor);
-      break;
+    const extraRolls=[
+      (spawn:number)=>armorLoot(p.class,spawn,random,dungeonComplete),
+      (spawn:number)=>accessoryLoot(spawn,random,dungeonComplete),
+    ];
+    for(const roll of extraRolls){
+      for(const unit of units){
+        const item=roll(unit.spawn);
+        if(!item) continue;
+        if(award({kind:'equipment',item})) received.push(item);
+        break;
+      }
     }
+    const materialId:StackId=battleRegion?`region:${battleRegion.id}`:`material:${kind}`;
+    const stone=gemDrop(m.tier,m.level,random);
+    const gemId=stone?`gem:${stone}` as const:undefined;
+    const gem=gemId&&award({kind:'stack',id:gemId,quantity:1})?gemId:undefined;
     let questProgress:number|undefined;
     if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
       const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
-    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,material:battleRegion?.material??materials[kind],item:received[0],items:received,recovery:overflow,potions,levels,questProgress,dungeonStage,dungeonComplete};
+    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
+      material:battleRegion?.material??materials[kind],materialId,gem,item:received[0],items:received,recovery:overflow,
+      potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');

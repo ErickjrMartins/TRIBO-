@@ -235,10 +235,10 @@ body.in-world #screen .xp progress{height:5px}
 }
 .inventory-item small{font-size:.69rem}
 .item-icon{width:29px;height:29px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
-.reward-tile[data-rarity=Incomum],.inventory-item[data-rarity=Incomum]{border-color:#79ac63;color:#adc98e}
-.reward-tile[data-rarity=Raro],.inventory-item[data-rarity=Raro]{border-color:#73a2cc;color:#a4d0f0}
-.reward-tile[data-rarity=Épico],.inventory-item[data-rarity=Épico]{border-color:#a179ce;color:#ceb2ef}
-.reward-tile[data-rarity=Lendário],.inventory-item[data-rarity=Lendário]{border-color:#d7aa58;color:#ffda92;box-shadow:inset 0 0 12px #b899402e}
+.reward-tile[data-rarity],.inventory-item[data-rarity]{border-color:var(--rarity-border);color:var(--rarity-color)}
+.reward-tile[data-rarity=Lendário],.inventory-item[data-rarity=Lendário]{box-shadow:inset 0 0 12px #b899402e}
+.rarity-badge{display:inline-flex;align-items:center;gap:3px;color:var(--rarity-color);vertical-align:middle}
+.rarity-icon{height:16px;width:16px;object-fit:contain;image-rendering:pixelated;flex:none}
 .gain{color:#a9d996}.loss,.dialog-error{color:#f0a48b}
 .reward-grid .reward-tile{animation:reward-in .24s ease-out both}
 .level-reward{color:#ffdc84;font-size:1.25rem;animation:reward-in .4s ease-out both}
@@ -314,13 +314,12 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 .paper-doll-art{grid-area:avatar;width:100%;height:100%;min-height:0;max-height:196px;place-self:center;object-fit:contain}
 #modal .equipment-slot{
   display:grid;place-content:center;justify-items:center;gap:2px;min-width:0;min-height:44px;margin:0;
-  padding:3px;background:#302b33;color:#f2e5cf;border:1px solid #675249;font-size:.68rem;line-height:1.1;
+  position:relative;padding:3px;background:#302b33;color:#f2e5cf;border:1px solid #675249;font-size:.68rem;line-height:1.1;
 }
-#modal .equipment-slot[data-rarity=Comum]{border-color:#949795}
-#modal .equipment-slot[data-rarity=Incomum]{border-color:#83b478}
-#modal .equipment-slot[data-rarity=Raro]{border-color:#7da7cf}
-#modal .equipment-slot[data-rarity=Épico]{border-color:#a789c8}
-#modal .equipment-slot[data-rarity=Lendário]{border-color:#e4b058;color:#ffe3a1}
+#modal .equipment-slot[data-rarity]{border-color:var(--rarity-border);color:var(--rarity-color)}
+#modal .equipment-slot .rarity-badge{position:absolute;top:2px;right:2px}
+.bag-card .rarity-badge{position:absolute;top:2px;left:50%;transform:translateX(-50%)}
+#modal .equipment-slot .rarity-icon,.bag-card .rarity-icon{height:13px;width:13px}
 #modal .equipment-slot .item-icon{width:25px;height:25px}
 #modal .equipment-slot .slot-placeholder{opacity:.68}
 .champion-attributes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
@@ -433,8 +432,7 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
 .bag-view select{justify-self:start;max-width:100%}
 .bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
 #modal .bag-card,.bag-empty{position:relative;margin:0;min-height:64px;padding:3px;border-radius:5px}
-#modal .bag-card{display:grid;align-content:center;justify-items:center;gap:2px}
-.bag-card[data-rarity=Comum]{color:#deded6;border-color:#868981}
+#modal .bag-card{display:grid;align-content:center;justify-items:center;gap:2px;padding-top:15px}
 .bag-empty{background:#151c17;border:1px dashed #515446;box-shadow:inset 0 1px 4px #0c110e}
 .bag-name{font-size:.61rem;line-height:1.05;text-align:center;overflow-wrap:anywhere}
 .bag-count,.bag-star{position:absolute;top:1px;font-weight:700;text-shadow:0 1px 2px #000}

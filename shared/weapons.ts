@@ -1,4 +1,5 @@
 import {accuracyStat,type Class,type Item} from './game.js';
+import type {Rarity} from './rarity.js';
 
 export const weaponTypes={
   sword:'Espada',flail:'Flail',morningStar:'Morning Star',axe:'Machado',hammer:'Martelo',
@@ -7,7 +8,6 @@ export const weaponTypes={
 type WeaponType=keyof typeof weaponTypes;
 type Element='fogo'|'gelo'|'luz'|'sombras'|'natureza'|'arcano'|'relâmpago'|'lunar';
 type WeaponSource='merchant'|'elite'|'boss';
-type Rarity='Comum'|'Incomum'|'Raro'|'Épico'|'Lendário';
 type WeaponGear=Omit<Item,'id'|'origin'> & {
   class:Class; stat:number; twoHanded:boolean; description:string; rarity:Rarity;
 };

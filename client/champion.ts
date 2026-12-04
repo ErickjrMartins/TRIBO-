@@ -1,6 +1,7 @@
 import {equippedItem,equipmentAfterSwap,type EquipmentSlot} from '../shared/equipment.js';
 import {championStats,classes,equipmentStats,playerCombat,type Item,type Player} from '../shared/game.js';
 import {equipmentIcon} from './item-icon.js';
+import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {figure} from './world.js';
 import amulet from './equipment-art/amuleto.png';
 import ringOne from './equipment-art/anel_1.png';
@@ -50,11 +51,13 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
     const cell=element('button','','equipment-slot');
     cell.type='button';
     cell.dataset.slot=slot;
-    cell.dataset.rarity=item?.rarity??'';
     cell.style.gridArea=area;
     cell.setAttribute('aria-label',slot+' · '+(item?.name??'Vazio'));
     cell.onclick=()=>select(slot,item);
-    if(item) cell.append(equipmentIcon(item));
+    if(item){
+      applyRarity(cell,item.rarity);
+      cell.append(equipmentIcon(item),rarityBadge(item.rarity,false));
+    }
     else{
       const placeholder=new Image();
       placeholder.src=src;
@@ -94,7 +97,7 @@ export function equipmentComparison(p:Player,item:Item,slot:EquipmentSlot){
   const candidate=p.items.some(entry=>entry.id===item.id)?p:{...p,items:[...p.items,item]};
   const after=championStats(candidate,proposed);
   const current=element('p','Em uso: '+(equipped?.name??'espaço vazio'));
-  if(equipped) current.prepend(equipmentIcon(equipped),' ');
+  if(equipped) current.prepend(equipmentIcon(equipped),rarityBadge(equipped.rarity,false),' ');
   section.append(element('h3','Comparar · '+slot),current);
   if(p.equipped['Mão secundária']&&!proposed['Mão secundária']){
     section.append(element('p','A peça da mão secundária volta para a mochila.'));
@@ -104,6 +107,7 @@ export function equipmentComparison(p:Player,item:Item,slot:EquipmentSlot){
   for(const name of ['Atributo','Atual','Novo','Diferença']){
     const heading=element('th',name);
     heading.scope='col';
+    if(name==='Novo') heading.prepend(rarityBadge(item.rarity,false),' ');
     top.append(heading);
   }
   const body=table.createTBody();

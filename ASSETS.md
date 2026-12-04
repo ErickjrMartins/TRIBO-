@@ -43,3 +43,7 @@ Os 45 PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_03_Assets.zip` estão em `cli
 ### Prompt 04/24 · Armaduras e vestimentas
 
 Os 80 PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_04_Assets.zip` estão em `client/armor-art`, com os nomes e as pastas originais de classe e conjunto. Mochila, Campeão, comparações, loja e recompensas usam os mesmos arquivos para heróis e heroínas. As imagens dos espaços vazios continuam em `client/equipment-art`.
+
+### Prompt 05/24 · Acessórios, pedras preciosas e raridades
+
+Os 45 PNGs RGBA de 264 × 264 de `TRIBO_Prompt_05_Assets.zip` conservam seu conteúdo e sua organização em `client/accessory-art/aneis`, `amuletos`, `pedras` e `raridades`. Os 30 acessórios e dez materiais usam ícones próprios. Os cinco símbolos identificam raridades na interface e são independentes dos itens coletáveis.

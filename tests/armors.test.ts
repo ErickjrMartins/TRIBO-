@@ -27,8 +27,7 @@ test('catálogo compartilhado associa os 80 PNGs aos 15 conjuntos e preserva as 
   const root=new URL('../client/armor-art/',import.meta.url);
   const images=readdirSync(root,{recursive:true,encoding:'utf8'}).filter(name=>name.endsWith('.png')).sort();
   assert.equal(armorSets.length,15);
-  assert.equal(equipmentCatalog.length,125);
-  assert.equal(new Set(equipmentCatalog.map(entry=>entry.gear.definition)).size,125);
+  assert.equal(new Set(equipmentCatalog.map(entry=>entry.gear.definition)).size,equipmentCatalog.length);
   assert.deepEqual(armorCatalog.map(entry=>entry.image).sort(),images);
   assert.equal(images.length,80);
   for(const weapon of weaponCatalog) assert.equal(catalogDefinition(weapon.gear.definition),weapon);

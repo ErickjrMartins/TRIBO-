@@ -803,6 +803,14 @@ O identificador do conjunto fica na definição da peça. A ficha indica quantas
 
 O mercador vende todas as peças de nível 1 e 5 e parte das de nível 10 e 20. As outras peças vêm de monstros comuns, elites, chefões ou da conclusão da masmorra, conforme a fonte cadastrada. A fonte exige inimigo do nível da peça até dez níveis acima. As chances iniciais de armadura são 8% em encontros comuns, 16% em elites, 22% em chefões e 40% ao concluir uma masmorra que tenha peças elegíveis. Em grupo, a vitória concede até uma armadura do novo catálogo. O sorteio ocorre depois das recompensas anteriores e usa a mesma caixa de recuperação quando falta espaço. Fontes futuras de nível 40+ ficam marcadas como indisponíveis.
 
+### Prompt 05/24 · Acessórios, pedras preciosas e raridades
+
+O catálogo acrescenta 15 anéis, 15 colares e amuletos e seus níveis mínimos de 1 a 50. Todas as classes podem usar essas peças. Dois anéis de instâncias distintas podem ocupar Anel 1 e Anel 2, e os acessórios de pescoço ocupam Amuleto. Os bônus individuais usam o cálculo de atributos do campeão. O mercador vende as opções básicas e parte das intermediárias. As outras peças vêm dos encontros comuns, elites, chefões e masmorras existentes.
+
+Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topázio, Diamante, Ônix, Fragmento de ferro, Cristal de aprimoramento e Cristal dourado. As pedras e os cristais são recompensas de batalha associadas ao nível e à categoria do inimigo. O fragmento conserva o registro anterior dos goblins. Cada material ocupa uma pilha. O mercador compra uma unidade ou a pilha inteira e protege os favoritos. O uso das pedras em aprimoramentos e encaixes fica para o Prompt 09.
+
+Os símbolos fornecidos acompanham as cores de raridade na mochila, no Campeão, na loja, na comparação e nas recompensas. O sorteio padrão continua com 60% Comum, 25% Incomum, 10% Raro, 4% Épico e 1% Lendário, condicionado à obtenção de equipamento. As tabelas regionais, chances dos chefões e recompensas anteriores mantêm suas regras. Acessórios, pedras e cristais têm sorteios adicionais e vão para a caixa de recuperação quando falta espaço.
+
 ## 22. INVENTÁRIO
 
 A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.

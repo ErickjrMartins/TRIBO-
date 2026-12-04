@@ -6,6 +6,8 @@ import {shopGear} from '../shared/shop.js';
 import {landmarks} from '../shared/adventure.js';
 import {weaponCatalog} from '../shared/weapons.js';
 import {armorCatalog} from '../shared/armors.js';
+import {accessoryCatalog} from '../shared/accessories.js';
+import {gemKeys} from '../shared/gems.js';
 import {spawns} from "../shared/game.js";
 import {regionAt,regions} from "../shared/regions.js";
 
@@ -641,8 +643,8 @@ test('os 45 ícones carregam e aparecem na mochila, no Campeão, na loja e na vi
           await arena.getByRole('button',{name:'Atacar',exact:true}).tap();
           await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
           const tile=dialog.locator('.reward-tile').filter({hasText:'Arco encantado · Requer nível 50'});
-          assert.match(await tile.locator('img').getAttribute('src')??'',/arco_encantado/);
-          assert.ok(await tile.locator('img').evaluate((image:HTMLImageElement)=>image.decode().then(()=>image.naturalWidth===264)));
+          assert.match(await tile.locator('img.weapon-icon').getAttribute('src')??'',/arco_encantado/);
+          assert.ok(await tile.locator('img.weapon-icon').evaluate((image:HTMLImageElement)=>image.decode().then(()=>image.naturalWidth===264)));
         }
         assert.deepEqual(errors,[]);
       }finally{
@@ -734,6 +736,118 @@ test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, compara�
           await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
           const tiles=dialog.locator('.reward-tile').filter({hasText:'Capuz real · Requer nível 40'});
           assert.ok(await tiles.locator('img.armor-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth===264)));
+        }
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('acessórios, materiais e insígnias são exibidos com filtros, venda e recompensas', {skip:!base,timeout:60_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    for(const hasTouch of [true,false]){
+      const viewport=hasTouch?{width:390,height:844}:{width:844,height:390};
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        const state=newPlayer('Nilo','mago',true);
+        state.level=10;
+        state.gold=900;
+        state.pos={...landmarks.merchant};
+        state.materials={goblin:3};
+        state.gems=Object.fromEntries(gemKeys.map(key=>[key,2]));
+        state.items.push(...accessoryCatalog.map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        let revision=0;
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.07);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>{
+          sessionStorage.setItem('tribo.session',value.token);
+          sessionStorage.setItem('tribo.layout',value.layout);
+        },{token,layout:hasTouch?'portrait':'landscape'});
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const dialog=page.locator('dialog');
+        const press=async(name:string|RegExp,inside=false)=>{
+          const target=(inside?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+          if(hasTouch) await target.tap();
+          else await target.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        for(const [selector,count] of [
+          ['.bag-card img.accessory-icon',30],['.bag-card img.gem-icon',10],['.bag-card .rarity-icon',5],
+        ] as const){
+          const icons=await dialog.locator(selector).evaluateAll(async items=>{
+            const images=items as HTMLImageElement[];
+            await Promise.all(images.map(img=>img.decode()));
+            return images.map(img=>[img.src,img.naturalWidth,img.naturalHeight] as const);
+          });
+          assert.equal(new Set(icons.map(([src])=>src)).size,count);
+          assert.ok(icons.every(([,width,height])=>width===264&&height===264));
+        }
+        if(hasTouch){
+          await press('Acessórios',true);
+          await press('Anel de ferro',true);
+          assert.equal(await dialog.getByRole('row',{name:/Defesa física/}).locator('.gain').textContent(),'+3');
+          assert.equal(await dialog.locator('.equipment-comparison th .rarity-icon').count(),1);
+          await press('Equipar',true);
+          await press('Anel de bronze',true);
+          await press('Equipar',true);
+          await press('Ver equipados',true);
+          for(const [label,rarity] of [['Anel 1 · Anel de ferro','Comum'],['Anel 2 · Anel de bronze','Incomum']]){
+            const slot=dialog.getByRole('button',{name:label,exact:true});
+            assert.equal(await slot.getAttribute('data-rarity'),rarity);
+            assert.equal(await slot.locator('img.accessory-icon').count(),1);
+            assert.equal(await slot.locator('.rarity-icon').count(),1);
+          }
+          await press('Amuleto · Vazio',true);
+          await press('Colar de osso',true);
+          await press('Equipar',true);
+          await dialog.getByRole('button',{name:'Amuleto · Colar de osso',exact:true}).waitFor();
+          await press('Fechar',true);
+          await press('Loja');
+          await press(/^Rubi ×2.*ouro por unidade/,true);
+          await dialog.getByText('Atributo ou uso futuro · Força física').waitFor();
+          await press('Favoritar',true);
+          await dialog.getByText('Favorito · Protegido contra venda').waitFor();
+          assert.equal(await dialog.getByRole('button',{name:/^Vender (1|pilha)/}).count(),0);
+          await press('Remover dos favoritos',true);
+          await press('Vender 1 · 14 ouro',true);
+          await dialog.getByText('Incomum · Quantidade 1',{exact:true}).waitFor();
+          await press('Vender 1 · 14 ouro',true);
+          await dialog.getByText('928 ouro · 3 poções de vida').waitFor();
+          await press(/^Anel de ferro Comum · Nv\. 1 24 ouro/,true);
+          await dialog.locator('img.accessory-icon.bag-preview').waitFor();
+          await press('Comprar · 24 ouro',true);
+          await dialog.getByText('904 ouro · 3 poções de vida').waitFor();
+        }else{
+          const spawn=spawns.findIndex(entry=>entry.region==='cinza'&&entry.index===5);
+          state.level=39;
+          state.items.splice(-6);
+          state.battle={spawn,hp:1,poison:0};
+          await page.reload();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
+          assert.match(await arena.locator('.hero img.fighter-art').getAttribute('src')??'',/maga-feminina-espera/);
+          assert.equal(await arena.locator('.accessory-icon,.gem-icon,.rarity-icon').count(),0);
+          await arena.getByRole('button',{name:'Atacar',exact:true}).click();
+          await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
+          const ring=dialog.locator('.reward-tile').filter({hasText:'Anel solar · Requer nível 40'});
+          assert.equal(await ring.getAttribute('data-rarity'),'Épico');
+          assert.equal(await ring.locator('img.accessory-icon').count(),1);
+          const crystal=dialog.locator('.reward-tile').filter({hasText:'Cristal dourado'});
+          assert.equal(await crystal.locator('img.gem-icon').count(),1);
         }
       }finally{
         await context.close();

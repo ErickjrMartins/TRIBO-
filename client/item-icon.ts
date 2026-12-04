@@ -7,13 +7,24 @@ type Icon=Item['slot']|'potion'|'mana'|'elixir'|'material'|'gold'|'xp'|'staff';
 const staffIcons=import.meta.glob<string>('./staff-icons/*.webp',{eager:true,query:'?url',import:'default'});
 const weaponIcons=import.meta.glob<string>('./weapon-art/*/*.png',{eager:true,query:'?url',import:'default'});
 const armorIcons=import.meta.glob<string>('./armor-art/*/*/*.png',{eager:true,query:'?url',import:'default'});
+const accessoryIcons=import.meta.glob<string>('./accessory-art/*/*.png',{eager:true,query:'?url',import:'default'});
+
+export function accessoryImage(path:string,className:string){
+  const image=new Image();
+  image.src=accessoryIcons['./accessory-art/'+path];
+  image.alt='';
+  image.className=className;
+  return image;
+}
 
 export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){
   const definition=catalogDefinition(item.definition);
   let src=staffIcons['./staff-icons/'+item.definition+'.webp'];
   let kind='legendary-staff-icon';
   if(definition){
-    if('setId' in definition){
+    if('kind' in definition){
+      return accessoryImage(definition.image,'item-icon accessory-icon');
+    }else if('setId' in definition){
       src=armorIcons['./armor-art/'+definition.image];
       kind='armor-icon';
     }else{

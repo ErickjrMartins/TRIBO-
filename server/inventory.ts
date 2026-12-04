@@ -1,5 +1,5 @@
 import type {Player} from '../shared/game.js';
-import {canAddToBag,recoveryKey,stackDefinition,stackQuantity,type Backpack,type RecoveryEntry} from '../shared/inventory.js';
+import {canAddToBag,recoveryKey,stackDefinition,stackQuantity,type Backpack,type RecoveryEntry,type StackDefinition} from '../shared/inventory.js';
 
 export const inventoryState=(p:Player):Backpack=>p.backpack??={
   tier:0,favorites:[],recovery:[],stackDates:{},
@@ -11,17 +11,22 @@ export function creditItem(p:Player,entry:RecoveryEntry,now:number){
     return;
   }
   const stack=stackDefinition(entry.id)!;
-  const total=stackQuantity(p,stack)+entry.quantity;
+  writeStackQuantity(p,stack,stackQuantity(p,stack)+entry.quantity);
+  inventoryState(p).stackDates[entry.id]=now;
+}
+
+export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
   if(stack.kind==='region'){
     const world=p.world??={};
     (world.resources??={})[stack.key]=total;
   }else if(stack.kind==='material'){
     (p.materials??={})[stack.key]=total;
+  }else if(stack.kind==='gem'){
+    (p.gems??={})[stack.key]=total;
   }else if(stack.key==='health') p.potions=total;
   else if(stack.key==='mana') p.manaPotions=total;
   else if(stack.key==='experience') p.xpElixirs=total;
   else (p.boostPotions??={})[stack.key]=total;
-  inventoryState(p).stackDates[entry.id]=now;
 }
 
 export function deliverReward(p:Player,entry:RecoveryEntry,now:number){

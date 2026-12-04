@@ -63,6 +63,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     legacy.items[39]=oldRobe;
     legacy.gold=650;
     legacy.materials={goblin:5};
+    legacy.gems={rubi:3};
     await stop();
     const database=new DatabaseSync(join(dir,'character.sqlite'));
     database.prepare('UPDATE characters SET state=?').run(JSON.stringify(legacy));
@@ -73,6 +74,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(migrated.items.length,41);
     assert.deepEqual(migrated.equipped,legacy.equipped);
     assert.deepEqual(migrated.materials,{goblin:5});
+    assert.deepEqual(migrated.gems,{rubi:3});
     assert.equal(migrated.potions,3);
     assert.equal(migrated.gold,650);
 
@@ -112,6 +114,10 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(armorPurchase.status,200);
     const newRobe=armorPurchase.data.save.state.items.at(-1);
     assert.equal((await act({action:'equip',id:newRobe.id,revision:revision++})).status,200);
+    const accessoryPurchase=await act({action:'purchase',id:'acessorios05-aneis-ferro',revision:revision++});
+    assert.equal(accessoryPurchase.status,200);
+    const accessory=accessoryPurchase.data.save.state.items.at(-1);
+    assert.equal((await act({action:'sellMaterial',id:'gem:rubi',quantity:1,revision:revision++})).status,200);
 
     await stop();
     await start();
@@ -121,10 +127,13 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const save=(await call('/player')).data.save;
     assert.equal(save.revision,revision);
     assert.equal(save.state.name,'Iara');
-    assert.equal(save.state.gold,34);
+    assert.equal(save.state.gold,24);
     assert.equal(save.state.xp,25);
     assert.equal(save.state.battle,null);
-    assert.equal(save.state.items.length,45);
+    assert.equal(save.state.items.length,46);
+    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===accessory.id),accessory);
+    assert.deepEqual(save.state.gems,{rubi:2});
+    assert.equal(save.state.materials.goblin,5);
     assert.equal(save.state.equipped.Peitoral,newRobe.id);
     assert.equal(equippedSetCount(save.state,'mago-aprendiz'),1);
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===newRobe.id),newRobe);

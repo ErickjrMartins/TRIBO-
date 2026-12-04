@@ -12,3 +12,4 @@
 - [x] **02/24 · Equipamentos do Campeão**. Painel com 12 espaços, mochila filtrada, comparação de atributos, dois anéis e troca validada no servidor.
 - [x] **03/24 · Armas das três classes**. Catálogo com 45 peças e ícones, compras com requisitos de classe e nível, recompensas de elites e chefões e compatibilidade com os cajados preexistentes.
 - [x] **04/24 · Armaduras e vestimentas**. 80 peças em 15 conjuntos, atributos individuais, contagem de peças equipadas e obtenção pelo mercador, encontros e masmorras.
+- [x] **05/24 · Acessórios, pedras preciosas e raridades**. 30 acessórios, dez materiais empilháveis, venda com proteção de favoritos e cinco símbolos de raridade. A primeira etapa reúne os Prompts 01 a 05.
