@@ -1,4 +1,5 @@
-import {atMerchant,bagCapacity,bagUsed,canAddToBag,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry} from '../shared/inventory.js';
+import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
+import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry} from '../shared/inventory.js';
 import {creditItem,deliverReward,inventoryState} from './inventory.js';
 import {legendaryStaffs,shopGear,supplies,type Supply} from '../shared/shop.js';
 import { randomUUID } from 'node:crypto';
@@ -283,7 +284,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       }
     }else{
       const item=p.items.find(i=>i.id===input.id);
-      insist(item&&item.price>0&&p.equipped[item.slot]!==item.id,'O item precisa estar na mochila e ter valor de venda.');
+      insist(item&&item.price>0&&!equippedSlot(p.equipped,item),'O item precisa estar na mochila e ter valor de venda.');
       insist(!isFavorite(p,equipmentKey(item)),'Remova o favorito antes de vender.');
       p.items=p.items.filter(i=>i.id!==item.id);
       p.gold+=item.price;
@@ -294,9 +295,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(input.action==='unequip'){
     insist(!p.battle,'Termine a batalha primeiro.');
     const item=p.items.find(i=>i.id===input.id);
-    insist(item&&p.equipped[item.slot]===item.id,'Esse item não está equipado.');
+    const slot=item&&equippedSlot(p.equipped,item);
+    insist(item&&slot,'Esse item não está equipado.');
     insist(canAddToBag(p),'Mochila cheia. Libere um espaço antes de desequipar.');
-    delete p.equipped[item.slot];
+    delete p.equipped[slot];
+    const [hp,mp]=stats(p,now);
+    p.hp=Math.min(p.hp,hp);
+    p.mp=Math.min(p.mp,mp);
     result.events.push(item.name+' desequipado.');
     return result;
   }
@@ -309,13 +314,17 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(input.action==='equip'){
     insist(!p.battle,'Termine a batalha primeiro.');
     const item=p.items.find(i=>i.id===input.id);
-    insist(item&&p.level>=item.level&&(!item.class||item.class===p.class),'Equipamento incompatível.');
-    const weapon=p.items.find(i=>i.id===p.equipped['Arma principal']);
-    insist(item.slot!=='Mão secundária'||!weapon?.twoHanded,'A arma ocupa as duas mãos.');
-    const equipped={...p.equipped,[item.slot]:item.id};
-    if(item.twoHanded) delete equipped['Mão secundária'];
-    insist(bagUsed(p,equipped)<=Math.max(bagCapacity(p),bagUsed(p)),'Mochila cheia. Libere espaço para a troca.');
+    insist(item,'Equipamento incompatível.');
+    const slot=input.slot===undefined?item.slot:input.slot;
+    insist(isEquipmentSlot(slot),'Espaço de equipamento inválido.');
+    const restriction=equipRestriction(p,item,slot);
+    insist(!restriction,restriction);
+    const equipped=equipmentAfterSwap(p,item,slot);
+    insist(canSwapEquipment(p,equipped),'Mochila cheia. Libere espaço para a troca.');
     p.equipped=equipped;
+    const [hp,mp]=stats(p,now);
+    p.hp=Math.min(p.hp,hp);
+    p.mp=Math.min(p.mp,mp);
     result.events.push(item.name+' equipado.');
     return result;
   }

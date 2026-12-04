@@ -298,19 +298,57 @@ body.in-world .map-avatar{width:25px;height:29px}
 body.in-world .map-identity small{font-size:.58rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.in-world #screen .xp{font-size:.58rem}
 body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
+#game #modal:has(.champion-view){width:min(94vw,34rem);max-height:min(94dvh,calc(100cqh - 14px))}
+.champion-view,.champion-body,.champion-summary{display:grid;gap:9px;min-width:0}
+.champion-identity{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
+.champion-identity strong{color:#ffe5ac}
+.champion-identity .meter{grid-column:1/-1}
 .paper-doll{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,minmax(47px,auto));
-  grid-template-areas:"ring1 hood hood ring2" "gloves avatar avatar weapon" "body avatar avatar offhand" "cape avatar avatar amulet" "legs boots boots .";
-  gap:4px;padding:5px;background:#1c1c20;border:1px solid #c09551;border-radius:7px;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);
+  grid-template-rows:repeat(5,minmax(51px,auto));
+  grid-template-areas:"ring1 head ring2" "arms avatar cape" "gloves avatar weapon"
+    "chest avatar offhand" "legs boots amulet";
+  gap:4px;padding:6px;background:radial-gradient(ellipse at 50% 46%,#3b3930,#1c1c20 74%);
+  border:1px solid #c09551;border-radius:7px;
 }
-.paper-doll-art{grid-area:avatar;width:100%;height:100%;max-height:194px;min-height:0;object-fit:contain}
-#modal .equipment-slot{display:grid;place-content:center;justify-items:center;gap:2px;min-width:0;margin:0;
-  padding:2px;background:#302b33;color:#e9dbd0;border:1px solid #675249;overflow-wrap:anywhere;font-size:.57rem}
-#modal .equipment-slot[data-rarity=Lendário]{border-color:#e4b058;color:#ffe3a1}
+.paper-doll-art{grid-area:avatar;width:100%;height:100%;min-height:0;max-height:196px;place-self:center;object-fit:contain}
+#modal .equipment-slot{
+  display:grid;place-content:center;justify-items:center;gap:2px;min-width:0;min-height:44px;margin:0;
+  padding:3px;background:#302b33;color:#f2e5cf;border:1px solid #675249;font-size:.68rem;line-height:1.1;
+}
+#modal .equipment-slot[data-rarity=Comum]{border-color:#949795}
+#modal .equipment-slot[data-rarity=Incomum]{border-color:#83b478}
 #modal .equipment-slot[data-rarity=Raro]{border-color:#7da7cf}
 #modal .equipment-slot[data-rarity=Épico]{border-color:#a789c8}
-#modal .equipment-slot small{font-size:.60rem;color:#b8a894}
-#modal .equipment-slot .item-icon{width:23px;height:23px}
+#modal .equipment-slot[data-rarity=Lendário]{border-color:#e4b058;color:#ffe3a1}
+#modal .equipment-slot .item-icon{width:25px;height:25px}
+#modal .equipment-slot .slot-placeholder{opacity:.68}
+.champion-attributes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
+.champion-attributes div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px;background:#242b23;border:1px solid #534b3d;border-radius:5px}
+.champion-attributes dt{font-size:.69rem}
+.champion-attributes dd{margin:0;font-weight:750;color:#ffe0a0;white-space:nowrap}
+.champion-more{font-size:.75rem}
+.equipment-comparison{margin:9px 0}
+.equipment-comparison h3,.equipment-comparison p{margin:.45em 0}
+.equipment-comparison table{width:100%;border-collapse:collapse;font-size:.78rem}
+.equipment-comparison th,.equipment-comparison td{border-bottom:1px solid #544d3e;padding:4px 3px;text-align:right}
+.equipment-comparison th:first-child{text-align:left}
+.equipment-comparison tbody th{font-weight:500}
+.comparison-neutral{color:#b5b7af}
+[data-layout=landscape] #game #modal:has(.champion-view){width:min(94vw,55rem);padding:10px}
+[data-layout=landscape] .champion-body{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+[data-layout=landscape] .paper-doll{
+  grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.35fr) repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(4,minmax(44px,auto));
+  grid-template-areas:"ring1 head avatar ring2 cape" "arms arms avatar weapon weapon"
+    "gloves chest avatar offhand offhand" "legs boots avatar amulet amulet";
+}
+@media(max-height:480px){
+  [data-layout=landscape] .paper-doll-art{max-height:138px}
+  [data-layout=landscape] #game #modal:has(.champion-view){max-height:min(97dvh,calc(100cqh - 8px))}
+  [data-layout=landscape] #modal:has(.champion-view)>h2{margin-bottom:5px;font-size:1.12rem}
+  [data-layout=landscape] .champion-identity .meter{margin-top:0}
+}
 @media (prefers-reduced-motion:no-preference){
   .foe:not(.boss) .fighter-art{animation:enemy-float 2.6s ease-in-out infinite}
   @keyframes enemy-float{0%,100%{translate:0 0}50%{translate:0 -2px}}

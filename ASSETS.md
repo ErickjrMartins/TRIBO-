@@ -31,3 +31,7 @@ O ZIP enviado contém quatro cajados usados nos ícones em `client/staff-icons` 
 ### Prompt 01/24 · Mochila
 
 Os nove PNGs transparentes do ZIP `TRIBO_Prompt_01_Assets.zip` foram integrados em `client/inventory-art`. A mochila usa os ícones de categorias e ouro. Os ícones individuais de equipamentos, consumíveis e materiais usam o desenho existente.
+
+### Prompt 02/24 · Equipamentos do Campeão
+
+Os 12 PNGs transparentes do ZIP `TRIBO_Prompt_02_Assets.zip` estão em `client/equipment-art` e indicam os espaços vazios do painel. As peças equipadas usam seus ícones existentes. O painel reutiliza os seis sprites originais de corpo inteiro.

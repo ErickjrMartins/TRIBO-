@@ -9,3 +9,4 @@
 ## Prompts de implementação
 
 - [x] **01/24 · Mochila e inventário**. Grade, filtros, ordenação, fichas, favoritos, expansão em ouro e caixa de recuperação, com migração dos saves anteriores.
+- [x] **02/24 · Equipamentos do Campeão**. Painel com 12 espaços, mochila filtrada, comparação de atributos, dois anéis e troca validada no servidor.

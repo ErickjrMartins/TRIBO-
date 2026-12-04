@@ -47,8 +47,8 @@ export function itemIcon(kind:Icon,staffColor='#976fd9'){
     box(contour,5,9,14,10);box('#b58948',6,10,12,8);
     box('#e4bf6e',7,10,9,3);box(contour,9,12,6,4);
     box('#233343',9,4,6,6);box(kind==='Anel 1'?'#62b79a':'#668fd3',10,5,4,4);box('#d2f3f6',10,5,2,1);
-  }else if(kind==='Luvas'||kind==='Botas'||kind==='Pernas'){
-    const light=kind==='Luvas'?'#6a8b79':'#936640';
+  }else if(kind==='Luvas'||kind==='Braços'||kind==='Botas'||kind==='Pernas'){
+    const light=kind==='Braços'?'#8799a0':kind==='Luvas'?'#6a8b79':'#936640';
     for(const x of [5,13]){
       box(contour,x,6,6,14);box(light,x+1,7,4,10);
       box('#c39c61',x+1,9,4,2);box(light,x,16,6,3);

@@ -1,3 +1,4 @@
+import {equippedSlot,type EquipmentSlot} from './equipment.js';
 import type {Backpack} from './inventory.js';
 import {creatureName,creatures} from './creatures.js';
 import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
@@ -53,7 +54,7 @@ export function encounter(id:number){
   return {...base,name:name+' de elite',tier:'elite' as const,level:base.level+2,
     hp:Math.round(base.hp*1.35),atk:Math.round(base.atk*1.25),xp:Math.round(base.xp*1.35),gold:Math.round(base.gold*1.35)};
 }
-export const slots=['Cabeça','Peitoral','Pernas','Luvas','Botas','Arma principal','Mão secundária','Capa','Anel 1','Anel 2','Amuleto'] as const;
+export {slots} from './equipment.js';
 export const accuracyStat=8;
 export const evasionStat=9;
 export const magicSkillStat=10;
@@ -66,7 +67,7 @@ export const boosts={
 export type Boost=keyof typeof boosts;
 export const boostKeys=Object.keys(boosts) as Boost[];
 export const boostDuration=180_000;
-export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
+export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 export type BattleEnemy={spawn:number;hp:number;poison:number};
 export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
@@ -82,13 +83,17 @@ export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'>){
   if(item.stat!==undefined) values[item.stat]=(values[item.stat]??0)+item.bonus;
   return Object.entries(values).map(([index,value])=>[Number(index),value!] as const);
 }
-export function stats(p:Player,now=Date.now()) {
+export function equipmentStats(p:Player,equipped=p.equipped){
   const c=classes[p.class];
   const effective=[...c.base.map((v,i)=>v+(p.level-1)*c.growth[i]),0,0,0];
   for(const item of p.items){
-    if(p.equipped[item.slot]!==item.id) continue;
+    if(!equippedSlot(equipped,item)) continue;
     for(const [index,bonus] of itemStats(item)) effective[index]+=bonus;
   }
+  return effective;
+}
+export function stats(p:Player,now=Date.now()) {
+  const effective=equipmentStats(p);
   for(const key of boostKeys){
     if((p.boostExpires?.[key]??0)<=now) continue;
     const boost=boosts[key];
@@ -101,6 +106,11 @@ export function combatProfile(level:number,agility:number,critical:number,accura
     evasion:Math.min(12,agility*.055)+evasion,critical:Math.min(55,critical+(level-1)*.42)};
 }
 export const playerCombat=(p:Player,a=stats(p))=>combatProfile(p.level,a[6],a[7],a[accuracyStat],a[evasionStat]);
+export function championStats(p:Player,equipped=p.equipped){
+  const values=equipmentStats(p,equipped);
+  values[7]=Number(playerCombat(p,values).critical.toFixed(2));
+  return values;
+}
 export const enemyCombat=(foe:ReturnType<typeof encounter>)=>combatProfile(foe.level,foe.agi,foe.tier==='boss'?8:4);
 export function strikeChances(source:ReturnType<typeof combatProfile>,target:ReturnType<typeof combatProfile>){
   return {hit:Math.max(65,Math.min(99,source.accuracy-target.evasion)),critical:source.critical};

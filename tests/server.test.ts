@@ -6,6 +6,7 @@ import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
+import {equipmentStats} from '../shared/game.js';
 import {DatabaseSync} from 'node:sqlite';
 
 test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:20_000},async()=>{
@@ -86,6 +87,16 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(charged.map(r=>r.status).sort(),[200,409]);
     revision++;
     assert.equal((await act({action:'favoriteItem',id:'equipment:'+starter.id,favorite:true,revision:revision++})).status,200);
+    assert.equal((await act({action:'move',x:4,y:9,revision:revision++})).status,200);
+    const rings=[];
+    for(const slot of ['Anel 1','Anel 2']){
+      const bought=await act({action:'purchase',id:'ring-guard',revision:revision++});
+      assert.equal(bought.status,200);
+      const item=bought.data.save.state.items.at(-1);
+      rings.push(item.id);
+      assert.equal((await act({action:'equip',slot,id:item.id,revision:revision++})).status,200);
+    }
+
     await stop();
     await start();
     const login=await call('/auth/login','POST',credentials);
@@ -94,10 +105,13 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const save=(await call('/player')).data.save;
     assert.equal(save.revision,revision);
     assert.equal(save.state.name,'Iara');
-    assert.equal(save.state.gold,110);
+    assert.equal(save.state.gold,46);
     assert.equal(save.state.xp,25);
     assert.equal(save.state.battle,null);
-    assert.equal(save.state.items.length,41);
+    assert.equal(save.state.items.length,43);
+    assert.equal(save.state.equipped['Anel 1'],rings[0]);
+    assert.equal(save.state.equipped['Anel 2'],rings[1]);
+    assert.equal(equipmentStats(save.state)[4],16);
     assert.equal(save.state.backpack.tier,1);
     assert.deepEqual(save.state.backpack.favorites,['equipment:'+starter.id]);
     assert.ok(save.state.backpack.recovery.some((entry:{id?:string})=>entry.id==='material:slime'));

@@ -711,10 +711,13 @@ Todo sorteio deverá acontecer no servidor.
 
 ## 21. SISTEMA DE EQUIPAMENTOS
 
-Criar os seguintes espaços:
+O painel **Campeão** mostra nome, classe, nível, experiência, sprite original de corpo inteiro e atributos com equipamento.
+
+Espaços:
 
 - Cabeça.
 - Peitoral.
+- Braços.
 - Pernas.
 - Luvas.
 - Botas.
@@ -768,13 +771,15 @@ Impedir equipamentos incompatíveis com a classe.
 
 Armas de duas mãos deverão ocupar os espaços correspondentes.
 
-Os bônus dos equipamentos serão somados aos atributos base do personagem.
+Os bônus dos equipamentos são somados aos atributos naturais do personagem. Cada peça pode combinar o bônus principal com modificadores adicionais. O painel compara os valores totais antes e depois da troca, destacando ganhos, perdas e valores iguais.
+
+Um anel pode ocupar qualquer um dos dois espaços. Cada instância de equipamento tem um único vínculo de equipagem. A seleção de um espaço vazio ou a opção Trocar equipamento abre a mochila filtrada por espaço, classe, nível e restrições de mão secundária. O servidor valida a troca completa antes de gravar, inclusive quando uma arma de duas mãos devolve o item secundário à mochila. Durante a batalha, a equipagem fica travada.
 
 ## 22. INVENTÁRIO
 
 A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.
 
-Cada equipamento na mochila ocupa um espaço. Equipamentos em uso ficam no painel Personagem. Cada tipo de consumível ou material ocupa um espaço, independentemente da quantidade empilhada. O contador exibe os espaços ocupados e disponíveis.
+Cada equipamento na mochila ocupa um espaço. Equipamentos em uso ficam no painel Campeão. Cada tipo de consumível ou material ocupa um espaço, independentemente da quantidade empilhada. O contador exibe os espaços ocupados e disponíveis.
 
 A grade oferece filtros Todos, Armas, Armaduras e vestimentas, Acessórios, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
 
@@ -1418,7 +1423,7 @@ Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser
 
 ## Equipamentos e consumíveis na loja
 
-É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Personagem**. Itens vazios podem listar equipamentos compatíveis do inventário. A Poção de Mana recupera até 35 MP. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
+É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. A Poção de Mana recupera até 35 MP. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
 
 ### Chances de combate e cajados lendários
 

@@ -47,6 +47,7 @@ export const shopGear=[
   equipment('ring-wisdom','Anel da Sabedoria','Anel 2',8,3,10,88,'Raro'),
   equipment('boots-traveler','Botas de Caminhada','Botas',1,6,4,26,'Comum'),
   equipment('ring-falcon','Anel do Falcão','Anel 1',12,7,8,180,'Raro'),
+  equipment('bracers-scout','Braçadeiras do Batedor','Braços',3,4,3,55,'Incomum',{6:2}),
   equipment('gloves-iron','Luvas de Punho de Ferro','Luvas',10,2,16,155,'Raro',{[accuracyStat]:4}),
   equipment('boots-wind','Botas do Vento','Botas',18,evasionStat,7,260,'Épico',{6:8}),
   equipment('ring-precision','Anel de Precisão','Anel 2',22,accuracyStat,7,370,'Épico'),

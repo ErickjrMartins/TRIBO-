@@ -1,3 +1,4 @@
+import {equippedSlot,equipRestriction,type EquipmentSlot} from '../shared/equipment.js';
 import {rarities} from '../shared/adventure.js';
 import type {Item,Player} from '../shared/game.js';
 import {backpackCategories,bagCapacity,bagUsed,equipmentCategory,equipmentKey,isFavorite,nextBagTier,stacks,stackQuantity,type BackpackCategory,type StackDefinition} from '../shared/inventory.js';
@@ -40,6 +41,7 @@ function label(value:string,className?:string){
 }
 
 type BackpackActions={
+  slot?:EquipmentSlot;
   equipment:(item:Item)=>void;
   stack:(stack:StackDefinition)=>void;
   stackIcon:(stack:StackDefinition)=>HTMLElement;
@@ -88,12 +90,13 @@ export function backpackView(p:Player,actions:BackpackActions){
   for(const [key,name] of Object.entries(orderLabels)) selection.add(new Option(name,key));
   selection.value=sort;
 
+  const slot=actions.slot;
   const entries=[
-    ...p.items.flatMap((item,index)=>p.equipped[item.slot]===item.id?[]:[{
+    ...p.items.flatMap((item,index)=>equippedSlot(p.equipped,item)||slot&&equipRestriction(p,item,slot)?[]:[{
       key:equipmentKey(item),category:equipmentCategory(item),name:item.name,rarity:item.rarity,level:item.level,
       recent:item.acquiredAt??0,index,quantity:1,icon:()=>equipmentIcon(item),open:()=>actions.equipment(item),
     }]),
-    ...stacks.flatMap((stack,index)=>{
+    ...(slot?[]:stacks).flatMap((stack,index)=>{
       const quantity=stackQuantity(p,stack);
       return quantity<=0?[]:[{
         key:stack.id,category:stack.kind==='supply'?'consumables':'materials',name:stack.name,rarity:'Comum',level:1,
@@ -106,7 +109,7 @@ export function backpackView(p:Player,actions:BackpackActions){
     for(const filter of filters.querySelectorAll('button')){
       filter.setAttribute('aria-pressed',String(filter.dataset.category===category));
     }
-    const visible=entries.filter(entry=>category==='all'||entry.category===category||
+    const visible=entries.filter(entry=>slot||category==='all'||entry.category===category||
       category==='favorites'&&isFavorite(p,entry.key));
     visible.sort((a,b)=>{
       if(sort==='rarity') return rarities.indexOf(b.rarity)-rarities.indexOf(a.rarity)||a.name.localeCompare(b.name,'pt-BR');
@@ -127,14 +130,14 @@ export function backpackView(p:Player,actions:BackpackActions){
       }
       return item;
     }));
-    if(category==='all'){
+    if(!slot&&category==='all'){
       for(let i=used;i<capacity;i++){
         const empty=document.createElement('div');
         empty.className='bag-empty';
         empty.setAttribute('aria-hidden','true');
         grid.append(empty);
       }
-    }else if(!visible.length) grid.append(label('Nenhum item nesta categoria.','bag-no-items'));
+    }else if(!visible.length) grid.append(label(slot?'Nenhum equipamento compatível para '+slot.toLowerCase()+'.':'Nenhum item nesta categoria.','bag-no-items'));
   }
 
   for(const [key,title] of Object.entries(backpackCategories) as [BackpackCategory,string][]){
@@ -147,7 +150,8 @@ export function backpackView(p:Player,actions:BackpackActions){
   draw();
   const sidebar=document.createElement('div');
   sidebar.className='bag-sidebar';
-  sidebar.append(buttons,filters);
+  sidebar.append(buttons);
+  if(!slot) sidebar.append(filters);
   const contents=document.createElement('div');
   contents.className='bag-contents';
   contents.append(selection,grid);

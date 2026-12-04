@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
+import {apply,newPlayer} from '../server/rules.js';
+import {shopGear} from '../shared/shop.js';
 import {spawns} from "../shared/game.js";
 import {regionAt,regions} from "../shared/regions.js";
 
@@ -144,7 +146,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await dialog.getByRole('button',{name:'Inventário'}).tap();
         await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
         await dialog.getByRole('button',{name:'Ver equipados'}).tap();
-        await dialog.getByText('Cajado de aprendiz',{exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Arma principal · Cajado de aprendiz'}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await page.getByRole('button',{name:'Sair'}).tap();
@@ -466,6 +468,90 @@ test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!bas
     assert.ok(item&&area&&item.y+item.height<=area.y+area.height);
     await dialog.getByRole('button',{name:'Fechar mochila'}).click();
     await dialog.waitFor({state:'hidden'});
+  }finally{
+    await browser.close();
+  }
+});
+
+test('Campeão usa os seis retratos e troca peças pela mochila filtrada',{skip:!base,timeout:55_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    let state=newPlayer('Iara','mago',true);
+    let revision=0;
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+    await page.route('**/api/player/action',route=>{
+      const result=apply(state,route.request().postDataJSON());
+      return route.fulfill({json:{save:{revision:++revision,state},result}});
+    });
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    const dialog=page.locator('dialog');
+    const variants=[
+      ['guerreiro',false,/guerreiro-/],['guerreiro',true,/guerreiro-f-/],
+      ['arqueiro',false,/arqueiro-/],['arqueiro',true,/arqueiro-f-/],
+      ['mago',false,/mago-masculino-/],['mago',true,/maga-feminina-/],
+    ] as const;
+    for(const [role,female,image] of variants){
+      state=newPlayer('Iara',role,female);
+      state.level=8;
+      state.xp=230;
+      await page.goto(base!);
+      await page.locator('#world[aria-busy=false] canvas').waitFor();
+      await page.getByRole('button',{name:'Menu',exact:true}).tap();
+      await dialog.getByRole('button',{name:'Campeão',exact:true}).tap();
+      const portrait=dialog.locator('.paper-doll-art');
+      assert.match(await portrait.getAttribute('src')??'',image);
+      await page.waitForFunction(()=>Boolean(document.querySelector<HTMLImageElement>('.paper-doll-art')?.naturalWidth));
+      assert.equal(await dialog.locator('.equipment-slot').count(),12);
+      assert.equal(await dialog.locator('.slot-placeholder').count(),role==='guerreiro'?10:11);
+      assert.ok(await dialog.getByRole('progressbar',{name:'XP'}).isVisible());
+    }
+
+    const stock=shopGear.find(entry=>entry.gear.definition==='bracers-scout')!.gear;
+    state.items.push(
+      {...stock,id:'bracos-teste',origin:'Teste'},
+      {...stock,id:'bracos-avancados',name:'Braçadeiras avançadas',level:30,origin:'Teste'},
+      {...stock,id:'bracos-arqueiro',name:'Braçadeiras de Arqueiro',class:'arqueiro',origin:'Teste'},
+    );
+    await page.reload();
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    await page.getByRole('button',{name:'Campeão',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Braços · Vazio',exact:true}).tap();
+    await dialog.getByRole('heading',{name:'Mochila · Braços'}).waitFor();
+    assert.equal(await dialog.locator('.bag-card').count(),1);
+    await dialog.getByRole('button',{name:'Braçadeiras do Batedor',exact:true}).tap();
+    const table=dialog.locator('.equipment-comparison');
+    assert.equal(await table.getByRole('row',{name:/Defesa física/}).locator('.gain').textContent(),'+3');
+    assert.equal(await table.getByRole('row',{name:/Mana máxima/}).locator('.comparison-neutral').textContent(),'0');
+    await dialog.getByRole('button',{name:'Equipar',exact:true}).tap();
+    await dialog.getByRole('heading',{name:'Campeão',exact:true}).waitFor();
+    assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'16');
+    const worn=dialog.getByRole('button',{name:'Braços · Braçadeiras do Batedor'});
+    assert.equal(await worn.locator('canvas').count(),1);
+    await worn.tap();
+    await dialog.getByRole('button',{name:'Trocar equipamento',exact:true}).tap();
+    await dialog.getByText('Nenhum equipamento compatível para braços.').waitFor();
+    await dialog.getByRole('button',{name:'Voltar ao Campeão'}).tap();
+    await worn.tap();
+    await dialog.getByRole('button',{name:'Desequipar',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Braços · Vazio',exact:true}).waitFor();
+    assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'13');
+
+    for(const viewport of [{width:844,height:390},{width:640,height:320}]){
+      await page.setViewportSize(viewport);
+      await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
+      assert.ok(await dialog.evaluate(element=>{
+        const area=element.getBoundingClientRect();
+        return element.scrollWidth<=element.clientWidth&&
+          [...element.querySelectorAll('.equipment-slot,.paper-doll-art')].every(slot=>{
+            const rect=slot.getBoundingClientRect();
+            return rect.top>=area.top&&rect.bottom<=area.bottom;
+          });
+      }),viewport.width+'×'+viewport.height);
+    }
   }finally{
     await browser.close();
   }

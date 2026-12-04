@@ -1,3 +1,4 @@
+import {equippedSlot} from './equipment.js';
 import {landmarks,materials} from './adventure.js';
 import {distance,type Item,type Player} from './game.js';
 import {regionAt,regions,spot,type RegionId} from './regions.js';
@@ -69,8 +70,9 @@ export function stackQuantity(p:Player,entry:StackDefinition){
   return p.boostPotions?.[entry.key]??0;
 }
 export function bagUsed(p:Player,equipped=p.equipped){
-  return p.items.filter(item=>equipped[item.slot]!==item.id).length+
+  return p.items.filter(item=>!equippedSlot(equipped,item)).length+
     stacks.filter(entry=>stackQuantity(p,entry)>0).length;
 }
+export const canSwapEquipment=(p:Player,equipped:Player['equipped'])=>bagUsed(p,equipped)<=Math.max(bagCapacity(p),bagUsed(p));
 export const canAddToBag=(p:Player,stack?:StackDefinition)=>
   Boolean(stack&&stackQuantity(p,stack)>0)||bagUsed(p)<bagCapacity(p);
