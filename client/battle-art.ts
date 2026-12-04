@@ -1,3 +1,4 @@
+import {staffStyle} from '../shared/shop.js';
 import mageIdle from './battle-art/mago-masculino-espera.webp';
 import mageStill from './battle-art/mago-masculino-espera-quadro.webp';
 import sorceressIdle from './battle-art/maga-feminina-espera.webp';
@@ -10,6 +11,13 @@ import skeletonLeft from './battle-art/skeleton-esquerda.webp';
 import {figure,type FigureKind} from './world.js';
 import {preloadSpells} from './spell-effects.js';
 import type {Player} from '../shared/game.js';
+
+const variants=import.meta.glob<string>('./staff-animation/*.webp',{eager:true,query:'?url',import:'default'});
+const bosses=import.meta.glob<string>('./region-art/*/creature*',{eager:true,query:'?url',import:'default'});
+
+export function regionalBossBattleArt(id:string){
+  return animatedArt(bosses['./region-art/'+id+'/creature-idle.webp'],bosses['./region-art/'+id+'/creature.png']);
+}
 
 function animatedArt(idle:string,poster:string){
   const picture=document.createElement('picture');
@@ -30,6 +38,11 @@ function art(src:string){
 export function heroBattleArt(player:Player){
   if(player.class!=='mago') return figure(player.class,player.female,'-side');
   preloadSpells();
+  const style=staffStyle(player);
+  if(style){
+    const path='./staff-animation/'+(player.female?'maga-feminina':'mago-masculino')+'-espera-'+style;
+    if(variants[path+'.webp']) return animatedArt(variants[path+'.webp'],variants[path+'-quadro.webp']);
+  }
   return player.female?animatedArt(sorceressIdle,sorceressStill):animatedArt(mageIdle,mageStill);
 }
 
