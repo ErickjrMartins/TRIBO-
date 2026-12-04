@@ -3,6 +3,7 @@ import {landmarks,materials} from './adventure.js';
 import {distance,type Item,type Player} from './game.js';
 import {regionAt,regions,spot,type RegionId} from './regions.js';
 import {supplies,type Supply} from './shop.js';
+import {weaponDefinition} from './weapons.js';
 
 export const backpackTiers=[
   { capacity:40, cost:0 },
@@ -40,7 +41,7 @@ export const stacks:readonly StackDefinition[]=[
 export const stackDefinition=(id:unknown)=>stacks.find(entry=>entry.id===id);
 export const equipmentKey=(item:Pick<Item,'id'>)=>'equipment:'+item.id;
 export const equipmentCategory=(item:Item):BackpackCategory=>{
-  if(item.slot==='Arma principal') return 'weapons';
+  if(item.slot==='Arma principal'||weaponDefinition(item.definition)?.type==='grimoire') return 'weapons';
   return item.slot==='Anel 1'||item.slot==='Anel 2'||item.slot==='Amuleto'?'accessories':'armor';
 };
 

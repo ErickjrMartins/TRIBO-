@@ -35,3 +35,7 @@ Os nove PNGs transparentes do ZIP `TRIBO_Prompt_01_Assets.zip` foram integrados 
 ### Prompt 02/24 · Equipamentos do Campeão
 
 Os 12 PNGs transparentes do ZIP `TRIBO_Prompt_02_Assets.zip` estão em `client/equipment-art` e indicam os espaços vazios do painel. As peças equipadas usam seus ícones existentes. O painel reutiliza os seis sprites originais de corpo inteiro.
+
+### Prompt 03/24 · Armas das três classes
+
+Os 45 PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_03_Assets.zip` estão em `client/weapon-art`, nas pastas `guerreiro`, `mago` e `arqueiro`. O catálogo associa os PNGs originais à mochila, às fichas de comparação, ao painel Campeão, à loja e às recompensas. As quatro artes do ZIP `cajados de mago.zip` já integradas em `client/staff-icons` e nas aparências de Mago e Maga continuam vinculadas às definições anteriores.

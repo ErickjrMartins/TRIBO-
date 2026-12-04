@@ -1,7 +1,8 @@
 import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
 import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry} from '../shared/inventory.js';
 import {creditItem,deliverReward,inventoryState} from './inventory.js';
-import {legendaryStaffs,shopGear,supplies,type Supply} from '../shared/shop.js';
+import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies,type Supply} from '../shared/shop.js';
+import {weaponDrops} from '../shared/weapons.js';
 import { randomUUID } from 'node:crypto';
 import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
@@ -55,13 +56,23 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
   const definition=spawns[spawn];
   const source=definition.kind;
   const region=regions.find(r=>r.id===definition.region);
-  if(region){
-    const monster=encounter(spawn);
-    if(monster.tier!=='boss'&&random()>=.15) return;
-    if(monster.tier==='boss'&&monster.level>70&&random()<.03){
-      const index=Math.floor(random()*legendaryStaffs.length);
-      return {...legendaryStaffs[index].gear,id:randomUUID(),origin:monster.name};
+  const monster=encounter(spawn);
+  if(monster.tier!=='boss'&&random()>=.15) return;
+  if(monster.tier==='boss'&&monster.level>70&&random()<.03){
+    const index=Math.floor(random()*legendaryStaffs.length);
+    return {...legendaryStaffs[index].gear,id:randomUUID(),origin:monster.name};
+  }
+  const catalog=weaponDrops(c,monster.tier,monster.level);
+  const catalogRoll=catalog.length?random():1;
+  if(catalogRoll<.25){
+    const {gear}=catalog[Math.floor(random()*catalog.length)];
+    const nextRarity=rarities[rarities.indexOf(gear.rarity)+1];
+    if(catalogRoll<.025&&nextRarity){
+      return {...gear,id:randomUUID(),origin:monster.name,rarity:nextRarity,bonus:gear.bonus+2};
     }
+    return {...gear,id:randomUUID(),origin:monster.name};
+  }
+  if(region){
     const tiers=monster.tier==='boss'?['Raro','Épico','Lendário']:rarities;
     const rarity=tiers[Math.min(tiers.length-1,Math.floor(random()**3*tiers.length))];
     const weapon=monster.tier==='boss'||definition.index===0||definition.index===2;
@@ -69,7 +80,6 @@ export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
       slot:weapon?'Arma principal':'Peitoral',level:region.level,class:weapon?c:undefined,stat:weapon?c==='mago'?3:2:4,
       bonus:Math.floor(region.level*.9)+rarities.indexOf(rarity)*3,rarity,origin:monster.name,price:region.level*4,twoHanded:weapon&&c==='arqueiro'};
   }
-  if(source!=='guardian'&&random()>=0.15) return;
   const roll=random()*100;
   const rarity=rarities;
   const rank=[60,85,95,99,100].findIndex(limit=>roll<limit);
@@ -276,6 +286,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       }else{
         const product=shopGear.find(entry=>entry.gear.definition===id);
         insist(product,'Produto inválido.');
+        const restriction=purchaseGearRestriction(p,product.gear);
+        insist(!restriction,restriction);
         insist(p.gold>=product.cost,'Ouro insuficiente.');
         insist(canAddToBag(p),'Mochila cheia.');
         p.gold-=product.cost;

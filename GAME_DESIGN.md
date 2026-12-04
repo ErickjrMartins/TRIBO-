@@ -775,6 +775,20 @@ Os bônus dos equipamentos são somados aos atributos naturais do personagem. Ca
 
 Um anel pode ocupar qualquer um dos dois espaços. Cada instância de equipamento tem um único vínculo de equipagem. A seleção de um espaço vazio ou a opção Trocar equipamento abre a mochila filtrada por espaço, classe, nível e restrições de mão secundária. O servidor valida a troca completa antes de gravar, inclusive quando uma arma de duas mãos devolve o item secundário à mochila. Durante a batalha, a equipagem fica travada.
 
+### Prompt 03/24 · Armas das três classes
+
+O catálogo em `shared/weapons.ts` contém 45 definições, 15 por classe. IDs de definição e ícones são comuns a todas as cópias da mesma arma. Cada cópia recebe um ID de instância próprio e mantém seus atributos, raridade, origem e aprimoramentos no salvamento. Os cajados e as demais peças anteriores conservam seus IDs e atributos.
+
+| Classe | Equipamentos | Atributos e encaixes |
+| --- | --- | --- |
+| Guerreiro | 5 espadas, 3 flails, 2 Morning Stars, 1 machado, 1 martelo, 3 escudos | Espadas equilibram força e defesa. Flails usam corrente e favorecem a força. Morning Stars têm cabo rígido e bônus de crítico. Martelos ocupam as duas mãos. Escudos usam a mão secundária. |
+| Mago | 10 cajados, 5 grimórios | Cajados acrescentam poder mágico na mão principal. Grimórios equipáveis usam a mão secundária e acrescentam poder mágico, mana e resistência. As afinidades elementais ficam registradas para uso futuro. |
+| Arqueiro | 10 arcos, 5 bestas de mão | Arcos ocupam as duas mãos e acrescentam força, agilidade ou crítico. Bestas ocupam a mão principal e usam o bônus de precisão existente. O ataque básico dispensa munição. |
+
+O mercador vende as opções básicas e intermediárias do catálogo. É possível consultar o nível exigido antes de comprar. As opções avançadas vêm de elites e chefões existentes, com nível do inimigo igual ou superior ao da peça. Há uma faixa de até dez níveis acima da exigência, com exceção das peças de nível 50, disponíveis no chefão de nível 75. Nas fontes compatíveis, 25% dos equipamentos sorteados vêm do catálogo novo. Uma em cada dez dessas peças pode subir uma raridade e ganhar +2 no atributo principal, usando o mesmo ícone. A chance de 3% dos cajados lendários anteriores tem prioridade no chefão de nível 75.
+
+As fichas de compra mostram preço, nível, atributos e comparação com a peça em uso quando compatível. Preços de venda do novo catálogo equivalem à metade do valor de compra de referência, arredondada para baixo. A tela de vitória indica o requisito se uma peça ainda estiver acima do nível do jogador. Se faltar espaço, a caixa de recuperação recebe a peça.
+
 ## 22. INVENTÁRIO
 
 A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.

@@ -91,8 +91,11 @@ export function equipmentComparison(p:Player,item:Item,slot:EquipmentSlot){
   const equipped=equippedItem(p,slot);
   const proposed=equipmentAfterSwap(p,item,slot);
   const before=championStats(p);
-  const after=championStats(p,proposed);
-  section.append(element('h3','Comparar · '+slot),element('p','Em uso: '+(equipped?.name??'espaço vazio')));
+  const candidate=p.items.some(entry=>entry.id===item.id)?p:{...p,items:[...p.items,item]};
+  const after=championStats(candidate,proposed);
+  const current=element('p','Em uso: '+(equipped?.name??'espaço vazio'));
+  if(equipped) current.prepend(equipmentIcon(equipped),' ');
+  section.append(element('h3','Comparar · '+slot),current);
   if(p.equipped['Mão secundária']&&!proposed['Mão secundária']){
     section.append(element('p','A peça da mão secundária volta para a mochila.'));
   }

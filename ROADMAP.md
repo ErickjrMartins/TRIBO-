@@ -10,3 +10,4 @@
 
 - [x] **01/24 · Mochila e inventário**. Grade, filtros, ordenação, fichas, favoritos, expansão em ouro e caixa de recuperação, com migração dos saves anteriores.
 - [x] **02/24 · Equipamentos do Campeão**. Painel com 12 espaços, mochila filtrada, comparação de atributos, dois anéis e troca validada no servidor.
+- [x] **03/24 · Armas das três classes**. Catálogo com 45 peças e ícones, compras com requisitos de classe e nível, recompensas de elites e chefões e compatibilidade com os cajados preexistentes.

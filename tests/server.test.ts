@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {equipmentStats} from '../shared/game.js';
+import {legendaryStaffs,staffs,staffStyle} from '../shared/shop.js';
 import {DatabaseSync} from 'node:sqlite';
 
 test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:20_000},async()=>{
@@ -53,6 +54,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const legacy=player.data.save.state;
     delete legacy.backpack;
     legacy.items.push(...Array.from({length:40},(_,index)=>({...starter,id:'legado-'+index})));
+    legacy.items[0]={...staffs[0].gear,id:starter.id,origin:'Loja'};
+    const legendary={...legendaryStaffs[0].gear,id:'legado-39',origin:'Loja'};
+    legacy.items[40]=legendary;
     legacy.gold=600;
     legacy.materials={goblin:5};
     await stop();
@@ -96,6 +100,10 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
       rings.push(item.id);
       assert.equal((await act({action:'equip',slot,id:item.id,revision:revision++})).status,200);
     }
+    const bookPurchase=await act({action:'purchase',id:'armas03-grimorio-aprendiz',revision:revision++});
+    assert.equal(bookPurchase.status,200);
+    const book=bookPurchase.data.save.state.items.at(-1);
+    assert.equal((await act({action:'equip',id:book.id,revision:revision++})).status,200);
 
     await stop();
     await start();
@@ -105,10 +113,14 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const save=(await call('/player')).data.save;
     assert.equal(save.revision,revision);
     assert.equal(save.state.name,'Iara');
-    assert.equal(save.state.gold,46);
+    assert.equal(save.state.gold,18);
     assert.equal(save.state.xp,25);
     assert.equal(save.state.battle,null);
-    assert.equal(save.state.items.length,43);
+    assert.equal(save.state.items.length,44);
+    assert.equal(save.state.equipped['Mão secundária'],book.id);
+    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===book.id),book);
+    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===legendary.id),legendary);
+    assert.equal(staffStyle(save.state),'staff-red');
     assert.equal(save.state.equipped['Anel 1'],rings[0]);
     assert.equal(save.state.equipped['Anel 2'],rings[1]);
     assert.equal(equipmentStats(save.state)[4],16);

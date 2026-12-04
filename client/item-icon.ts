@@ -1,17 +1,20 @@
 import type {Item} from '../shared/game.js';
 import {staffColors} from '../shared/shop.js';
+import {weaponDefinition} from '../shared/weapons.js';
 
 type Icon=Item['slot']|'potion'|'mana'|'elixir'|'material'|'gold'|'xp'|'staff';
 
 const staffIcons=import.meta.glob<string>('./staff-icons/*.webp',{eager:true,query:'?url',import:'default'});
+const weaponIcons=import.meta.glob<string>('./weapon-art/*/*.png',{eager:true,query:'?url',import:'default'});
 
 export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){
-  const src=staffIcons['./staff-icons/'+item.definition+'.webp'];
+  const definition=weaponDefinition(item.definition);
+  const src=definition?weaponIcons['./weapon-art/'+definition.image]:staffIcons['./staff-icons/'+item.definition+'.webp'];
   if(src){
     const image=new Image();
     image.src=src;
     image.alt='';
-    image.className='item-icon legendary-staff-icon';
+    image.className='item-icon '+(definition?'weapon-icon':'legendary-staff-icon');
     return image;
   }
   const color=staffColors[item.definition];
