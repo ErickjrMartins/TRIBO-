@@ -137,12 +137,14 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.getByRole('button',{name:'Loja',exact:true}).tap();
         const worn=dialog.getByRole('button',{name:/Cajado de aprendiz.*Equipado/});
         await worn.tap();
-        assert.ok(await dialog.getByRole('button',{name:/Confirmar venda/}).isDisabled());
+        assert.equal(await dialog.getByRole('button',{name:/Confirmar venda/}).count(),0);
         await dialog.getByRole('button',{name:'Fechar'}).tap();
         await walk(1,0);
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await dialog.getByRole('button',{name:'Inventário'}).tap();
-        await page.getByText('Cajado de aprendiz').waitFor();
+        await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
+        await dialog.getByRole('button',{name:'Ver equipados'}).tap();
+        await dialog.getByText('Cajado de aprendiz',{exact:true}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await page.getByRole('button',{name:'Sair'}).tap();
@@ -379,6 +381,91 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     const arena=page.getByRole('main',{name:'Batalha'});
     await arena.getByText('Macaco de Um Olho · Nv. 16').waitFor();
     assert.match(await arena.locator('.foe img').getAttribute('src')??'',/18-/);
+  }finally{
+    await browser.close();
+  }
+});
+
+test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const created=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(created.ok(),await created.text());
+    const {save}=await created.json();
+    const p=save.state;
+    const starter=p.items[0];
+    const fixtures=[
+      {id:'arma',name:'Adaga Âmbar',slot:'Arma principal',rarity:'Comum',level:5,acquiredAt:20},
+      {id:'roupa',name:'Calça da Bruma',slot:'Pernas',rarity:'Épico',level:3,acquiredAt:40},
+      {id:'anel',name:'Anel do Bosque',slot:'Anel 1',rarity:'Raro',level:10,acquiredAt:30},
+      {id:'bastao',name:'Bastão Lunar',slot:'Arma principal',rarity:'Lendário',level:2,acquiredAt:10},
+    ];
+    p.items.push(...fixtures.map(item=>({...starter,...item,definition:item.id,price:50})));
+    p.level=10;
+    p.gold=1000;
+    p.potions=7;
+    p.manaPotions=3;
+    p.materials={slime:9};
+    p.backpack.favorites=['equipment:anel'];
+    p.backpack.recovery=[{kind:'stack',id:'material:slime',quantity:2}];
+    await page.route('**/api/player',route=>route.fulfill({json:{save}}));
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    const open=page.getByRole('button',{name:'Inventário',exact:true});
+    const dialog=page.locator('dialog');
+    await open.tap();
+    await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
+    await dialog.getByText('7/40 ocupados').waitFor();
+    await dialog.getByText('33 disponíveis').waitFor();
+    assert.equal(await dialog.locator('.bag-card').count(),7);
+    assert.equal(await dialog.locator('.bag-empty').count(),33);
+    const filters=dialog.getByRole('group',{name:'Filtrar mochila'});
+    assert.equal(await filters.locator('img').count(),8);
+    await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.bag-filters img')]
+      .every(image=>image.complete&&image.naturalWidth>0));
+    for(const [category,count] of [['Armas',2],['Armaduras e vestimentas',1],['Acessórios',1],['Poções e consumíveis',2],
+      ['Livros de habilidades',0],['Materiais',1],['Favoritos',1],['Todos',7]] as const){
+      await filters.getByRole('button',{name:category,exact:true}).tap();
+      assert.equal(await dialog.locator('.bag-card').count(),count,category);
+    }
+    const order=dialog.getByRole('combobox',{name:'Ordenar mochila'});
+    for(const [key,name] of [['name','Adaga Âmbar'],['rarity','Bastão Lunar'],['level','Anel do Bosque'],['recent','Calça da Bruma']]){
+      await order.selectOption(key);
+      assert.equal(await dialog.locator('.bag-card').first().getAttribute('aria-label'),name);
+    }
+    await filters.getByRole('button',{name:'Favoritos',exact:true}).tap();
+    const favorite=dialog.getByRole('button',{name:'Anel do Bosque'});
+    assert.equal(await favorite.locator('.bag-star').textContent(),'★');
+    await favorite.tap();
+    await dialog.getByText('Favorito · Protegido contra venda').waitFor();
+    assert.equal(await dialog.getByRole('button',{name:/Confirmar venda/}).count(),0);
+    await dialog.getByRole('button',{name:'Voltar',exact:true}).tap();
+    await filters.getByRole('button',{name:'Poções e consumíveis',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Poção de vida ×7'}).tap();
+    await dialog.getByText('Comum · Quantidade 7').waitFor();
+    await dialog.getByRole('button',{name:'Voltar à mochila'}).tap();
+    await dialog.getByRole('button',{name:/Caixa de recuperação/}).tap();
+    await dialog.getByRole('button',{name:/Recolher Gel de slime/}).waitFor();
+    await dialog.getByRole('button',{name:'Voltar à mochila'}).tap();
+    await dialog.getByRole('button',{name:/Ampliar para 60/}).tap();
+    assert.ok(await dialog.getByRole('button',{name:'Confirmar expansão'}).isEnabled());
+    await dialog.getByRole('button',{name:'Fechar',exact:true}).tap();
+    await dialog.waitFor({state:'hidden'});
+    await page.setViewportSize({width:844,height:390});
+    await open.click();
+    await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
+    assert.ok(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth));
+    const item=await dialog.locator('.bag-card').first().boundingBox();
+    const area=await dialog.boundingBox();
+    assert.ok(item&&area&&item.y+item.height<=area.y+area.height);
+    await dialog.getByRole('button',{name:'Fechar mochila'}).click();
+    await dialog.waitFor({state:'hidden'});
   }finally{
     await browser.close();
   }

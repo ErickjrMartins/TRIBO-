@@ -48,12 +48,19 @@ test('loot usa chance e raridade e respeita inventário cheio',()=>{
   const values=[.14,.995];
   assert.equal(loot('mago',0,()=>values.shift()!)?.rarity,'Lendário');
   const p=newPlayer('Teste','mago',true);
-  p.items=Array.from({length:24},()=>p.items[0]);
+  const starter=p.items[0];
+  p.items.push(...Array.from({length:39},(_,i)=>({...starter,id:'extra-'+i})));
   apply(p,{action:'move',x:5,y:9});
   apply(p,{action:'fight',spawn:0});
   const win=apply(p,{action:'skill',skill:0},()=>.01,1000);
-  assert.equal(p.items.length,24);
-  assert.ok(win.events.some(event=>event.includes('Inventário cheio')));
+  assert.equal(p.items.length,40);
+  assert.ok(win.events.some(event=>event.includes('Mochila cheia')));
+  assert.ok(win.reward?.recovery?.some(entry=>entry.kind==='equipment'));
+  assert.ok(p.backpack?.recovery.some(entry=>entry.kind==='stack'&&entry.id==='material:slime'));
+  assert.equal(p.potions,4);
+  assert.equal(p.gold,10);
+  assert.equal(p.xp,25);
+  assert.throws(()=>apply(p,{action:'attack'}),/Nenhuma/);
 });
 
 test('mana insuficiente bloqueia habilidade sem gastar turno ou alterar HP',()=>{

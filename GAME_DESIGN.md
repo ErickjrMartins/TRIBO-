@@ -772,28 +772,13 @@ Os bônus dos equipamentos serão somados aos atributos base do personagem.
 
 ## 22. INVENTÁRIO
 
-Criar inventário inicial com 40 espaços.
+A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.
 
-Permitir:
+Cada equipamento na mochila ocupa um espaço. Equipamentos em uso ficam no painel Personagem. Cada tipo de consumível ou material ocupa um espaço, independentemente da quantidade empilhada. O contador exibe os espaços ocupados e disponíveis.
 
-- Visualizar itens.
-- Equipar.
-- Desequipar.
-- Consumir.
-- Vender.
-- Comparar equipamentos.
-- Organizar por raridade.
-- Organizar por nível.
-- Organizar por tipo.
-- Visualizar a descrição e os atributos.
+A grade oferece filtros Todos, Armas, Armaduras e vestimentas, Acessórios, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
 
-Destacar em verde atributos superiores ao equipamento atual e em vermelho os inferiores.
-
-Permitir empilhamento de poções e materiais.
-
-Se o inventário estiver cheio, encaminhar recompensas para uma caixa de recuperação temporária.
-
-Não apagar recompensas silenciosamente.
+Recompensas que excedem a capacidade vão para uma caixa de recuperação persistente, acessível pela mochila e pela tela de vitória quando aplicável. A caixa não expira. O jogador recolhe uma entrada quando há espaço ou uma pilha compatível. Saves anteriores mantêm equipamentos, vínculos de equipagem, poções, materiais e progresso.
 
 ## 23. FERREIRO E APRIMORAMENTO
 
@@ -959,7 +944,6 @@ Moeda premium utilizada para:
 
 - Comprar skins.
 - Comprar efeitos cosméticos.
-- Expandir inventário.
 - Adquirir personalizações.
 
 Permitir obtenção limitada de cristais em eventos e conquistas.
@@ -1426,7 +1410,7 @@ INICIE O DESENVOLVIMENTO.
 
 O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
 
-Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento, sujeito ao espaço na mochila. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
+Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento. Quando a mochila está cheia, a peça vai para a caixa de recuperação. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
 
 A Fúria começa vazia a cada batalha e ganha 25 pontos por turno ofensivo. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Explosão Arcana atinge todos os inimigos vivos. Ruptura Titânica e Flecha do Eclipse atingem o alvo selecionado.
 

@@ -8,6 +8,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createClient} from '@supabase/supabase-js';
 import pg from 'pg';
 import {classes, type Class, type Player} from '../shared/game.js';
+import {inventoryState} from './inventory.js';
 import {apply, insist, migratePlayerMap, newPlayer} from './rules.js';
 
 const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
@@ -36,7 +37,10 @@ async function load(owner:string):Promise<Save|null>{
     (()=>{const row=sqlite!.prepare('SELECT revision,state FROM characters WHERE owner=?').get(owner);
       return row?{revision:Number(row.revision),state:JSON.parse(String(row.state)) as Player}:null;
     })();
-  if(save) migratePlayerMap(save.state);
+  if(save){
+    migratePlayerMap(save.state);
+    inventoryState(save.state);
+  }
   return save??null;
 }
 const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');

@@ -1,3 +1,4 @@
+import type {Backpack} from './inventory.js';
 import {creatureName,creatures} from './creatures.js';
 import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
 export const classes = {
@@ -65,7 +66,7 @@ export const boosts={
 export type Boost=keyof typeof boosts;
 export const boostKeys=Object.keys(boosts) as Boost[];
 export const boostDuration=180_000;
-export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;modifiers?:Partial<Record<number,number>>};
+export type Item = {id:string;definition:string;name:string;slot:typeof slots[number];level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 export type BattleEnemy={spawn:number;hp:number;poison:number};
 export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
@@ -74,7 +75,7 @@ export function encounterParty(id:number){
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'>){
   const values={...item.modifiers};

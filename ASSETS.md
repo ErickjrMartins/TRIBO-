@@ -27,3 +27,7 @@ Os 23 sprites de `inimigos novos.zip` foram recortados com transparência e conv
 ### Cajados lendários
 
 O ZIP enviado contém quatro cajados usados nos ícones em `client/staff-icons` e nos sprites de frente, lado, costas e batalha de Mago e Maga. Os modelos foram recortados e compostos com o encaixe da mão, mantendo a aura dos personagens.
+
+### Prompt 01/24 · Mochila
+
+Os nove PNGs transparentes do ZIP `TRIBO_Prompt_01_Assets.zip` foram integrados em `client/inventory-art`. A mochila usa os ícones de categorias e ouro. Os ícones individuais de equipamentos, consumíveis e materiais usam o desenho existente.

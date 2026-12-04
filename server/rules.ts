@@ -1,3 +1,5 @@
+import {atMerchant,bagCapacity,bagUsed,canAddToBag,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry} from '../shared/inventory.js';
+import {creditItem,deliverReward,inventoryState} from './inventory.js';
 import {legendaryStaffs,shopGear,supplies,type Supply} from '../shared/shop.js';
 import { randomUUID } from 'node:crypto';
 import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
@@ -19,7 +21,9 @@ export function newPlayer(name:string,c:Class,female:boolean):Player {
     items.push(shield);
     equipped[shield.slot]=shield.id;
   }
-  return {name,class:c,female,level:1,xp:0,gold:0,hp:classes[c].base[0],mp:classes[c].base[1],pos:{...home},items,equipped,battle:null,respawn:{},potions:3,world:{mapVersion:worldMapVersion}};
+  const player:Player={name,class:c,female,level:1,xp:0,gold:0,hp:classes[c].base[0],mp:classes[c].base[1],pos:{...home},items,equipped,battle:null,respawn:{},potions:3,world:{mapVersion:worldMapVersion}};
+  inventoryState(player);
+  return player;
 }
 
 export function migratePlayerMap(p:Player){
@@ -121,6 +125,42 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     return result;
   }
+  const overflow:RecoveryEntry[]=[];
+  const award=(entry:RecoveryEntry)=>{
+    if(deliverReward(p,entry,now)) return true;
+    overflow.push(entry);
+    if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
+    return false;
+  };
+  if(input.action==='expandBag'||input.action==='favoriteItem'||input.action==='claimRecovery'){
+    insist(!p.battle,'Termine a batalha primeiro.');
+    const bag=inventoryState(p);
+    if(input.action==='expandBag'){
+      const next=nextBagTier(p);
+      insist(next,'A mochila já alcançou a capacidade máxima.');
+      insist(p.gold>=next.cost,'Ouro insuficiente.');
+      p.gold-=next.cost;
+      bag.tier++;
+      result.events.push('Mochila ampliada para '+next.capacity+' espaços.');
+    }else if(input.action==='favoriteItem'){
+      const id=input.id;
+      const stack=stackDefinition(id);
+      insist(typeof input.favorite==='boolean'&&typeof id==='string'&&
+        (p.items.some(item=>equipmentKey(item)===id)||Boolean(stack&&stackQuantity(p,stack)>0)),'Item inválido.');
+      bag.favorites=bag.favorites.filter(key=>key!==id);
+      if(input.favorite) bag.favorites.push(id);
+      result.events.push(input.favorite?'Item favoritado.':'Favorito removido.');
+    }else{
+      const index=bag.recovery.findIndex(entry=>recoveryKey(entry)===input.id);
+      const entry=bag.recovery[index];
+      insist(entry,'Recompensa indisponível.');
+      insist(canAddToBag(p,entry.kind==='stack'?stackDefinition(entry.id):undefined),'Mochila cheia. Libere um espaço para recolher.');
+      creditItem(p,entry,now);
+      bag.recovery.splice(index,1);
+      result.events.push('Recompensa recolhida.');
+    }
+    return result;
+  }
   const regionalAction=input.action;
   if(regionalAction==='collectRegion'||regionalAction==='openChest'||regionalAction==='openSecret'||regionalAction==='regionQuest'||regionalAction==='regionClaim'||regionalAction==='forge'){
     insist(region&&!p.battle&&!p.dungeon,'Serviço regional indisponível.');
@@ -132,7 +172,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const cooldowns=world.gathered??={};
       insist((cooldowns[region.id]??0)<=now,'O recurso ainda está se regenerando.');
       cooldowns[region.id]=now+30_000;
-      resources[region.id]=(resources[region.id]??0)+1;
+      award({kind:'stack',id:`region:${region.id}`,quantity:1});
       result.events.push('+1 '+region.material);
     }else if(regionalAction==='openChest'||regionalAction==='openSecret'){
       const key=region.id+'-'+regionalAction;
@@ -140,7 +180,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       insist(!chests.includes(key),'Recompensa já coletada.');
       chests.push(key);
       p.gold+=region.level*6;
-      resources[region.id]=(resources[region.id]??0)+3;
+      award({kind:'stack',id:`region:${region.id}`,quantity:3});
       result.events.push('+'+region.level*6+' ouro · +3 '+region.material);
     }else if(regionalAction==='regionQuest'||regionalAction==='regionClaim'){
       const quests=world.quests??={};
@@ -198,7 +238,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       insist(p.quest&&questStatus(p)==='ready','A missão ainda não está pronta para entrega.');
       p.quest.claimed=true;
       p.gold+=quest.gold;
-      p.potions+=quest.potions;
+      award({kind:'stack',id:'supply:health',quantity:quest.potions});
       const before=p.level;
       const levels=gainXp(p,quest.xp);
       notifyUnlocks(before);
@@ -214,11 +254,12 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     return result;
   }
   if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'){
-    insist(!p.battle&&!p.dungeon&&near(region?spot(region,'shop'):landmarks.merchant),'Aproxime-se da loja de Bento.');
+    insist(atMerchant(p),'Aproxime-se da loja de Bento.');
     if(input.action==='buyPotion'){
       insist(p.gold>=potionPrice,'Ouro insuficiente.');
+      insist(canAddToBag(p,stackDefinition('supply:health')),'Mochila cheia.');
       p.gold-=potionPrice;
-      p.potions++;
+      creditItem(p,{kind:'stack',id:'supply:health',quantity:1},now);
       result.events.push('Poção de vida comprada.');
     }else if(input.action==='purchase'){
       const id=input.id;
@@ -227,27 +268,23 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         const key=id as Supply;
         const product=supplies[key];
         insist(p.gold>=product.cost,'Ouro insuficiente.');
+        insist(canAddToBag(p,stackDefinition('supply:'+key)),'Mochila cheia.');
         p.gold-=product.cost;
-        if(key==='health') p.potions++;
-        else if(key==='mana') p.manaPotions=(p.manaPotions??0)+1;
-        else if(key==='experience') p.xpElixirs=(p.xpElixirs??0)+1;
-        else{
-          const stock=p.boostPotions??={};
-          stock[key]=(stock[key]??0)+1;
-        }
+        creditItem(p,{kind:'stack',id:`supply:${key}`,quantity:1},now);
         result.events.push(product.name+' comprado.');
       }else{
         const product=shopGear.find(entry=>entry.gear.definition===id);
         insist(product,'Produto inválido.');
         insist(p.gold>=product.cost,'Ouro insuficiente.');
-        insist(p.items.length<24,'Inventário cheio.');
+        insist(canAddToBag(p),'Mochila cheia.');
         p.gold-=product.cost;
-        p.items.push({...product.gear,id:randomUUID(),origin:'Loja'});
+        creditItem(p,{kind:'equipment',item:{...product.gear,id:randomUUID(),origin:'Loja'}},now);
         result.events.push(product.gear.name+' comprado.');
       }
     }else{
       const item=p.items.find(i=>i.id===input.id);
       insist(item&&item.price>0&&p.equipped[item.slot]!==item.id,'O item precisa estar na mochila e ter valor de venda.');
+      insist(!isFavorite(p,equipmentKey(item)),'Remova o favorito antes de vender.');
       p.items=p.items.filter(i=>i.id!==item.id);
       p.gold+=item.price;
       result.events.push(item.name+' vendido por '+item.price+' ouro.');
@@ -258,6 +295,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     insist(!p.battle,'Termine a batalha primeiro.');
     const item=p.items.find(i=>i.id===input.id);
     insist(item&&p.equipped[item.slot]===item.id,'Esse item não está equipado.');
+    insist(canAddToBag(p),'Mochila cheia. Libere um espaço antes de desequipar.');
     delete p.equipped[item.slot];
     result.events.push(item.name+' desequipado.');
     return result;
@@ -274,8 +312,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     insist(item&&p.level>=item.level&&(!item.class||item.class===p.class),'Equipamento incompatível.');
     const weapon=p.items.find(i=>i.id===p.equipped['Arma principal']);
     insist(item.slot!=='Mão secundária'||!weapon?.twoHanded,'A arma ocupa as duas mãos.');
-    p.equipped[item.slot]=item.id;
-    if(item.twoHanded) delete p.equipped['Mão secundária'];
+    const equipped={...p.equipped,[item.slot]:item.id};
+    if(item.twoHanded) delete equipped['Mão secundária'];
+    insist(bagUsed(p,equipped)<=Math.max(bagCapacity(p),bagUsed(p)),'Mochila cheia. Libere espaço para a troca.');
+    p.equipped=equipped;
     result.events.push(item.name+' equipado.');
     return result;
   }
@@ -443,17 +483,12 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     p.battle=null;
     if(!p.dungeon) for(const unit of units) p.respawn[unit.spawn]=now+8_000;
     const kind=spawns[battle.spawn].kind;
-    if(!battleRegion){
-      const stash=p.materials??={};
-      for(const unit of units){
-        const material=spawns[unit.spawn].kind;
-        stash[material]=(stash[material]??0)+1;
-      }
+    if(battleRegion) award({kind:'stack',id:`region:${battleRegion.id}`,quantity:units.length});
+    else for(const unit of units){
+      award({kind:'stack',id:`material:${spawns[unit.spawn].kind}`,quantity:1});
     }
     if(battleRegion){
       const world=p.world??={};
-      const resources=world.resources??={};
-      resources[battleRegion.id]=(resources[battleRegion.id]??0)+units.length;
       const progress=world.quests?.[battleRegion.id];
       if(progress&&!progress.claimed) progress.kills=Math.min(progress.kills+units.length,3);
       if(m.tier==='boss'){
@@ -479,18 +514,16 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const item=loot(p.class,unit.spawn,random);
       return item?[item]:[];
     });
-    const received=drops.slice(0,Math.max(0,24-p.items.length));
-    p.items.push(...received);
+    const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<0.12?1:0;
-    p.potions+=potions;
+    if(potions) award({kind:'stack',id:'supply:health',quantity:potions});
     let questProgress:number|undefined;
     if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
       const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
-    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,material:battleRegion?.material??materials[kind],item:received[0],items:received,potions,levels,questProgress,dungeonStage,dungeonComplete};
+    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,material:battleRegion?.material??materials[kind],item:received[0],items:received,recovery:overflow,potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';
-    if(drops.length>received.length) result.events.push('Inventário cheio. Equipamento não recolhido.');
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
 

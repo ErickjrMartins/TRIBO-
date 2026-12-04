@@ -1,3 +1,5 @@
+import {atMerchant,canAddToBag,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type StackDefinition} from '../shared/inventory.js';
+import {backpackView} from './backpack.js';
 import {shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
 import './style.css';
 import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
@@ -5,7 +7,7 @@ import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {equipmentIcon,itemIcon} from './item-icon.js';
-import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,potionPrice,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
 import {canUsePortal,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
@@ -246,64 +248,107 @@ function boostButtons(p:Player,after?:()=>void){
 }
 function inventory(){
   const p=save!.state;
-  const order=document.createElement('select');
-  order.setAttribute('aria-label','Ordenar inventário');
-  for(const [value,label] of [['slot','Categoria'],['rarity','Raridade'],['level','Nível']]){
-    order.add(new Option(label,value));
+  const active=boostKeys.flatMap(key=>{
+    const seconds=Math.ceil(((p.boostExpires?.[key]??0)-Date.now())/1000);
+    return seconds>0?[text('small',boosts[key].name+' · '+seconds+' s restantes')]:[];
+  });
+  if(p.xpVictories) active.push(text('small','Bônus de XP · '+p.xpVictories+' vitórias restantes'));
+  const view=backpackView(p,{
+    equipment:item=>itemDetails(item),stack:stackDetails,stackIcon:inventoryStackIcon,
+    recovery:recoveryBox,equipped:playerPanel,expand:confirmBagExpansion,close:()=>modal.close(),
+  });
+  if(active.length){
+    const status=text('div','','bag-effects');
+    status.append(...active);
+    view.prepend(status);
   }
-  const grid=text('div','','inventory-grid');
-  const potions=button('Usar poção · '+p.potions,()=>void act('potion',{},inventory),'secondary');
-  potions.prepend(itemIcon('potion'));
-  potions.disabled=!p.potions||p.hp>=stats(p)[0];
-  const mana=button('Usar poção de mana · '+(p.manaPotions??0),()=>void act('manaPotion',{},inventory),'secondary');
-  mana.prepend(supplyIcon('mana'));
-  mana.disabled=!p.manaPotions||p.mp>=stats(p)[1];
-  const elixir=button('Usar elixir de experiência · '+(p.xpElixirs??0),()=>void act('drinkXp',{},inventory),'secondary');
-  elixir.prepend(supplyIcon('experience'));
-  elixir.disabled=!p.xpElixirs||Boolean(p.xpVictories)||p.level>=50;
-  const counts=Object.entries(p.materials??{}) as [keyof typeof materials,number][];
-  const components=counts.map(([kind,count])=>rewardTile(materials[kind],count,'material'));
-  for(const region of regions){
-    const amount=p.world?.resources?.[region.id]??0;
-    if(amount) components.push(rewardTile(region.material,amount,'material'));
-  }
-  function drawItems(){
-    const items=[...p.items].sort((a,b)=>{
-      if(order.value==='rarity') return rarities.indexOf(b.rarity)-rarities.indexOf(a.rarity);
-      if(order.value==='level') return b.level-a.level;
-      return a.slot.localeCompare(b.slot);
-    });
-    grid.replaceChildren(...items.map(item=>{
-      const equipped=p.equipped[item.slot]===item.id;
-      const card=button(item.name,()=>itemDetails(item),'inventory-item');
-      card.dataset.rarity=item.rarity;
-      card.prepend(equipmentIcon(item));
-      card.append(text('small',equipped?'Equipado':item.rarity+' · Nv. '+item.level));
-      return card;
-    }));
-  }
-  order.onchange=drawItems;
-  drawItems();
-  show('Inventário',[text('p',p.items.length+'/24 equipamentos'),order,potions,mana,elixir,...boostButtons(p,inventory),...(p.xpVictories?[text('p','Bônus de XP: '+p.xpVictories+' vitórias restantes.')]:[]),grid,...components]);
+  show('Mochila',[view]);
 }
-
+function confirmBagExpansion(){
+  const p=save!.state;
+  const next=nextBagTier(p);
+  if(!next) return;
+  const confirm=button('Confirmar expansão',()=>void act('expandBag',{},inventory));
+  confirm.disabled=p.gold<next.cost;
+  show('Ampliar mochila',[text('p',next.capacity+' espaços por '+next.cost.toLocaleString('pt-BR')+' ouro.'),
+    text('p','Saldo atual · '+p.gold.toLocaleString('pt-BR')+' ouro'),confirm,button('Voltar à mochila',inventory,'secondary')]);
+}
+function inventoryStackIcon(stack:StackDefinition){
+  return stack.kind==='supply'?supplyIcon(stack.key):itemIcon('material');
+}
+function favoriteButton(id:string,back:()=>void){
+  const favorite=isFavorite(save!.state,id);
+  return button(favorite?'Remover dos favoritos':'Favoritar',()=>void act('favoriteItem',{id,favorite:!favorite},back),'secondary');
+}
+function stackDetails(stack:StackDefinition){
+  const p=save!.state;
+  const back=()=>stackQuantity(save!.state,stack)>0?stackDetails(stack):inventory();
+  const icon=inventoryStackIcon(stack);
+  icon.classList.add('bag-preview');
+  const actions:HTMLElement[]=[];
+  if(stack.kind==='supply'){
+    const key=stack.key;
+    if(key!=='arcane'||p.class==='mago'){
+      const a=stats(p);
+      const action=key==='health'?'potion':key==='mana'?'manaPotion':key==='experience'?'drinkXp':'drinkBoost';
+      const use=button('Utilizar',()=>void act(action,{boost:key},back));
+      use.disabled=key==='health'?p.hp>=a[0]:key==='mana'?p.mp>=a[1]:
+        key==='experience'?p.level>=50||Boolean(p.xpVictories):(p.boostExpires?.[key]??0)>Date.now();
+      actions.push(use);
+    }
+  }
+  show(stack.name,[icon,text('p',stack.description),text('p','Comum · Quantidade '+stackQuantity(p,stack)),
+    text('p','Nível necessário 1 · Classe '+(stack.key==='arcane'?'Mago':'Todas')),...actions,
+    favoriteButton(stack.id,back),button('Voltar à mochila',inventory,'secondary')]);
+}
+function recoveryBox(){
+  const p=save!.state;
+  const entries=(p.backpack?.recovery??[]).map(entry=>{
+    const stack=entry.kind==='stack'?stackDefinition(entry.id):undefined;
+    const name=entry.kind==='equipment'?entry.item.name:stack!.name;
+    const claim=button('Recolher '+name,()=>void act('claimRecovery',{id:recoveryKey(entry)},recoveryBox),'inventory-item');
+    claim.prepend(entry.kind==='equipment'?equipmentIcon(entry.item):inventoryStackIcon(stack!));
+    claim.append(text('small',entry.kind==='equipment'?entry.item.rarity:'Quantidade '+entry.quantity));
+    claim.disabled=!canAddToBag(p,stack);
+    return claim;
+  });
+  const grid=text('div','','inventory-grid');
+  grid.append(...entries);
+  show('Caixa de recuperação',[text('p',entries.length?
+    'As recompensas ficam guardadas aqui até você ter espaço para recolher.':'Todas as recompensas foram recolhidas.'),
+    grid,button('Voltar à mochila',inventory,'secondary')]);
+}
 function itemDetails(item:Item,returnToShop?:()=>void,back=inventory){
   const p=save!.state;
   const equipped=p.equipped[item.slot]===item.id;
+  const favorite=isFavorite(p,equipmentKey(item));
   const current=p.items.find(other=>p.equipped[item.slot]===other.id);
   const deltas=new Map<number,number>();
   for(const [stat,bonus] of itemStats(item)) deltas.set(stat,bonus);
   if(current) for(const [stat,bonus] of itemStats(current)) deltas.set(stat,(deltas.get(stat)??0)-bonus);
   const comparison=[...deltas].filter(([,delta])=>delta!==0).map(([stat,delta])=>
     text('p',statLabel(stat,delta),delta>0?'gain':'loss'));
-  const action=returnToShop
-    ?button('Confirmar venda · '+item.price+' ouro',()=>void act('sell',{id:item.id},returnToShop))
-    :button(equipped?'Desequipar':'Equipar',()=>void act(equipped?'unequip':'equip',{id:item.id},back));
-  action.disabled=returnToShop?equipped||item.price<=0:!equipped&&(p.level<item.level||Boolean(item.class&&item.class!==p.class));
-  show(item.name,[equipmentIcon(item),text('p',item.slot+' · '+item.rarity+' · Nv. '+item.level+(equipped?' · Equipado':'')),
-    text('p','Origem: '+item.origin+' · Venda: '+item.price+' ouro'),
+  const actions:HTMLElement[]=[];
+  if(!returnToShop&&(equipped||p.level>=item.level&&(!item.class||item.class===p.class))){
+    const action=button(equipped?'Desequipar':'Equipar',()=>void act(equipped?'unequip':'equip',{id:item.id},back));
+    if(equipped&&!canAddToBag(p)){
+      action.disabled=true;
+      actions.push(text('small','Libere um espaço na mochila para desequipar.'));
+    }
+    actions.push(action);
+  }
+  if(!equipped&&!favorite&&item.price>0&&atMerchant(p)){
+    actions.push(button('Confirmar venda · '+item.price+' ouro',()=>void act('sell',{id:item.id},returnToShop??back)));
+  }
+  const icon=equipmentIcon(item);
+  icon.classList.add('bag-preview');
+  show(item.name,[icon,text('p',item.description??'Equipamento para '+item.slot.toLowerCase()+'. Seus bônus são aplicados enquanto estiver equipado.'),
+    text('p',item.rarity+' · Nível necessário '+item.level+(equipped?' · Equipado':'')),
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
-    ...itemStats(item).map(([stat,bonus])=>text('p',statLabel(stat,bonus),'gain')),...comparison,action,
+    text('p','Origem: '+item.origin+(item.price>0?' · Venda: '+item.price+' ouro':'')),
+    ...(favorite?[text('small','Favorito · Protegido contra venda','gain')]:[]),
+    ...itemStats(item).map(([stat,bonus])=>text('p',statLabel(stat,bonus),'gain')),...comparison,...actions,
+    favoriteButton(equipmentKey(item),()=>itemDetails(item,returnToShop,back)),
     button(returnToShop?'Voltar à loja':'Voltar',returnToShop??back,'secondary')]);
 }
 
@@ -338,6 +383,7 @@ function shop(title:string){
     details.prepend(equipmentIcon(item));
     details.append(text('small',item.rarity+' · Nv. '+item.level));
     details.append(equipped?text('small','Equipado','equipped-badge'):text('small',item.price+' ouro'));
+    if(isFavorite(p,equipmentKey(item))) details.append(text('small','Favorito','equipped-badge'));
     grid.append(details);
   }
   show(title,[text('p',p.gold+' ouro · '+p.potions+' poções de vida'),text('h3','Comprar'),products,
@@ -352,7 +398,7 @@ function supplyIcon(key:Supply){
 function purchaseDetails(title:string,id:string,name:string,cost:number,description:string,icon:HTMLElement,consumable=true){
   const p=save!.state;
   const buy=button('Comprar · '+cost+' ouro',()=>void act('purchase',{id},()=>shop(title)));
-  buy.disabled=p.gold<cost||(!consumable&&p.items.length>=24);
+  buy.disabled=p.gold<cost||!canAddToBag(p,consumable?stackDefinition('supply:'+id):undefined);
   show(name,[icon,text('p',description),text('p',p.gold+' ouro disponíveis'),buy,button('Voltar à loja',()=>shop(title),'secondary')]);
 }
 
@@ -518,7 +564,11 @@ function showVictory(reward:Reward,events:string[]){
   const notes=[text('p',reward.monster+' derrotado.'),rewards];
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
-  for(const event of events.filter(event=>event.includes('Inventário cheio')||event.startsWith('Portal liberado'))) notes.push(text('p',event));
+  for(const event of events.filter(event=>event.includes('Mochila cheia')||event.startsWith('Portal liberado'))) notes.push(text('p',event));
+  if(reward.recovery?.length){
+    const names=[...new Set(reward.recovery.map(entry=>entry.kind==='equipment'?entry.item.name:stackDefinition(entry.id)!.name))];
+    notes.push(text('small','Na caixa: '+names.join(', ')),button('Abrir caixa de recuperação',recoveryBox,'secondary'));
+  }
   if(reward.levels){
     const gains=classes[p.class].growth.flatMap((value,i)=>value?[attributes[i]+' +'+value*reward.levels]:[]);
     notes.push(text('strong','Nível '+p.level,'level-reward'),text('p',gains.join(' · '),'gain'));
