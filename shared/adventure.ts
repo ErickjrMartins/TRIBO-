@@ -1,3 +1,4 @@
+import type {RecoveryEntry} from './inventory.js';
 import type {Item,Player,Point} from './game.js';
 
 export const landmarks = {
@@ -20,6 +21,6 @@ export function questStatus(p:Player){
   return p.quest.kills>=quest.count?'ready':'active';
 }
 
-export type TurnFeedback={target:'hero'|'foe';amount:number;critical?:boolean;kind:'hit'|'heal'};
-export type Reward={monster:string;xp:number;gold:number;material:string;item?:Item;potions:number;levels:number;questProgress?:number;dungeonStage?:number;dungeonComplete?:boolean};
+export type TurnFeedback={target:'hero'|'foe';amount:number;enemy?:number;critical?:boolean;kind:'hit'|'heal'|'miss'};
+export type Reward={monster:string;xp:number;gold:number;material:string;materialCount?:number;item?:Item;items?:Item[];recovery?:RecoveryEntry[];potions:number;levels:number;questProgress?:number;dungeonStage?:number;dungeonComplete?:boolean};
 export type Presence=Pick<Player,'name'|'class'|'female'|'level'> & {id:string;pos:Point};
