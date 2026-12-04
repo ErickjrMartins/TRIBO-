@@ -1,4 +1,8 @@
+import {creatureTexture} from '../shared/creatures.js';
+import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
+import {preloadRegions,RegionalMap} from './region-scene.js';
+import {regionAt,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import treeArt from './map-art/freixo.webp';
 import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
@@ -9,20 +13,37 @@ import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js
 
 const tile=32;
 const initialZoom=1.05;
+const minZoom=.12;
+const mapAngles=[0,-.38,.38];
+const grassSpan=512;
+type ViewBounds={left:number;top:number;right:number;bottom:number};
+const angleBetween=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x);
+const angleDelta=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+
 export type FigureKind = Player['class'] | keyof typeof monsters;
 const artwork = Object.fromEntries(
   Object.entries(import.meta.glob<string>('./art/*.webp',{eager:true,query:'?url',import:'default'}))
     .map(([path,url])=>[path.slice('./art/'.length,-'.webp'.length),url]),
 );
 
+const creatureAssets=import.meta.glob<string>('./creature-art/*.webp',{eager:true,query:'?url',import:'default'});
+export function creatureArt(id:number){
+  const image=new Image();
+  const texture=creatureTexture(id);
+  image.src=artwork[texture]??creatureAssets['./creature-art/'+String(id).padStart(2,'0')+'.webp'];
+  image.alt='';
+  return image;
+}
+
 function figureKey(kind:FigureKind,female=false){
   if(kind==='mago') return female?'maga-feminina':'mago-masculino';
   return kind+(female?'-f':'');
 }
 
-export function figure(kind:FigureKind,female=false,pose=''){
+export function figure(kind:FigureKind,female=false,pose='',style?:string){
   const image=document.createElement('img');
-  image.src=artwork[figureKey(kind,female)+pose];
+  const key=figureKey(kind,female)+pose;
+  image.src=(style&&artwork[key+'-'+style])||artwork[key];
   image.alt='';
   return image;
 }
@@ -38,6 +59,17 @@ export class World extends Phaser.Scene {
   player?:Phaser.GameObjects.Image;
   enemies:Phaser.GameObjects.GameObject[]=[];
   private position?:Point;
+  private staff?:string;
+  private regional=regions.map(region=>new RegionalMap(this,region));
+  private zoomBeforePreview?:number;
+  private angle=0;
+  private yaw=0;
+  private pitch=0;
+  private mapZoom=initialZoom;
+  private perspective={scale:1,vertical:1,depth:0};
+  private grass=new Map<string,Phaser.GameObjects.Image>();
+  private grassBounds='';
+  onRegionService=(id:Service,region?:Region)=>{};
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
   private visibleSpawns:number[]=[];
@@ -52,12 +84,17 @@ export class World extends Phaser.Scene {
   onWalk=(moving:boolean)=>{};
   preload(){
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
+    preloadRegions(this.load);
+    for(const [path,url] of Object.entries(creatureAssets)){
+      this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
+    }
     this.load.image('freixo-tree',treeArt);
     this.load.image('freixo-camp',campArt);
     this.load.image('freixo-shop',shopArt);
     this.load.image('freixo-crypt',cryptArt);
   }
   create(){
+    this.makeGrassTexture();
     const ground=this.add.graphics().setDepth(-1_000_000);
     const decoration=new Phaser.Math.RandomDataGenerator(['vale-expandido']);
     for(const area of [...areas].reverse()){
@@ -139,20 +176,75 @@ export class World extends Phaser.Scene {
         color:'#f2d083',stroke:'#151915',strokeThickness:3}).setOrigin(.5,1).setDepth(2000);
       this.landmarks.set(id,label);
     }
+    const portal=center(worldPortal);
+    this.add.image(portal.x,portal.y,'freixo-crypt').setDisplaySize(30,35).setDepth(portal.y);
+    this.add.text(portal.x,portal.y+14,'Portal de viagem',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
     const camera=this.cameras.main;
-    camera.setZoom(initialZoom);
+    this.applyCamera();
+    camera.disableCull=true;
     let viewport={width:camera.width,height:camera.height};
     this.scale.on(Phaser.Scale.Events.RESIZE,()=>{
       const x=camera.scrollX+viewport.width/2,y=camera.scrollY+viewport.height/2;
       viewport={width:camera.width,height:camera.height};
+      this.applyCamera();
       camera.centerOn(x,y);
     });
+    for(const region of this.regional) region.create();
     this.registerGestures();
     this.onReady();
   }
 
+  update(){
+    const view=this.viewBounds();
+    this.updateGrass(view);
+    for(const region of this.regional) region.update(view);
+  }
+
+  private viewBounds():ViewBounds{
+    const camera=this.cameras.main;
+    const x=camera.scrollX+camera.width/2,y=camera.scrollY+camera.height/2;
+    const cos=Math.abs(Math.cos(this.yaw)),sin=Math.abs(Math.sin(this.yaw));
+    const dx=(camera.width*cos+camera.height*sin)/(2*camera.zoomX);
+    const dy=(camera.width*sin+camera.height*cos)/(2*camera.zoomY);
+    return {left:x-dx,top:y-dy,right:x+dx,bottom:y+dy};
+  }
+
+  private makeGrassTexture(){
+    const texture=this.textures.createCanvas('background-grass',256,256)!;
+    const ctx=texture.context;
+    const random=new Phaser.Math.RandomDataGenerator(['campos-freixo']);
+    ctx.fillStyle='#3e5140';
+    ctx.fillRect(0,0,256,256);
+    for(let dot=0;dot<6500;dot++){
+      ctx.fillStyle=random.pick(['#495b45','#41523a','#4b5944','#384b3a','#566047']);
+      ctx.fillRect(random.between(0,255),random.between(0,255),random.between(1,3),random.between(1,2));
+    }
+    texture.refresh();
+  }
+
+  private updateGrass({left,top,right,bottom}:ViewBounds){
+    const x0=Math.floor(left/grassSpan),x1=Math.floor(right/grassSpan);
+    const y0=Math.floor(top/grassSpan),y1=Math.floor(bottom/grassSpan);
+    const bounds=[x0,x1,y0,y1].join(',');
+    if(bounds===this.grassBounds) return;
+    this.grassBounds=bounds;
+    const visible=new Set<string>();
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+      const key=x+','+y;
+      visible.add(key);
+      if(this.grass.has(key)) continue;
+      this.grass.set(key,this.add.image(x*grassSpan,y*grassSpan,'background-grass')
+        .setOrigin(0).setDisplaySize(grassSpan,grassSpan).setDepth(-1_010_000));
+    }
+    for(const [key,patch] of this.grass){
+      if(visible.has(key)) continue;
+      patch.destroy();
+      this.grass.delete(key);
+    }
+  }
+
   private screenPoint(event:PointerEvent|WheelEvent):Point|undefined{
-    const box=this.game.canvas.getBoundingClientRect();
+    const box=this.game.canvas.parentElement!.getBoundingClientRect();
     const camera=this.cameras.main;
     if(!camera||!box.width||!box.height) return;
     return {x:(event.clientX-box.left)*camera.width/box.width,y:(event.clientY-box.top)*camera.height/box.height};
@@ -161,15 +253,47 @@ export class World extends Phaser.Scene {
   private worldPoint(screen:Point):Point{
     const camera=this.cameras.main;
     const x=camera.width/2,y=camera.height/2;
-    return {x:camera.scrollX+x+(screen.x-x)/camera.zoom,y:camera.scrollY+y+(screen.y-y)/camera.zoom};
+    const {scale,vertical,depth}=this.perspective;
+    // Undo the canvas perspective before applying the inverse Phaser rotation and zoom.
+    const offset=screen.y-y;
+    const dy=offset/(scale*vertical+depth*offset);
+    const dx=(screen.x-x)*(1-depth*dy)/scale;
+    const cos=Math.cos(this.yaw),sin=Math.sin(this.yaw);
+    return {
+      x:camera.scrollX+x+(dx*cos+dy*sin)/camera.zoomX,
+      y:camera.scrollY+y+(-dx*sin+dy*cos)/camera.zoomY,
+    };
   }
 
-  private zoomAt(factor:number,previous:Point,next=previous){
+  private applyCamera(){
+    const camera=this.cameras.main;
+    const vertical=1-.36*this.pitch;
+    const shear=.66*this.pitch;
+    const scale=(1+shear/2)/vertical+.035*this.pitch;
+    const depth=shear/Math.max(camera.height,1);
+    this.perspective={scale,vertical,depth};
+    this.game.canvas.style.transform=this.pitch?
+      `matrix3d(${scale},0,0,0,0,${scale*vertical},0,${-depth},0,0,1,0,0,0,0,1)`:'';
+    camera.setRotation(this.yaw).setZoom(this.mapZoom/scale);
+  }
+
+  cycleAngle(){
+    this.angle=(this.angle+1)%3;
+    this.yaw=mapAngles[this.angle];
+    this.pitch=this.angle?.92:0;
+    this.applyCamera();
+    return ['Vista de cima','Vista inclinada à esquerda','Vista inclinada à direita'][this.angle];
+  }
+
+  private zoomAt(factor:number,previous:Point,next=previous,yaw=0,pitch=0){
     const camera=this.cameras.main;
     camera.stopFollow();
     this.following=false;
     const anchor=this.worldPoint(previous);
-    camera.setZoom(Phaser.Math.Clamp(camera.zoom*factor,.32,3.5));
+    this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minZoom,3.5);
+    this.yaw=angleDelta(0,this.yaw+yaw);
+    this.pitch=Phaser.Math.Clamp(this.pitch+pitch,0,1);
+    this.applyCamera();
     const target=this.worldPoint(next);
     camera.setScroll(camera.scrollX+anchor.x-target.x,camera.scrollY+anchor.y-target.y);
   }
@@ -184,11 +308,37 @@ export class World extends Phaser.Scene {
     const camera=this.cameras.main;
     camera.stopFollow();
     this.following=false;
+    if(this.zoomBeforePreview!==undefined){
+      this.mapZoom=this.zoomBeforePreview;
+      this.applyCamera();
+      this.zoomBeforePreview=undefined;
+    }
     camera.centerOn(this.player.x,this.player.y);
+  }
+
+  previewRegion(region:Region){
+    const camera=this.cameras.main;
+    this.zoomBeforePreview??=this.mapZoom;
+    camera.stopFollow();
+    this.following=false;
+    const width=region.width*tile,height=region.height*tile;
+    this.mapZoom=Math.max(minZoom,Math.min((camera.width-36)/(width+72),(camera.height-96)/height));
+    this.applyCamera();
+    camera.centerOn(region.x*tile+width/2,region.y*tile+height/2);
   }
 
   private select(screen:Point){
     const point=this.worldPoint(screen);
+    const tilePoint={x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)};
+    const region=regionAt(tilePoint);
+    if(region){
+      for(const id of Object.keys(services) as Service[]){
+        if(id!=='boss'&&separation(point,center(spot(region,id)))<=15){this.onRegionService(id,region);return;}
+      }
+    }else if(separation(point,center(worldPortal))<=15){
+      this.onRegionService('portal');
+      return;
+    }
     for(const [id,position] of Object.entries(landmarks) as [Landmark,typeof landmarks[Landmark]][]){
       if(separation(point,center(position))<=14){this.onLandmark(id);return;}
     }
@@ -203,7 +353,7 @@ export class World extends Phaser.Scene {
     if(Math.abs(point.x-center(home).x)<23&&Math.abs(point.y-(home.y*tile-18))<13){
       this.onRest();return;
     }
-    this.onMove({x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)});
+    this.onMove(tilePoint);
   }
 
   private registerGestures(){
@@ -213,14 +363,21 @@ export class World extends Phaser.Scene {
     const pointers=new Map<number,Point>();
     let origin:Point|undefined;
     let dragged=false;
+    let gestureStart:{mid:Point;span:number;angle:number}|undefined;
+    let gestureMode:'tilt'|'navigate'|undefined;
     canvas.addEventListener('pointerdown',event=>{
-      if(event.button!==0) return;
+      if(event.button!==0||pointers.size>=2) return;
       const point=this.screenPoint(event);
       if(!point) return;
       canvas.setPointerCapture(event.pointerId);
       if(!pointers.size){origin=point;dragged=false;}
       else dragged=true;
       pointers.set(event.pointerId,point);
+      if(pointers.size===2){
+        const [a,b]=[...pointers.values()];
+        gestureStart={mid:average(a,b),span:separation(a,b),angle:angleBetween(a,b)};
+        gestureMode=undefined;
+      }
     },options);
     canvas.addEventListener('pointermove',event=>{
       const before=pointers.get(event.pointerId);
@@ -229,9 +386,27 @@ export class World extends Phaser.Scene {
       if(!after) return;
       pointers.set(event.pointerId,after);
       const other=[...pointers].find(([id])=>id!==event.pointerId)?.[1];
-      if(other){
-        const previousSpan=separation(before,other);
-        if(previousSpan>0) this.zoomAt(separation(after,other)/previousSpan,average(before,other),average(after,other));
+      if(other&&gestureStart){
+        const [a,b]=[...pointers.values()];
+        const previousMid=average(before,other),mid=average(after,other);
+        const span=separation(a,b);
+        if(!gestureMode){
+          const movedY=mid.y-gestureStart.mid.y;
+          const size=Math.abs(span-gestureStart.span);
+          const turn=Math.abs(angleDelta(gestureStart.angle,angleBetween(a,b)));
+          if(Math.abs(movedY)>14&&Math.abs(movedY)>Math.abs(mid.x-gestureStart.mid.x)*1.6&&size<8&&turn<.13){
+            gestureMode='tilt';
+          }else if(size>=10||turn>=.14||separation(mid,gestureStart.mid)>20){
+            gestureMode='navigate';
+          }else return;
+        }
+        if(gestureMode==='tilt'){
+          this.zoomAt(1,previousMid,previousMid,0,(mid.y-previousMid.y)/145);
+        }else{
+          const previousSpan=separation(before,other);
+          if(previousSpan>0) this.zoomAt(span/previousSpan,previousMid,mid,
+            angleDelta(angleBetween(before,other),angleBetween(after,other)));
+        }
       }else if(dragged||(origin&&separation(origin,after)>7)){
         this.zoomAt(1,before,after);
         dragged=true;
@@ -251,7 +426,11 @@ export class World extends Phaser.Scene {
     canvas.addEventListener('wheel',event=>{
       event.preventDefault();
       const point=this.screenPoint(event);
-      if(point) this.zoomAt(Math.exp(-Phaser.Math.Clamp(event.deltaY,-120,120)*.0035),point);
+      if(!point) return;
+      const delta=Phaser.Math.Clamp(event.deltaY,-120,120);
+      if(event.shiftKey) this.zoomAt(1,point,point,delta*.0035);
+      else if(event.altKey) this.zoomAt(1,point,point,0,delta*.0035);
+      else this.zoomAt(Math.exp(-delta*.0035),point);
     },{...options,passive:false});
     const teardown=()=>controller.abort();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,teardown);
@@ -295,7 +474,7 @@ export class World extends Phaser.Scene {
   }
 
   updateState(p:Player,path:Point[]=[]){
-    for(const enemy of this.enemies) enemy.destroy();
+    for(const enemy of this.enemies){this.tweens.killTweensOf(enemy);enemy.destroy();}
     this.enemies=[];
     this.visibleSpawns=[];
     const status=questStatus(p);
@@ -304,8 +483,12 @@ export class World extends Phaser.Scene {
     const spawn=center(p.pos);
     const camera=this.cameras.main;
     const previous=this.position;
+    const staff=staffStyle(p);
+    const changedStaff=this.staff!==staff;
+    this.staff=staff;
+    const texture=(pose='')=>key+pose+(staff?'-'+staff:'');
     const shade=this.playerShadow??=this.add.ellipse(spawn.x,spawn.y+10,29,12,0x11221a,.82).setDepth(spawn.y-1);
-    const player=this.player??=this.add.image(spawn.x,spawn.y,key).setOrigin(.5,.65).setDepth(spawn.y+1);
+    const player=this.player??=this.add.image(spawn.x,spawn.y,texture()).setOrigin(.5,.65).setDepth(spawn.y+1);
     this.position=p.pos;
     if(path.length){
       this.moving?.stop();
@@ -318,33 +501,41 @@ export class World extends Phaser.Scene {
         onComplete:()=>{if(this.following) this.recenter();this.onWalk(false);},
         tweens:path.map(pt=>{
           const target=center(pt);
-          return {...target,duration:65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
+          return {...target,duration:path.length>60?Math.max(12,4000/path.length):65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
             const sideways=target.x!==player.x;
             const suffix=sideways?'-side':target.y<player.y?'-back':'';
-            player.setTexture(key+suffix).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
+            player.setTexture(texture(suffix)).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
             fitSprite(player,33,40);
           }};
         }),
       });
-    }else if(!previous||previous.x!==p.pos.x||previous.y!==p.pos.y){
+    }else if(changedStaff||!previous||previous.x!==p.pos.x||previous.y!==p.pos.y){
       this.moving?.stop();
       this.onWalk(false);
-      player.setTexture(key).setFlipX(false).setPosition(spawn.x,spawn.y).setDepth(spawn.y+1);
+      player.setTexture(texture()).setFlipX(false).setPosition(spawn.x,spawn.y).setDepth(spawn.y+1);
       fitSprite(player,33,40);
       shade.setPosition(spawn.x,spawn.y+10).setDepth(spawn.y-1);
       this.recenter();
     }
+    const labeledPacks=new Set<string>();
     spawns.forEach((enemy,id)=>{
-      if((p.respawn[id]??0)>Date.now()) return;
+      if(enemy.dungeonOnly||(p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
       const m=encounter(id);
       const shadow=this.add.ellipse(x,y+10,26,10,0x15201b,.72).setDepth(y-1);
-      const sprite=this.add.image(x,y,enemy.kind).setDepth(y);
+      const custom=enemy.creature?creatureTexture(enemy.creature):enemy.region&&enemy.index===5?enemy.region+'/creature':'';
+      const sprite=this.add.image(x,y,custom||enemy.kind).setDepth(y);
       fitSprite(sprite,m.tier==='boss'?43:30,m.tier==='boss'?43:33);
+      if(m.tier!=='boss'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) this.tweens.add({
+        targets:sprite,y:y-2,duration:1350,yoyo:true,repeat:-1,delay:(id*137)%450,ease:'Sine.inOut',
+      });
       if(m.tier==='elite') sprite.setTint(0xf4b37c);
-      const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level,{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
-      this.enemies.push(shadow,sprite,label);
+      this.enemies.push(shadow,sprite);
+      if(enemy.pack&&labeledPacks.has(enemy.pack)) return;
+      if(enemy.pack) labeledPacks.add(enemy.pack);
+      const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level+(enemy.groupSize&&enemy.groupSize>1?' · '+enemy.groupSize+'×':''),{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
+      this.enemies.push(label);
     });
   }
 }
