@@ -51,3 +51,7 @@ Os 45 PNGs RGBA de 264 × 264 de `TRIBO_Prompt_05_Assets.zip` conservam seu cont
 ### Prompt 06/24 · Especiais de Fúria
 
 O painel de Fúria usa três ícones originais do ZIP em `client/fury-art`. A espada e as flechas que caem usam efeitos animados por código. A bola de fogo do especial reutiliza o sprite de projétil existente. Os efeitos são sobrepostos à arena.
+
+### Prompt 07/24 · Livros de habilidades
+
+Os 15 PNGs originais do ZIP de livros ficam em `client/book-art` por classe e aparecem na mochila, na loja, nas fichas e nas recompensas. Os 24 ícones do ZIP de habilidades anterior ficam em `client/skill-art` e identificam as técnicas na árvore e no menu de combate.

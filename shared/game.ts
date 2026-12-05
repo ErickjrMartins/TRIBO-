@@ -1,15 +1,17 @@
 import {equippedSlot,type EquipmentSlot} from './equipment.js';
 import type {Backpack} from './inventory.js';
 import type {Gem} from './gems.js';
+import type {BookId} from './books.js';
+import {furyMageName,knowsSkill,skillsFor} from './skills.js';
 import {creatureName,creatures} from './creatures.js';
 import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
-const furyNames={guerreiro:'Espada da Justiça',arqueiro:'Chuva Mortal',mago:'Ira dos Deuses'} as const;
+const furyNames={guerreiro:'Espada da Justiça',arqueiro:'Chuva Mortal',mago:furyMageName} as const;
 export const classes = {
-  guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:['Golpe Poderoso','Corte Duplo','Impacto de Escudo']},
-  arqueiro: {name:'Arqueiro', feminine:'Arqueira', base:[110,60,24,8,9,10,18,10], growth:[12,6,4,1,2,2,3,0], weapon:'Arco', skills:['Tiro Preciso','Tiro Duplo','Flecha Venenosa']},
-  mago: {name:'Mago', feminine:'Maga', base:[90,120,8,28,6,18,10,5], growth:[9,15,1,5,1,3,1,0], weapon:'Cajado', skills:['Bola de Fogo','Lança de Gelo',furyNames.mago]},
+  guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:skillsFor.guerreiro.slice(0,3).map(skill=>skill.name)},
+  arqueiro: {name:'Arqueiro', feminine:'Arqueira', base:[110,60,24,8,9,10,18,10], growth:[12,6,4,1,2,2,3,0], weapon:'Arco', skills:skillsFor.arqueiro.slice(0,3).map(skill=>skill.name)},
+  mago: {name:'Mago', feminine:'Maga', base:[90,120,8,28,6,18,10,5], growth:[9,15,1,5,1,3,1,0], weapon:'Cajado', skills:skillsFor.mago.slice(0,3).map(skill=>skill.name)},
 } as const;
-export type Class = keyof typeof classes;
+export type Class = 'guerreiro'|'arqueiro'|'mago';
 export type Point = {x:number;y:number};
 export const home = {x:3,y:9};
 export {terrainAt,route,walkable} from './world-map.js';
@@ -70,15 +72,17 @@ export type Boost=keyof typeof boosts;
 export const boostKeys=Object.keys(boosts) as Boost[];
 export const boostDuration=180_000;
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
-export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:{turns:number;damage:number}};
-export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number};
+type Periodic={turns:number;damage:number};
+type TimedModifier={turns:number;ratio:number};
+export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean};
+export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
   const leader=spawns[id];
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'>){
   const values={...item.modifiers};
@@ -130,15 +134,10 @@ export const isFuryAction=(c:Class,action:unknown,index:unknown)=>
 export function special(c:Class,rank=0){
   return {name:furyNames[c],multiplier:4.5*(1+rank/10),area:true};
 }
-export const skillLevels=[1,5,10];
+export {skillLevels} from './skills.js';
 export function skill(c:Class,index:number,rank=0) {
-  if(c==='mago'&&index===2) return {...special(c,rank),level:skillLevels[index],cost:0,hits:1};
-  return {
-    name:classes[c].skills[index],
-    level:skillLevels[index], cost:(c==='mago'?[12,18]:[8,14,18])[index],
-    multiplier:(c==='mago'?[1.6,1.8]:[1.5,0.9,c==='guerreiro'?1.3:1.2])[index]*(1+rank/10),
-    hits:c!=='mago'&&index===1?2:1,
-  };
+  const value=skillsFor[c][index];
+  return {...value,multiplier:value.multiplier*(1+rank/10)};
 }
 
 export const maxSkillRank=3;
@@ -147,9 +146,12 @@ export function skillPoints(p:Player){
 }
 
 export function skillUpgradeRequirement(p:Player,index:number){
-  if(p.level<skillLevels[index]) return 'Nível '+skillLevels[index]+' necessário';
+  const value=skillsFor[p.class][index];
+  if(!value) return 'Habilidade inválida.';
+  if(p.level<value.level) return 'Nível '+value.level+' necessário';
+  if(!knowsSkill(p,value)) return 'Aprenda a habilidade primeiro';
   if((p.skillRanks?.[index]??0)>=maxSkillRank) return 'Grau máximo';
-  if(index>0&&!p.skillRanks?.[0]) return 'Aprimore '+classes[p.class].skills[0]+' primeiro';
+  if(index>0&&!p.skillRanks?.[0]) return 'Aprimore '+skillsFor[p.class][0].name+' primeiro';
   if(skillPoints(p)<1) return 'Sem pontos disponíveis';
   return '';
 }

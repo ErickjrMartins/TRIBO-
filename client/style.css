@@ -138,6 +138,8 @@ header .orientation-toggle{flex-shrink:0;max-width:8rem}
 .skill-node p{margin:0;font-size:.75rem}
 .skill-node small{font-size:.72rem}
 .skill-node button{font-size:.72rem;padding:3px}
+.skill-icon{width:25px;height:25px;object-fit:contain;vertical-align:middle;image-rendering:pixelated}
+.battle-actions .skill-icon{width:20px;height:20px;margin-inline-end:3px}
 header{gap:8px}
 #world{position:relative}
 #world[aria-busy=true]::after{content:'Carregando mapa…';position:absolute;inset:0;display:grid;place-items:center;font-size:.85rem;color:var(--muted)}
@@ -439,7 +441,12 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
   position:absolute;top:1px;left:1px;padding:1px 3px;border:1px solid #9d542c;border-radius:4px;
   color:#ffca92;background:#392321e8;font-size:.66rem;line-height:1.05;white-space:nowrap;z-index:1;
 }
-.damage-number.outgoing.burn-damage{color:#ff9b68}
+.damage-number.outgoing.periodic-damage.burn{color:#ff9b68}
+.damage-number.outgoing.periodic-damage.bleed{color:#ff8777}
+.technique-status{
+  position:absolute;bottom:1px;left:1px;padding:2px 4px;z-index:1;white-space:nowrap;
+  border:1px solid #74664d;border-radius:4px;background:#241e19e8;color:#ffdf9d;font-size:.62rem;
+}
 @media(max-height:440px){.fury-orb{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.fury-liquid{transition:none}}
 .damage-number{top:0;line-height:1;white-space:nowrap;text-shadow:-1px -1px #25170c,1px 1px #25170c,0 2px 4px #000}

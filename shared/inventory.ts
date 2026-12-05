@@ -5,6 +5,7 @@ import {regionAt,regions,spot,type RegionId} from './regions.js';
 import {supplies,type Supply} from './shop.js';
 import {weaponDefinition} from './weapons.js';
 import {gemKeys,gems,ironFragment,type Gem,type UpgradeMaterial} from './gems.js';
+import {books,type BookId,type SkillBook} from './books.js';
 
 export const backpackTiers=[
   { capacity:40, cost:0 },
@@ -25,11 +26,12 @@ export const backpackCategories={
 } as const;
 export type BackpackCategory=keyof typeof backpackCategories;
 type Material=keyof typeof materials;
-export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`;
+export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|BookId;
 type StackSource=
   | { kind:'supply'; key:Supply }
   | { kind:'material'; key:Material }
   | { kind:'gem'; key:Gem }
+  | { kind:'book'; key:BookId; book:SkillBook }
   | { kind:'region'; key:RegionId };
 export type StackDefinition=StackSource & { id:StackId; name:string; description:string; upgrade?:UpgradeMaterial };
 
@@ -39,6 +41,7 @@ export const stacks:readonly StackDefinition[]=[
     name:materials[key],description:'Material obtido ao derrotar criaturas.',upgrade:key==='goblin'?ironFragment:undefined})),
   ...gemKeys.map(key=>({kind:'gem' as const,key,id:`gem:${key}` as const,
     name:gems[key].name,description:'Material de aprimoramento obtido em batalha.',upgrade:gems[key]})),
+  ...books.map(book=>({kind:'book' as const,key:book.id,id:book.id,name:book.name,description:book.description,book})),
   ...regions.map(region=>({kind:'region' as const,key:region.id,id:`region:${region.id}` as const,
     name:region.material,description:'Material de '+region.name+' usado no ferreiro regional.'})),
 ];
@@ -69,6 +72,7 @@ export const atMerchant=(p:Player)=>{
 export function stackQuantity(p:Player,entry:StackDefinition){
   if(entry.kind==='material') return p.materials?.[entry.key]??0;
   if(entry.kind==='gem') return p.gems?.[entry.key]??0;
+  if(entry.kind==='book') return p.books?.[entry.key]??0;
   if(entry.kind==='region') return p.world?.resources?.[entry.key]??0;
   if(entry.key==='health') return p.potions;
   if(entry.key==='mana') return p.manaPotions??0;

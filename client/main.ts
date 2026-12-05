@@ -5,8 +5,11 @@ import {backpackView} from './backpack.js';
 import {purchaseGearRestriction,shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
+import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook} from '../shared/books.js';
+import {activeSkills,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
+import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,isFuryAction,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {animateFury,furyIcon} from './fury-effects.js';
@@ -283,6 +286,7 @@ function confirmBagExpansion(){
     text('p','Saldo atual · '+p.gold.toLocaleString('pt-BR')+' ouro'),confirm,button('Voltar à mochila',inventory,'secondary')]);
 }
 function inventoryStackIcon(stack:StackDefinition){
+  if(stack.kind==='book') return bookIcon(stack.book.image);
   if(stack.upgrade) return accessoryImage('pedras/'+stack.upgrade.image,'item-icon gem-icon');
   return stack.kind==='supply'?supplyIcon(stack.key):itemIcon('material');
 }
@@ -291,6 +295,10 @@ function favoriteButton(id:string,back:()=>void){
   return button(favorite?'Remover dos favoritos':'Favoritar',()=>void act('favoriteItem',{id,favorite:!favorite},back),'secondary');
 }
 function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
+  if(stack.kind==='book'){
+    showBook(stack.book,exit,shopView);
+    return;
+  }
   const p=save!.state;
   const quantity=stackQuantity(p,stack);
   const back=()=>stackQuantity(save!.state,stack)>0?stackDetails(stack,exit,shopView):exit();
@@ -328,6 +336,39 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
     text('p','Nível necessário 1 · Classe '+(stack.key==='arcane'?'Mago':'Todas')),...actions,
     favoriteButton(stack.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')]);
 }
+function bookInfo(book:SkillBook){
+  const skill=bookSkill(book);
+  const icon=bookIcon(book.image);
+  icon.classList.add('bag-preview');
+  const sources=book.sources.filter(source=>bookSources[source].available).map(source=>bookSources[source].name);
+  return [icon,rarityBadge(book.rarity),text('p',book.description),
+    text('p',classes[skill.role].name+' / '+classes[skill.role].feminine+' · Nível '+skill.level+' · '+skill.cost+' MP'),
+    text('strong',skill.name),text('p',skill.description),text('small','Onde encontrar · '+sources.join(', '))];
+}
+function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
+  const p=save!.state;
+  const stack=stackDefinition(book.id)!;
+  const quantity=stackQuantity(p,stack);
+  const skill=bookSkill(book);
+  const requirement=learnRestriction(p,book);
+  const back=()=>stackQuantity(save!.state,stack)>0?showBook(book,exit,shopView):exit();
+  const learn=button('Aprender habilidade',()=>show('Aprender '+skill.name+'?',[
+    text('p','Uma unidade do livro será consumida e a habilidade ficará aprendida permanentemente.'),
+    button('Confirmar aprendizado',()=>void act('learnSkill',{id:book.id},openSkillTree)),
+    button('Voltar ao livro',back,'secondary'),
+  ],'Cancelar'));
+  learn.disabled=!!requirement||quantity<1;
+  const notes=[...bookInfo(book),text('p','Quantidade '+quantity),text('p','Venda · '+book.price+' ouro por unidade')];
+  if(requirement) notes.push(text('p',requirement));
+  if(isFavorite(p,book.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
+  else if(atMerchant(p)&&quantity>0){
+    const sell=(amount:number,label:string)=>button(label+' · '+amount*book.price+' ouro',
+      ()=>void act('sellBook',{id:book.id,quantity:amount},back));
+    notes.push(sell(1,'Vender 1'));
+    if(quantity>1) notes.push(sell(quantity,'Vender pilha'));
+  }
+  show(book.name,[...notes,learn,favoriteButton(book.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')]);
+}
 function recoveryBox(){
   const p=save!.state;
   const entries=(p.backpack?.recovery??[]).map(entry=>{
@@ -335,7 +376,7 @@ function recoveryBox(){
     const name=entry.kind==='equipment'?entry.item.name:stack!.name;
     const claim=button('Recolher '+name,()=>void act('claimRecovery',{id:recoveryKey(entry)},recoveryBox),'inventory-item');
     claim.prepend(entry.kind==='equipment'?equipmentIcon(entry.item):inventoryStackIcon(stack!));
-    const rarity=entry.kind==='equipment'?entry.item.rarity:stack?.upgrade?.rarity;
+    const rarity=entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.upgrade?.rarity;
     if(rarity){
       applyRarity(claim,rarity);
       claim.append(rarityBadge(rarity));
@@ -441,6 +482,19 @@ function shop(title:string){
     if(restriction) card.append(text('small','Libera no Nv. '+gear.level));
     products.append(card);
   }
+  const booksForPurchase=text('div','','inventory-grid');
+  for(const book of books.filter(item=>item.sources.includes('merchant')&&bookSkill(item).role===p.class)){
+    const details=button(book.name,()=>{
+      const current=save!.state;
+      const buy=button('Comprar · '+book.cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
+      buy.disabled=current.gold<book.cost||!canAddToBag(current,stackDefinition(book.id));
+      show(book.name,[...bookInfo(book),text('p',current.gold+' ouro disponíveis'),buy,button('Voltar à loja',reopen,'secondary')]);
+    },'inventory-item');
+    applyRarity(details,book.rarity);
+    details.prepend(bookIcon(book.image));
+    details.append(rarityBadge(book.rarity),text('small','Nv. '+bookSkill(book).level+' · '+book.cost+' ouro'));
+    booksForPurchase.append(details);
+  }
   const grid=text('div','','inventory-grid');
   for(const item of p.items.filter(item=>item.price>0||equippedSlot(p.equipped,item))){
     const equipped=equippedSlot(p.equipped,item);
@@ -455,18 +509,22 @@ function shop(title:string){
     grid.append(details);
   }
   const materialsForSale=text('div','','inventory-grid');
+  const booksForSale=text('div','','inventory-grid');
   for(const stack of stacks){
     const quantity=stackQuantity(p,stack);
-    if(!stack.upgrade||quantity<=0) continue;
+    const product=stack.kind==='book'?stack.book:stack.upgrade;
+    if(!product||quantity<=0) continue;
     const details=button(stack.name+' ×'+quantity,()=>stackDetails(stack,reopen,true),'inventory-item');
-    applyRarity(details,stack.upgrade.rarity);
+    applyRarity(details,product.rarity);
     details.prepend(inventoryStackIcon(stack));
-    details.append(rarityBadge(stack.upgrade.rarity),text('small',stack.upgrade.price+' ouro por unidade'));
+    details.append(rarityBadge(product.rarity),text('small',product.price+' ouro por unidade'));
     if(isFavorite(p,stack.id)) details.append(text('small','Favorito','equipped-badge'));
-    materialsForSale.append(details);
+    (stack.kind==='book'?booksForSale:materialsForSale).append(details);
   }
   show(title,[text('p',p.gold+' ouro · '+p.potions+' poções de vida'),text('h3','Comprar'),products,
+    text('h3','Comprar livros'),booksForPurchase,
     text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
+    ...(booksForSale.childElementCount?[text('h3','Vender livros'),booksForSale]:[]),
     ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[])]);
 }
 
@@ -641,6 +699,8 @@ function showVictory(reward:Reward,events:string[]){
     rewardTile(reward.material,reward.materialCount??1,material?inventoryStackIcon(material):itemIcon('material'),material?.upgrade?.rarity));
   const gem=stackDefinition(reward.gem);
   if(gem?.upgrade) rewards.append(rewardTile(gem.name,1,inventoryStackIcon(gem),gem.upgrade.rarity));
+  const book=stackDefinition(reward.book);
+  if(book?.kind==='book') rewards.append(rewardTile(book.name,1,inventoryStackIcon(book),book.book.rarity));
   const addEquipment=(item:Item,inRecovery=false)=>{
     const requirements=p.level<item.level?' · Requer nível '+item.level:
       item.class&&item.class!==p.class?' · Para '+classes[item.class].name:'';
@@ -649,9 +709,10 @@ function showVictory(reward:Reward,events:string[]){
   for(const item of reward.items??(reward.item?[reward.item]:[])) addEquipment(item);
   for(const entry of reward.recovery??[]){
     if(entry.kind==='equipment') addEquipment(entry.item,true);
-    else if(entry.id.startsWith('gem:')){
-      const stack=stackDefinition(entry.id)!;
-      rewards.append(rewardTile(stack.name+' · Na caixa',entry.quantity,inventoryStackIcon(stack),stack.upgrade?.rarity));
+    else{
+      const stack=stackDefinition(entry.id);
+      if(stack?.kind==='book'||stack?.kind==='gem') rewards.append(rewardTile(stack.name+' · Na caixa',
+        entry.quantity,inventoryStackIcon(stack),stack.kind==='book'?stack.book.rarity:stack.upgrade?.rarity));
     }
   }
   if(reward.potions) rewards.append(rewardTile('Poção de vida',reward.potions,itemIcon('potion')));
@@ -734,22 +795,38 @@ function dungeonDialog(title:string,stages:readonly number[],level:number){
 function openSkillTree(){
   const p=save!.state;
   const branch=text('div','','skill-tree');
-  for(const index of [0,1,2]){
+  const selected=activeSkills(p);
+  for(const definition of skillsFor[p.class]){
+    const {index}=definition;
     const rank=p.skillRanks?.[index]??0;
-    const s=skill(p.class,index,rank);
     const requirement=skillUpgradeRequirement(p,index);
+    const learned=knowsSkill(p,definition);
     const node=text('article','','skill-node');
+    const title=text('strong',definition.name);
+    title.prepend(skillIcon(definition.icon),' ');
     node.append(
-      text('strong',s.name),
-      text('small',(p.class==='mago'&&index===2?'Especial · 100% Fúria':'Nv. '+s.level+' · '+s.cost+' MP')+' · Grau '+rank+'/'+maxSkillRank),
-      text('p',rank?'Bônus de dano: +'+rank*10+'%':'Dano base'),
+      title,
+      text('small',(definition.mode==='fury'?'Especial · 100% Fúria':'Nv. '+definition.level+' · '+definition.cost+' MP')+' · Grau '+rank+'/'+maxSkillRank),
+      text('p',definition.description),
+      text('small',learned?'Aprendida':p.level<definition.level?'Bloqueada por nível':'Necessita de livro',learned?'gain':''),
     );
+    const book=bookForSkill(definition.id);
+    if(book&&!learned) node.append(text('small',book.name));
+    if(rank&&definition.hits) node.append(text('p','Bônus de dano: +'+rank*10+'%'));
+    if(learned&&definition.mode!=='fury'){
+      const isActive=selected.some(skill=>skill.id===definition.id);
+      const toggle=button(isActive?'Remover da seleção':'Selecionar habilidade',
+        ()=>void act('setActiveSkill',{id:definition.id,active:!isActive},openSkillTree),'secondary');
+      toggle.disabled=!!p.battle||!isActive&&selected.length>=maxActiveSkills;
+      node.append(toggle);
+    }
     const upgrade=button(requirement||'Aprimorar · 1 ponto',()=>void act('upgradeSkill',{skill:index},openSkillTree),'secondary');
-    upgrade.disabled=Boolean(requirement);
+    upgrade.disabled=Boolean(requirement)||!!p.battle;
     node.append(upgrade);
     branch.append(node);
   }
-  show('Árvore de habilidades',[text('p','Pontos disponíveis: '+skillPoints(p),'skill-points'),branch]);
+  show('Árvore de habilidades',[text('p','Pontos disponíveis: '+skillPoints(p),'skill-points'),
+    text('p','Habilidades ativas · '+selected.length+'/'+maxActiveSkills),branch]);
 }
 function encounterArt(id:number){
   const spawn=spawns[id];
@@ -804,7 +881,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   if(!reduced&&rage&&role){
     const targets=feedback.flatMap(event=>event.target==='foe'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
     await animateFury(stage,role,[...new Set(targets)]);
-  }else if(!reduced&&(action==='attack'||action==='skill')){
+  }else if(!reduced&&(action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0)){
     const sprite=stage.querySelector('.hero .fighter-art');
     if(role==='guerreiro'&&sprite) animations.push(sprite.animate([
       {translate:'0'},{translate:'22px -5px',offset:.45},{translate:'0'}
@@ -837,9 +914,10 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     const delay=rage&&event.target==='foe'?(event.effect?140:20):index*115;
     const label=event.kind==='miss'?'Errou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR');
     const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
-      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect==='burn'?' burn-damage':''));
+      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:''));
     if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
     if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
+    if(event.effect==='bleed') floating.setAttribute('aria-label','Dano de sangramento '+event.amount);
     target.append(floating);
     if(!reduced&&event.kind==='hit'){
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
@@ -893,6 +971,12 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   heroArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
   heroBody.append(heroArt);
+  if(battle.power||battle.guard){
+    const effects=text('small',[
+      ...(battle.power?['Ataque ↑ '+battle.power.turns]:[]),...(battle.guard?['Proteção '+battle.guard.turns]:[]),
+    ].join(' · '),'technique-status');
+    heroBody.append(effects);
+  }
   hero.append(heroBody,text('strong',p.name+' · Nv. '+p.level),meter('HP',p.hp,a[0],'hp'),meter('MP',p.mp,a[1],'mp'));
   if(!units.some(unit=>unit.hp>0&&unit.spawn===targetEnemy)){
     targetEnemy=units.find(unit=>unit.hp>0)?.spawn;
@@ -923,6 +1007,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
       status.title=status.ariaLabel='Em chamas · '+unit.burn.turns+(unit.burn.turns===1?' turno':' turnos');
       body.append(status);
     }
+    if(unit.bleed&&unit.hp>0) body.append(text('small','Sangramento · '+unit.bleed.turns,'technique-status'));
     opponent.append(body);
     if(!boss){
       const name=enemy.name+' · Nv. '+enemy.level;
@@ -949,22 +1034,26 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const actions=document.createElement('nav');
   actions.className='battle-actions';
   actions.setAttribute('aria-label','Ações de batalha');
-  const first=skill(p.class,0,p.skillRanks?.[0]);
-  const quick=battleButton(first.name,'✶',()=>void act('skill',{skill:0}),true);
-  quick.append(text('small',first.cost+' MP'));
-  quick.disabled=p.mp<first.cost;
+  const selected=activeSkills(p);
+  const first=selected[0];
+  const quick=battleButton(first?.name??'Habilidade rápida','✶',()=>void act('skill',{skill:first?.index}),true);
+  if(first){
+    quick.querySelector('.battle-icon')?.replaceWith(skillIcon(first.icon));
+    quick.append(text('small',first.cost+' MP'));
+  }
+  quick.disabled=!first||p.mp<first.cost;
   actions.append(
     quick,
     battleButton('Atacar','⚔',()=>void act('attack')),
     battleButton('Habilidades','✦',()=>{
-      const abilities=(p.class==='mago'?[0,1]:[0,1,2]).map(index=>{
-        const rank=p.skillRanks?.[index]??0;
-        const s=skill(p.class,index,rank);
-        const b=button(s.name+(rank?' · Grau '+rank:'')+' · '+s.cost+' MP'+(p.level<s.level?' · Nv. '+s.level:p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:index});},'secondary');
-        b.disabled=p.level<s.level||p.mp<s.cost;
+      const abilities=selected.map(s=>{
+        const rank=p.skillRanks?.[s.index]??0;
+        const b=button(s.name+(rank?' · Grau '+rank:'')+' · '+s.cost+' MP'+(p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:s.index});},'secondary');
+        b.prepend(skillIcon(s.icon),' ');
+        b.disabled=p.mp<s.cost;
         return b;
       });
-      show('Habilidades',abilities);
+      show('Habilidades',abilities.length?abilities:[text('p','Nenhuma habilidade selecionada.')]);
     }),
     battleButton('Defender','◈',()=>void act('defend')),
     battleButton('Itens','✚',()=>{

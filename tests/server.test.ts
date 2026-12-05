@@ -154,6 +154,37 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const after=(await call('/player')).data.save.state;
     assert.equal(after.materials.slime,1);
     assert.equal(after.backpack.recovery.some((entry:{id?:string})=>entry.id==='material:slime'),false);
+
+    const lesson='mago:raio_eletrico';
+    const manual='book:'+lesson;
+    after.level=15;
+    after.skillRanks=[1,0,1];
+    after.books={[manual]:2};
+    await stop();
+    const savedBooks=new DatabaseSync(join(dir,'character.sqlite'));
+    savedBooks.prepare('UPDATE characters SET state=?').run(JSON.stringify(after));
+    savedBooks.close();
+    await start();
+    const learn={action:'learnSkill',id:manual,revision:++revision};
+    const learned=await Promise.all([act(learn),act(learn)]);
+    assert.deepEqual(learned.map(r=>r.status).sort(),[200,409]);
+    const current=learned.find(r=>r.status===200)!.data.save;
+    assert.equal(current.state.books[manual],1);
+    assert.deepEqual(current.state.learnedSkills,[lesson]);
+    assert.equal(current.state.activeSkills,undefined);
+    revision=current.revision;
+    assert.equal((await act({...learn,revision})).status,400);
+    assert.equal((await act({action:'setActiveSkill',id:lesson,active:true,revision:revision++})).status,200);
+    assert.equal((await act({action:'upgradeSkill',skill:3,revision:revision++})).status,200);
+    await stop();
+    await start();
+    const library=(await call('/player')).data.save;
+    assert.equal(library.revision,revision);
+    assert.deepEqual(library.state.books,{[manual]:1});
+    assert.deepEqual(library.state.learnedSkills,[lesson]);
+    assert.deepEqual(library.state.skillRanks,[1,0,1,1]);
+    assert.ok(library.state.activeSkills.includes(lesson));
+    assert.equal(library.state.equipped['Mão secundária'],book.id);
   }finally{
     await stop();
     await rm(dir,{recursive:true,force:true});

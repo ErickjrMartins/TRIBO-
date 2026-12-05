@@ -9,6 +9,7 @@ import {createClient} from '@supabase/supabase-js';
 import pg from 'pg';
 import {classes, type Class, type Player} from '../shared/game.js';
 import {inventoryState} from './inventory.js';
+import {migrateLearnedSkills} from '../shared/skills.js';
 import {apply, insist, migratePlayerMap, newPlayer} from './rules.js';
 
 const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
@@ -39,6 +40,7 @@ async function load(owner:string):Promise<Save|null>{
     })();
   if(save){
     migratePlayerMap(save.state);
+    migrateLearnedSkills(save.state);
     inventoryState(save.state);
   }
   return save??null;

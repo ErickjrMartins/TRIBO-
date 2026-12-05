@@ -452,9 +452,13 @@ Lança de Gelo:
 
 Ira dos Deuses é o especial de Fúria de Mago e Maga. A árvore permite aprimorar esse especial a partir do nível 10. Para usá-lo em batalha, basta ter 100% de Fúria.
 
-Criar habilidades adicionais até o nível 50 em etapas futuras.
+### Prompt 07/24 · Livros de habilidades
 
-Inicialmente permitir até quatro habilidades equipadas simultaneamente.
+Cada classe tem oito técnicas no catálogo. As três iniciais são disponibilizadas nos níveis 1, 5 e 10. O orbe de Fúria continua como comando próprio. As outras cinco técnicas de cada classe exigem o livro correspondente e nível 15, 20, 25, 35 ou 45. Os livros aparecem empilhados na categoria Livros de habilidades. Grimórios equipáveis continuam na mão secundária.
+
+A ficha do livro informa classe, nível, poder, custo de mana, raridade e fontes. Após confirmação fora do combate, o servidor grava o aprendizado e consome uma unidade na mesma atualização. Livros repetidos podem ser guardados ou vendidos. O aprendizado libera a seleção e o aprimoramento por pontos. A seleção aceita até quatro habilidades e é salva após cada alteração. Habilidades recém-aprendidas ficam disponíveis para seleção manual.
+
+O mercador vende os livros dos níveis 15, 20 e 25 da classe. Monstros compatíveis podem deixar livros em batalha. As expedições nas regiões recomendadas para os níveis 20, 30, 40 e 50 garantem, respectivamente, os livros que ensinam as técnicas de nível 20, 25, 35 e 45. Recompensas sem espaço na mochila ficam na caixa de recuperação. O Mestre das Habilidades fica indisponível até sua implementação.
 
 ## 13. EFEITOS DE STATUS
 

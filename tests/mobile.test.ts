@@ -6,6 +6,7 @@ import {shopGear} from '../shared/shop.js';
 import {landmarks} from '../shared/adventure.js';
 import {weaponCatalog} from '../shared/weapons.js';
 import {armorCatalog} from '../shared/armors.js';
+import {books} from '../shared/books.js';
 import {accessoryCatalog} from '../shared/accessories.js';
 import {gemKeys} from '../shared/gems.js';
 import {encounterParty,spawns,stats} from "../shared/game.js";
@@ -199,7 +200,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const attack=await arena.getByRole('button',{name:'Atacar'}).boundingBox();
         const flee=await arena.getByRole('button',{name:'Fugir'}).boundingBox();
         assert.ok(attack&&flee&&attack.y===flee.y);
-        assert.equal(await mana.getAttribute('value'),'96');
+        assert.equal(await mana.getAttribute('value'),afterCast);
         await arena.getByRole('button',{name:'Girar para vertical'}).tap();
         assert.equal(await page.locator('html').getAttribute('data-layout'),'portrait');
         const portraitFlee=await arena.getByRole('button',{name:'Fugir'}).boundingBox();
@@ -915,6 +916,91 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
           await arena.locator('.burn-status[aria-label="Em chamas · 2 turnos"]').first().waitFor();
           assert.equal(await arena.locator('.burn-status').count(),3);
         }
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('os 15 livros carregam e o aprendizado confirmado libera uma técnica selecionável em combate', {skip:!base,timeout:50_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    for(const hasTouch of [true,false]){
+      const viewport=hasTouch?{width:390,height:844}:{width:844,height:390};
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        const state=newPlayer('Iara','mago',true);
+        state.level=15;
+        [state.hp,state.mp]=stats(state);
+        state.pos={...landmarks.merchant};
+        state.books=Object.fromEntries(books.map(book=>[book.id,2]));
+        let revision=0;
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.1);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>{
+          sessionStorage.setItem('tribo.session',value.token);
+          sessionStorage.setItem('tribo.layout',value.mode);
+        },{token,mode:hasTouch?'portrait':'landscape'});
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const dialog=page.locator('dialog');
+        const press=async(name:string,inside=false)=>{
+          const button=(inside?dialog:page).getByRole('button',{name,exact:true});
+          if(hasTouch) await button.tap();
+          else await button.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        await press('Livros de habilidades',true);
+        const images=await dialog.locator('.bag-card img.book-icon').evaluateAll(async elements=>{
+          const icons=elements as HTMLImageElement[];
+          await Promise.all(icons.map(img=>img.decode()));
+          return icons.map(img=>img.src);
+        });
+        assert.equal(new Set(images).size,15);
+        await press('Livro do Golpe Giratório ×2',true);
+        assert.ok(await dialog.getByRole('button',{name:'Aprender habilidade'}).isDisabled());
+        await dialog.getByText('Livro incompatível com a classe.').waitFor();
+        await press('Voltar à mochila',true);
+        await press('Livro do Raio Elétrico ×2',true);
+        await press('Aprender habilidade',true);
+        await press('Cancelar',true);
+        assert.equal(state.books['book:mago:raio_eletrico'],2);
+        await press('Menu');
+        await press('Inventário',true);
+        await press('Livro do Raio Elétrico ×2',true);
+        await press('Aprender habilidade',true);
+        await press('Confirmar aprendizado',true);
+        const lightning=dialog.locator('.skill-node').filter({hasText:'Raio Elétrico'});
+        await lightning.getByText('Aprendida',{exact:true}).waitFor();
+        assert.match(await lightning.locator('img.skill-icon').getAttribute('src')??'',/raio_eletrico/);
+        assert.equal(state.books['book:mago:raio_eletrico'],1);
+        assert.equal(state.activeSkills,undefined);
+        await lightning.getByRole('button',{name:'Selecionar habilidade',exact:true}).click();
+        await lightning.getByRole('button',{name:'Remover da seleção',exact:true}).waitFor();
+        state.battle={spawn:6,hp:1000,poison:0};
+        await page.reload();
+        const arena=page.getByRole('main',{name:'Batalha'});
+        await arena.getByRole('button',{name:'Ira dos Deuses · Fúria 0%'}).waitFor();
+        assert.match(await arena.locator('.hero img.fighter-art').getAttribute('src')??'',/maga-feminina-espera/);
+        await press('Habilidades');
+        const cast=dialog.getByRole('button',{name:'Raio Elétrico · 30 MP',exact:true});
+        assert.equal(await cast.locator('img.skill-icon').count(),1);
+        const mana=state.mp;
+        await cast.click();
+        await arena.locator('.battle-log').filter({hasText:'Raio Elétrico atingiu'}).waitFor();
+        assert.equal(state.mp,mana-30);
       }finally{
         await context.close();
       }

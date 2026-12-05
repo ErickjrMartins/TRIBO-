@@ -23,6 +23,8 @@ export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
     (p.materials??={})[stack.key]=total;
   }else if(stack.kind==='gem'){
     (p.gems??={})[stack.key]=total;
+  }else if(stack.kind==='book'){
+    (p.books??={})[stack.key]=total;
   }else if(stack.key==='health') p.potions=total;
   else if(stack.key==='mana') p.manaPotions=total;
   else if(stack.key==='experience') p.xpElixirs=total;

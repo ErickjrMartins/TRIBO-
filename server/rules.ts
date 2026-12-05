@@ -6,6 +6,8 @@ import {weaponDrops} from '../shared/weapons.js';
 import {armorDropChance,armorDrops} from '../shared/armors.js';
 import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
 import {gemDrop} from '../shared/gems.js';
+import {bookDefinition,bookDrop,bookSkill,learnRestriction,questBook} from '../shared/books.js';
+import {activeSkills,advancedPeriodicRatio,knowsSkill,maxActiveSkills,skillDefinition,skillsFor} from '../shared/skills.js';
 import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/rarity.js';
 import { randomUUID } from 'node:crypto';
 import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyBurn, furyPerAttack, home, isFuryAction, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
@@ -230,6 +232,11 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         gainXp(p,region.level*40);
         notifyUnlocks(before);
         result.events.push('Expedição concluída.');
+        const book=questBook(p.class,region.level);
+        if(book){
+          const stored=award({kind:'stack',id:book.id,quantity:1});
+          result.events.push(book.name+(stored?' recebido.':' guardado na caixa de recuperação.'));
+        }
       }
     }else{
       const item=p.items.find(i=>i.id===input.id);
@@ -286,7 +293,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push('Você saiu da cripta.');
     return result;
   }
-  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'){
+  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'||input.action==='sellBook'){
     insist(atMerchant(p),'Aproxime-se da loja de Bento.');
     if(input.action==='buyPotion'){
       insist(p.gold>=potionPrice,'Ouro insuficiente.');
@@ -297,7 +304,16 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }else if(input.action==='purchase'){
       const id=input.id;
       insist(typeof id==='string','Produto inválido.');
-      if(Object.hasOwn(supplies,id)){
+      const book=bookDefinition(id);
+      if(book){
+        insist(book.sources.includes('merchant'),'Livro indisponível nesta loja.');
+        insist(bookSkill(book).role===p.class,'Livro incompatível com a classe.');
+        insist(p.gold>=book.cost,'Ouro insuficiente.');
+        insist(canAddToBag(p,stackDefinition(book.id)),'Mochila cheia.');
+        p.gold-=book.cost;
+        creditItem(p,{kind:'stack',id:book.id,quantity:1},now);
+        result.events.push(book.name+' comprado.');
+      }else if(Object.hasOwn(supplies,id)){
         const key=id as Supply;
         const product=supplies[key];
         insist(p.gold>=product.cost,'Ouro insuficiente.');
@@ -316,15 +332,16 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         creditItem(p,{kind:'equipment',item:{...product.gear,id:randomUUID(),origin:'Loja'}},now);
         result.events.push(product.gear.name+' comprado.');
       }
-    }else if(input.action==='sellMaterial'){
+    }else if(input.action==='sellMaterial'||input.action==='sellBook'){
       const stack=stackDefinition(input.id);
       const quantity=input.quantity;
-      insist(stack?.upgrade&&typeof quantity==='number'&&Number.isSafeInteger(quantity)&&quantity>0,
-        'Material ou quantidade inválida.');
+      const unitPrice=input.action==='sellBook'?(stack?.kind==='book'?stack.book.price:0):stack?.upgrade?.price;
+      insist(stack&&unitPrice&&typeof quantity==='number'&&Number.isSafeInteger(quantity)&&quantity>0,
+        'Item ou quantidade inválida.');
       const owned=stackQuantity(p,stack);
       insist(quantity<=owned,'Quantidade insuficiente na mochila.');
       insist(!isFavorite(p,stack.id),'Remova o favorito antes de vender.');
-      const gold=quantity*stack.upgrade.price;
+      const gold=quantity*unitPrice;
       insist(Number.isSafeInteger(p.gold+gold),'Valor de venda inválido.');
       writeStackQuantity(p,stack,owned-quantity);
       if(quantity===owned) delete inventoryState(p).stackDates[stack.id];
@@ -379,12 +396,44 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(input.action==='upgradeSkill'){
     insist(!p.battle,'Termine a batalha primeiro.');
     const index=input.skill;
-    insist(typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3,'Habilidade inválida.');
+    insist(typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<skillsFor[p.class].length,'Habilidade inválida.');
     const requirement=skillUpgradeRequirement(p,index);
     insist(!requirement,requirement);
-    p.skillRanks??=[0,0,0];
-    p.skillRanks[index]++;
-    result.events.push(classes[p.class].skills[index]+' aprimorada.');
+    const ranks=p.skillRanks??=[0,0,0];
+    while(ranks.length<=index) ranks.push(0);
+    ranks[index]=(ranks[index]??0)+1;
+    result.events.push(skillsFor[p.class][index].name+' aprimorada.');
+    return result;
+  }
+  if(input.action==='learnSkill'){
+    const stack=stackDefinition(input.id);
+    insist(stack?.kind==='book','Livro inválido.');
+    const quantity=stackQuantity(p,stack);
+    insist(quantity>0,'Você precisa ter o livro na mochila.');
+    const requirement=learnRestriction(p,stack.book);
+    insist(!requirement,requirement);
+    (p.learnedSkills??=[]).push(stack.book.skillId);
+    writeStackQuantity(p,stack,quantity-1);
+    if(quantity===1){
+      const bag=inventoryState(p);
+      delete bag.stackDates[stack.id];
+      bag.favorites=bag.favorites.filter(id=>id!==stack.id);
+    }
+    result.events.push(bookSkill(stack.book).name+' aprendida permanentemente!');
+    return result;
+  }
+  if(input.action==='setActiveSkill'){
+    insist(!p.battle,'Termine a batalha primeiro.');
+    const definition=skillDefinition(input.id);
+    insist(definition&&definition.mode!=='fury'&&typeof input.active==='boolean'&&
+      p.level>=definition.level&&knowsSkill(p,definition),'Habilidade indisponível para seleção.');
+    const ids=activeSkills(p).map(skill=>skill.id);
+    if(input.active&&!ids.includes(definition.id)){
+      insist(ids.length<maxActiveSkills,'Escolha até quatro habilidades ativas.');
+      ids.push(definition.id);
+    }
+    p.activeSkills=input.active?ids:ids.filter(id=>id!==definition.id);
+    result.events.push(definition.name+(input.active?' selecionada.':' removida da seleção.'));
     return result;
   }
   if(input.action==='drinkBoost'&&!p.battle){
@@ -393,11 +442,18 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   }
   let a=stats(p,now);
   const enemyTurn=(guard=false,opening=false,stunned?:number)=>{
-    for(const unit of battleUnits(p.battle!)){
+    const battle=p.battle!;
+    for(const unit of battleUnits(battle)){
       const m=encounter(unit.spawn);
-      if(!unit.hp||unit.spawn===stunned||opening&&m.agi<=a[6]) continue;
+      if(!unit.hp||opening&&m.agi<=a[6]) continue;
+      if(unit.spawn===stunned){
+        if(m.tier==='boss') unit.mustRespond=true;
+        continue;
+      }
+      delete unit.mustRespond;
       const mitigation=a[4]+(spawns[unit.spawn].region?p.level*12:0);
       const strike=rollStrike(m.atk,1,mitigation,strikeChances(enemyCombat(m),playerCombat(p,a)),random,guard);
+      if(strike.kind==='hit'&&battle.guard) strike.amount=Math.max(1,Math.round(strike.amount*(1-battle.guard.ratio)));
       p.hp=Math.max(0,p.hp-strike.amount);
       result.events.push(strike.kind==='miss'?m.name+' errou o ataque.':
         m.name+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
@@ -411,6 +467,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.outcome='Derrota';
       break;
     }
+    if(battle.guard&&--battle.guard.turns===0) delete battle.guard;
   };
   if(input.action==='fight'){
     const id=input.spawn;
@@ -460,8 +517,15 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const m=encounter(battle.spawn);
   const battleRegion=regions.find(entry=>entry.id===spawns[battle.spawn].region);
   const units=battleUnits(battle);
-  const newlyBurned=new Set<number>();
+  const newlyPeriodic=new Set<string>();
+  let powerApplied=false;
   let stunned:number|undefined;
+  let statusName='atordoado';
+  const period=(unit:typeof units[number],kind:'burn'|'bleed',turns:number,power:number)=>{
+    unit[kind]={turns,damage:Math.max(1,Math.round(power*advancedPeriodicRatio))};
+    newlyPeriodic.add(kind+unit.spawn);
+    result.events.push(encounter(unit.spawn).name+(kind==='burn'?' está em chamas!':' está sangrando!'));
+  };
   switch(input.action){
     case 'flee':
       p.battle=null;
@@ -494,28 +558,49 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         units.find(unit=>unit.hp>0&&unit.spawn===input.target);
       const useSkill=input.action==='skill';
       const index=input.skill;
-      insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3),'Habilidade inválida.');
+      insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<skillsFor[p.class].length),'Habilidade inválida.');
       const rage=isFuryAction(p.class,input.action,index);
       const finisher=special(p.class,p.class==='mago'?p.skillRanks?.[2]:undefined);
       if(rage) insist((battle.fury??0)===maxFury,'Encha a Fúria antes de usar '+finisher.name+'.');
-      const spell=rage?{...finisher,level:1,cost:0,hits:1}:useSkill
-        ?skill(p.class,index as number,p.skillRanks?.[index as number])
-        :{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
-      const victims=rage?units.filter(unit=>unit.hp>0):target?[target]:[];
-      insist(victims.length,'Selecione um inimigo vivo deste encontro.');
+      const technique=useSkill&&!rage?skill(p.class,index as number,p.skillRanks?.[index as number]):undefined;
+      const spell=rage?{...finisher,level:1,cost:0,hits:1}:technique??{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
+      const effect=technique?.effect;
       insist(p.level>=spell.level&&p.mp>=spell.cost,'Nível ou mana insuficiente.');
+      if(technique){
+        insist(knowsSkill(p,technique),'Aprenda a habilidade primeiro.');
+        insist(activeSkills(p).some(value=>value.id===technique.id),'Selecione esta habilidade antes da batalha.');
+      }
+      const victims=rage?units.filter(unit=>unit.hp>0):target?[target]:[];
+      insist(spell.hits===0||victims.length,'Selecione um inimigo vivo deste encontro.');
       const shieldSkill=!rage&&useSkill&&p.class==='guerreiro'&&index===2;
       insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
       p.mp-=spell.cost;
       if(rage) battle.fury=0;
+      const rank=technique?p.skillRanks?.[technique.index]??0:0;
+      if(effect?.kind==='power'){
+        battle.power={turns:effect.turns,ratio:effect.ratio*(1+rank/10)};
+        powerApplied=true;
+        result.events.push(spell.name+' aumentou seu ataque físico.');
+        break;
+      }
+      if(effect?.kind==='guard'){
+        battle.guard={turns:effect.turns,ratio:Math.min(.65,effect.ratio*(1+rank/10))};
+        result.events.push(spell.name+' protege você.');
+        break;
+      }
       const magic=p.class==='mago';
       const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
+      const power=magic?a[3]:a[2]*(1+(battle.power?.ratio??0));
       let landed=false;
+      let dealt=0;
       for(const victim of victims){
         const enemy=encounter(victim.spawn);
+        const mitigation=magic?enemy.res:enemy.def*(effect?.kind==='pierce'?1-effect.ratio:1);
+        const chances=strikeChances(playerCombat(p,a),enemyCombat(enemy));
+        if(effect?.kind==='critical') chances.critical=Math.min(55,chances.critical+effect.ratio);
         for(let i=0;i<spell.hits&&victim.hp>0;i++){
-          const strike=rollStrike(a[magic?3:2],spell.multiplier*bonus,enemy[magic?'res':'def'],
-            strikeChances(playerCombat(p,a),enemyCombat(enemy)),random);
+          const strike=rollStrike(power,spell.multiplier*bonus,mitigation,chances,random);
+          dealt+=Math.min(strike.amount,victim.hp);
           victim.hp=Math.max(0,victim.hp-strike.amount);
           landed||=strike.kind==='hit';
           result.feedback.push({target:'foe',enemy:victim.spawn,...strike});
@@ -523,18 +608,34 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
             spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
           if(rage&&magic&&strike.kind==='hit'&&victim.hp>0&&random()<furyBurn.chance){
             victim.burn={turns:furyBurn.turns,damage:Math.max(1,Math.round(a[3]*furyBurn.magicRatio))};
-            newlyBurned.add(victim.spawn);
+            newlyPeriodic.add('burn'+victim.spawn);
             result.events.push(enemy.name+' está em chamas!');
           }
         }
       }
       if(landed&&!rage) battle.fury=Math.min(maxFury,(battle.fury??0)+furyPerAttack);
-      if(landed&&shieldSkill&&random()<0.2) stunned=target!.spawn;
+      if(landed&&target&&target.hp>0){
+        if(effect?.kind==='burn'||effect?.kind==='bleed') period(target,effect.kind,effect.turns,power);
+        const chance=shieldSkill ? .2 : effect?.kind==='stun'||effect?.kind==='freeze' ? effect.chance : 0;
+        if(chance&&!target.mustRespond&&random()<chance){
+          stunned=target.spawn;
+          if(effect?.kind==='freeze') statusName='congelado';
+        }
+      }
+      if(effect?.kind==='drain'){
+        const healed=Math.max(0,Math.min(a[0]-p.hp,Math.round(dealt*effect.ratio)));
+        if(healed){
+          p.hp+=healed;
+          result.feedback.push({target:'hero',amount:healed,kind:'heal'});
+          result.events.push(spell.name+' recuperou '+healed+' HP.');
+        }
+      }
       if(landed&&!rage&&useSkill&&p.class==='arqueiro'&&index===2) target!.poison=3;
       break;
     }
     default: throw new Error('Ação inválida.');
   }
+  if(!powerApplied&&battle.power&&--battle.power.turns===0) delete battle.power;
   for(const unit of units){
     if(!unit.hp||!unit.poison) continue;
     unit.poison--;
@@ -543,13 +644,15 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.feedback.push({target:'foe',enemy:unit.spawn,amount:5,kind:'hit'});
   }
   for(const unit of units){
-    const burn=unit.burn;
-    if(!unit.hp||!burn||newlyBurned.has(unit.spawn)) continue;
-    const amount=Math.min(unit.hp,burn.damage);
-    unit.hp-=amount;
-    if(--burn.turns===0||unit.hp===0) delete unit.burn;
-    result.events.push('Queimadura causou '+amount+' de dano a '+encounter(unit.spawn).name+'.');
-    result.feedback.push({target:'foe',enemy:unit.spawn,amount,kind:'hit',effect:'burn'});
+    for(const kind of ['burn','bleed'] as const){
+      const status=unit[kind];
+      if(!unit.hp||!status||newlyPeriodic.has(kind+unit.spawn)) continue;
+      const amount=Math.min(unit.hp,status.damage);
+      unit.hp-=amount;
+      if(--status.turns===0||unit.hp===0) delete unit[kind];
+      result.events.push((kind==='burn'?'Queimadura':'Sangramento')+' causou '+amount+' de dano a '+encounter(unit.spawn).name+'.');
+      result.feedback.push({target:'foe',enemy:unit.spawn,amount,kind:'hit',effect:kind});
+    }
   }
   if(units.every(unit=>unit.hp===0)){
     p.battle=null;
@@ -605,20 +708,22 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const stone=gemDrop(m.tier,m.level,random);
     const gemId=stone?`gem:${stone}` as const:undefined;
     const gem=gemId&&award({kind:'stack',id:gemId,quantity:1})?gemId:undefined;
+    const foundBook=bookDrop(p.class,m.tier,m.level,dungeonComplete,random);
+    const book=foundBook&&award({kind:'stack',id:foundBook.id,quantity:1})?foundBook.id:undefined;
     let questProgress:number|undefined;
     if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
       const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
     result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
-      material:battleRegion?.material??materials[kind],materialId,gem,item:received[0],items:received,recovery:overflow,
+      material:battleRegion?.material??materials[kind],materialId,gem,book,item:received[0],items:received,recovery:overflow,
       potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
 
   }else{
-    if(stunned!==undefined) result.events.push(encounter(stunned).name+' ficou atordoado.');
+    if(stunned!==undefined) result.events.push(encounter(stunned).name+' ficou '+statusName+'.');
     enemyTurn(input.action==='defend',false,stunned);
   }
   return result;
