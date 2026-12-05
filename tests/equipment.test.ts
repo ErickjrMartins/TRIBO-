@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {apply,newPlayer} from '../server/rules.js';
+import {landmarks} from '../shared/adventure.js';
+import {equippedSlot,equipmentAfterSwap,slots} from '../shared/equipment.js';
+import {championStats,stats,type Item} from '../shared/game.js';
+import {bagUsed} from '../shared/inventory.js';
+
+test('os doze espaços aceitam peças compatíveis e dois anéis distintos ocupam encaixes independentes',()=>{
+  assert.equal(new Set(slots).size,12);
+  assert.ok(slots.includes('Braços'));
+  const p=newPlayer('Iara','mago',true);
+  p.pos={...landmarks.merchant};
+  p.gold=100;
+  apply(p,{action:'purchase',id:'ring-guard'});
+  apply(p,{action:'purchase',id:'ring-guard'});
+  const [,first,second]=p.items;
+  assert.notEqual(first.id,second.id);
+  assert.equal(bagUsed(p),3);
+  apply(p,{action:'equip',id:first.id,slot:'Anel 1'});
+  assert.throws(()=>apply(p,{action:'equip',id:first.id,slot:'Anel 2'}),/já está equipado/);
+  apply(p,{action:'equip',id:second.id,slot:'Anel 2'});
+  assert.equal(equippedSlot(p.equipped,second),'Anel 2');
+  assert.equal(bagUsed(p),1);
+  assert.equal(stats(p)[4],16);
+  assert.throws(()=>apply(p,{action:'sell',id:second.id}),/precisa estar na mochila/);
+  apply(p,{action:'unequip',id:second.id});
+  assert.equal(p.equipped['Anel 1'],first.id);
+  assert.equal(p.equipped['Anel 2'],undefined);
+  assert.equal(stats(p)[4],11);
+  assert.equal(bagUsed(p),2);
+});
+
+test('classe, nível, encaixe, batalha e arma de duas mãos bloqueiam equipagem incompatível',()=>{
+  const p=newPlayer('Ayla','arqueiro',true);
+  const base:Item={...p.items[0],id:'cajado',name:'Cajado',class:'mago',twoHanded:false};
+  const armor:Item={...base,id:'armadura',slot:'Peitoral',class:undefined,level:5};
+  const shield:Item={...base,id:'escudo',slot:'Mão secundária',class:undefined};
+  p.items.push(base,armor,shield);
+  assert.throws(()=>apply(p,{action:'equip',id:base.id}),/incompatível com a classe/);
+  assert.throws(()=>apply(p,{action:'equip',id:armor.id}),/Nível 5/);
+  assert.throws(()=>apply(p,{action:'equip',id:shield.id}),/duas mãos/);
+  p.level=5;
+  assert.throws(()=>apply(p,{action:'equip',id:armor.id,slot:'Braços'}),/incompatível com este espaço/);
+  assert.throws(()=>apply(p,{action:'equip',id:armor.id,slot:'fantasma'}),/Espaço de equipamento inválido/);
+  p.battle={spawn:0,hp:40,poison:0};
+  assert.throws(()=>apply(p,{action:'equip',id:armor.id}),/Termine a batalha/);
+  assert.throws(()=>apply(p,{action:'unequip',id:p.items[0].id}),/Termine a batalha/);
+});
+
+test('troca com mochila cheia compara atributos reais e devolve apenas a peça removida',()=>{
+  const p=newPlayer('Iara','mago',true);
+  const weapon=p.items[0];
+  const current:Item={...weapon,id:'atual',slot:'Braços',stat:4,bonus:3,modifiers:{0:10,6:1}};
+  const candidate:Item={...current,id:'novo',bonus:2,modifiers:{0:6,6:4},rarity:'Comum'};
+  p.items.push(current,candidate,...Array.from({length:38},(_,index)=>({...weapon,id:'reserva-'+index})));
+  p.equipped.Braços=current.id;
+  assert.equal(bagUsed(p),40);
+  const before=championStats(p);
+  p.hp=before[0];
+  const projected=equipmentAfterSwap(p,candidate,'Braços');
+  const after=championStats(p,projected);
+  assert.deepEqual([0,1,4,6].map(index=>after[index]-before[index]),[-4,0,-1,3]);
+  apply(p,{action:'equip',id:candidate.id,slot:'Braços'});
+  assert.deepEqual(championStats(p),after);
+  assert.equal(p.hp,after[0]);
+  assert.equal(bagUsed(p),40);
+  assert.equal(equippedSlot(p.equipped,current),undefined);
+  assert.equal(p.items.filter(item=>item.id===current.id).length,1);
+});
