@@ -47,3 +47,7 @@ Os 80 PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_04_Assets.zip` estão em `cli
 ### Prompt 05/24 · Acessórios, pedras preciosas e raridades
 
 Os 45 PNGs RGBA de 264 × 264 de `TRIBO_Prompt_05_Assets.zip` conservam seu conteúdo e sua organização em `client/accessory-art/aneis`, `amuletos`, `pedras` e `raridades`. Os 30 acessórios e dez materiais usam ícones próprios. Os cinco símbolos identificam raridades na interface e são independentes dos itens coletáveis.
+
+### Prompt 06/24 · Especiais de Fúria
+
+O painel de Fúria usa três ícones originais do ZIP em `client/fury-art`. A espada e as flechas que caem usam efeitos animados por código. A bola de fogo do especial reutiliza o sprite de projétil existente. Os efeitos são sobrepostos à arena.

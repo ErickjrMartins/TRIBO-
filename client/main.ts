@@ -6,9 +6,10 @@ import {purchaseGearRestriction,shopGear,staffStyle,supplies,type Supply} from '
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import './style.css';
-import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,isFuryAction,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
+import {animateFury,furyIcon} from './fury-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {accessoryImage,equipmentIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
@@ -797,9 +798,13 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animations:Promise<unknown>[]=[];
   const role=save?.state.class;
+  const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
   const struck=feedback.find(event=>event.target==='foe')?.enemy;
-  if(!reduced&&(action==='attack'||action==='skill')){
+  if(!reduced&&rage&&role){
+    const targets=feedback.flatMap(event=>event.target==='foe'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
+    await animateFury(stage,role,[...new Set(targets)]);
+  }else if(!reduced&&(action==='attack'||action==='skill')){
     const sprite=stage.querySelector('.hero .fighter-art');
     if(role==='guerreiro'&&sprite) animations.push(sprite.animate([
       {translate:'0'},{translate:'22px -5px',offset:.45},{translate:'0'}
@@ -829,18 +834,12 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   for(const [index,event] of feedback.entries()){
     const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
     if(!target) continue;
-    if(action==='special'&&event.target==='foe'&&!reduced){
-      const flare=text('span','','fury-impact '+role);
-      target.append(flare);
-      animations.push(flare.animate([
-        {opacity:0,scale:.2},{opacity:1,scale:.85,offset:.22},{opacity:0,scale:1.55},
-      ],{duration:500,easing:'ease-out'}).finished.catch(()=>{}).finally(()=>flare.remove()));
-    }
-    const delay=action==='special'&&event.target==='foe'?95:index*115;
+    const delay=rage&&event.target==='foe'?(event.effect?140:20):index*115;
     const label=event.kind==='miss'?'Errou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR');
     const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
-      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind));
+      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect==='burn'?' burn-damage':''));
     if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
+    if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
     target.append(floating);
     if(!reduced&&event.kind==='hit'){
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
@@ -872,7 +871,9 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   orb.title=finisher.name+' · Fúria '+fury+'%';
   orb.append(text('span','','fury-liquid'),text('strong',fury+'%','fury-value'));
   const specialPanel=text('div','','battle-fury');
-  specialPanel.append(orb,text('span',finisher.name+' · Fúria'));
+  const name=text('span',finisher.name+' · Fúria','fury-name');
+  name.prepend(furyIcon(p.class));
+  specialPanel.append(orb,name);
   tools.append(specialPanel,orientationButton());
   top.append(tools);
   if(p.dungeon) top.append(text('small','Cripta do Freixo · '+(p.dungeon.stage+1)+'/'+dungeonStages.length));
@@ -917,6 +918,11 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     foeArt.setAttribute('aria-hidden','true');
     const body=text('div','','fighter-body');
     body.append(foeArt);
+    if(unit.burn&&unit.hp>0){
+      const status=text('small','♨ '+unit.burn.turns,'burn-status');
+      status.title=status.ariaLabel='Em chamas · '+unit.burn.turns+(unit.burn.turns===1?' turno':' turnos');
+      body.append(status);
+    }
     opponent.append(body);
     if(!boss){
       const name=enemy.name+' · Nv. '+enemy.level;

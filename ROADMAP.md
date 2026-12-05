@@ -13,3 +13,4 @@
 - [x] **03/24 · Armas das três classes**. Catálogo com 45 peças e ícones, compras com requisitos de classe e nível, recompensas de elites e chefões e compatibilidade com os cajados preexistentes.
 - [x] **04/24 · Armaduras e vestimentas**. 80 peças em 15 conjuntos, atributos individuais, contagem de peças equipadas e obtenção pelo mercador, encontros e masmorras.
 - [x] **05/24 · Acessórios, pedras preciosas e raridades**. 30 acessórios, dez materiais empilháveis, venda com proteção de favoritos e cinco símbolos de raridade. A primeira etapa reúne os Prompts 01 a 05.
+- [x] **06/24 · Especiais de Fúria**. Escopo definido nesta entrega. Espada da Justiça, Chuva Mortal e Ira dos Deuses, com efeitos em área e queimadura para magos.

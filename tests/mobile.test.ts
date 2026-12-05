@@ -8,7 +8,7 @@ import {weaponCatalog} from '../shared/weapons.js';
 import {armorCatalog} from '../shared/armors.js';
 import {accessoryCatalog} from '../shared/accessories.js';
 import {gemKeys} from '../shared/gems.js';
-import {spawns} from "../shared/game.js";
+import {encounterParty,spawns,stats} from "../shared/game.js";
 import {regionAt,regions} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
@@ -187,7 +187,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const afterCast=String(120-12*(casts+1));
         await page.waitForFunction(value=>document.querySelector('#battle .mp progress')?.getAttribute('value')===value,afterCast);
         assert.equal(await mana.getAttribute('value'),afterCast);
-        const fury=arena.getByRole('button',{name:/Explosão Arcana · Fúria (0|25)%/});
+        const fury=arena.getByRole('button',{name:/Ira dos Deuses · Fúria (0|25)%/});
         assert.ok(await fury.isDisabled());
         assert.match(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),/^(0|25)%$/);
         const landscape={width:viewport.height,height:viewport.width};
@@ -304,7 +304,7 @@ test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o gol
         .every(img=>img.complete&&img.naturalWidth>0));
     };
     await enemies.last().waitFor();
-    const orb=arena.getByRole('button',{name:'Explosão Arcana · Fúria 0%'});
+    const orb=arena.getByRole('button',{name:'Ira dos Deuses · Fúria 0%'});
     assert.ok(await orb.isDisabled());
     await checkFormation();
     await page.setViewportSize({width:640,height:320});
@@ -848,6 +848,72 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
           assert.equal(await ring.locator('img.accessory-icon').count(),1);
           const crystal=dialog.locator('.reward-tile').filter({hasText:'Cristal dourado'});
           assert.equal(await crystal.locator('img.gem-icon').count(),1);
+        }
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('os três especiais caem do céu sobre os inimigos vivos, com impactos e queimadura visíveis', {skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const profiles=[
+      {role:'guerreiro',visual:'sword',name:'Espada da Justiça',viewport:{width:320,height:640},hasTouch:true},
+      {role:'arqueiro',visual:'arrow',name:'Chuva Mortal',viewport:{width:844,height:390},hasTouch:false},
+      {role:'mago',visual:'meteor',name:'Ira dos Deuses',viewport:{width:640,height:320},hasTouch:true},
+    ] as const;
+    for(const {role,visual,name,viewport,hasTouch} of profiles){
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch,reducedMotion:'no-preference'});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        let revision=0;
+        const state=newPlayer('Filipa',role,true);
+        state.level=12;
+        state.hp=stats(state)[0];
+        const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+        const [leader,...companions]=encounterParty(spawn).map((member,index)=>({spawn:member,hp:index===1?0:1500,poison:0}));
+        state.battle={...leader,companions,fury:100};
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.1);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+        await page.goto(base!);
+        const arena=page.getByRole('main',{name:'Batalha'});
+        const orb=arena.getByRole('button',{name:name+' · Fúria 100%'});
+        await orb.waitFor();
+        assert.ok(await orb.isEnabled());
+        assert.ok(await arena.locator('img.fury-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth>0)));
+        const falling=arena.locator(`.fury-drop[data-visual=${visual}]`);
+        if(hasTouch) await orb.tap();
+        else await orb.click();
+        await falling.first().waitFor();
+        if(visual==='arrow') assert.ok(await falling.count()>=14);
+        const impacts=arena.locator('.fury-burst:not(.fury-burst-center)');
+        await impacts.first().waitFor();
+        assert.equal(await impacts.count(),3);
+        const landings=await impacts.evaluateAll(nodes=>nodes.map(node=>parseFloat((node as HTMLElement).style.top)));
+        const feet=await arena.locator('.foe:not(.defeated) .fighter-body').evaluateAll(nodes=>nodes.map(node=>
+          node.getBoundingClientRect().bottom-node.closest('.battle-stage')!.getBoundingClientRect().top));
+        assert.ok(landings.every((landing,index)=>Math.abs(landing-feet[index])<1));
+        await arena.locator('.foe .damage-number.outgoing').first().waitFor();
+        assert.equal(await arena.locator('.foe.defeated .damage-number').count(),0);
+        await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
+        await falling.first().waitFor({state:'detached'});
+        if(role==='mago'){
+          assert.equal(await arena.locator('.burn-status[aria-label="Em chamas · 3 turnos"]').count(),3);
+          await arena.getByRole('button',{name:'Defender',exact:true}).tap();
+          await arena.locator('.burn-status[aria-label="Em chamas · 2 turnos"]').first().waitFor();
+          assert.equal(await arena.locator('.burn-status').count(),3);
         }
       }finally{
         await context.close();

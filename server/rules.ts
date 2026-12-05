@@ -8,7 +8,7 @@ import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
 import {gemDrop} from '../shared/gems.js';
 import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/rarity.js';
 import { randomUUID } from 'node:crypto';
-import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyPerAttack, home, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyBurn, furyPerAttack, home, isFuryAction, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
 import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
@@ -460,6 +460,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const m=encounter(battle.spawn);
   const battleRegion=regions.find(entry=>entry.id===spawns[battle.spawn].region);
   const units=battleUnits(battle);
+  const newlyBurned=new Set<number>();
   let stunned:number|undefined;
   switch(input.action){
     case 'flee':
@@ -494,14 +495,14 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const useSkill=input.action==='skill';
       const index=input.skill;
       insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3),'Habilidade inválida.');
-      const rage=input.action==='special'||useSkill&&p.class==='mago'&&index===2;
+      const rage=isFuryAction(p.class,input.action,index);
       const finisher=special(p.class,p.class==='mago'?p.skillRanks?.[2]:undefined);
       if(rage) insist((battle.fury??0)===maxFury,'Encha a Fúria antes de usar '+finisher.name+'.');
       const spell=rage?{...finisher,level:1,cost:0,hits:1}:useSkill
         ?skill(p.class,index as number,p.skillRanks?.[index as number])
         :{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
-      const area=rage&&finisher.area;
-      insist(area||target,'Selecione um inimigo vivo deste encontro.');
+      const victims=rage?units.filter(unit=>unit.hp>0):target?[target]:[];
+      insist(victims.length,'Selecione um inimigo vivo deste encontro.');
       insist(p.level>=spell.level&&p.mp>=spell.cost,'Nível ou mana insuficiente.');
       const shieldSkill=!rage&&useSkill&&p.class==='guerreiro'&&index===2;
       insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
@@ -510,7 +511,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const magic=p.class==='mago';
       const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
       let landed=false;
-      for(const victim of area?units.filter(unit=>unit.hp>0):[target!]){
+      for(const victim of victims){
         const enemy=encounter(victim.spawn);
         for(let i=0;i<spell.hits&&victim.hp>0;i++){
           const strike=rollStrike(a[magic?3:2],spell.multiplier*bonus,enemy[magic?'res':'def'],
@@ -520,6 +521,11 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
           result.feedback.push({target:'foe',enemy:victim.spawn,...strike});
           result.events.push(strike.kind==='miss'?spell.name+' errou '+enemy.name+'.':
             spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
+          if(rage&&magic&&strike.kind==='hit'&&victim.hp>0&&random()<furyBurn.chance){
+            victim.burn={turns:furyBurn.turns,damage:Math.max(1,Math.round(a[3]*furyBurn.magicRatio))};
+            newlyBurned.add(victim.spawn);
+            result.events.push(enemy.name+' está em chamas!');
+          }
         }
       }
       if(landed&&!rage) battle.fury=Math.min(maxFury,(battle.fury??0)+furyPerAttack);
@@ -535,6 +541,15 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     unit.hp=Math.max(0,unit.hp-5);
     result.events.push('Veneno causou 5 de dano a '+encounter(unit.spawn).name+'.');
     result.feedback.push({target:'foe',enemy:unit.spawn,amount:5,kind:'hit'});
+  }
+  for(const unit of units){
+    const burn=unit.burn;
+    if(!unit.hp||!burn||newlyBurned.has(unit.spawn)) continue;
+    const amount=Math.min(unit.hp,burn.damage);
+    unit.hp-=amount;
+    if(--burn.turns===0||unit.hp===0) delete unit.burn;
+    result.events.push('Queimadura causou '+amount+' de dano a '+encounter(unit.spawn).name+'.');
+    result.feedback.push({target:'foe',enemy:unit.spawn,amount,kind:'hit',effect:'burn'});
   }
   if(units.every(unit=>unit.hp===0)){
     p.battle=null;

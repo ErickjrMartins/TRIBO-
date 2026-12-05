@@ -3,10 +3,11 @@ import type {Backpack} from './inventory.js';
 import type {Gem} from './gems.js';
 import {creatureName,creatures} from './creatures.js';
 import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
+const furyNames={guerreiro:'Espada da Justiça',arqueiro:'Chuva Mortal',mago:'Ira dos Deuses'} as const;
 export const classes = {
   guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:['Golpe Poderoso','Corte Duplo','Impacto de Escudo']},
   arqueiro: {name:'Arqueiro', feminine:'Arqueira', base:[110,60,24,8,9,10,18,10], growth:[12,6,4,1,2,2,3,0], weapon:'Arco', skills:['Tiro Preciso','Tiro Duplo','Flecha Venenosa']},
-  mago: {name:'Mago', feminine:'Maga', base:[90,120,8,28,6,18,10,5], growth:[9,15,1,5,1,3,1,0], weapon:'Cajado', skills:['Bola de Fogo','Lança de Gelo','Explosão Arcana']},
+  mago: {name:'Mago', feminine:'Maga', base:[90,120,8,28,6,18,10,5], growth:[9,15,1,5,1,3,1,0], weapon:'Cajado', skills:['Bola de Fogo','Lança de Gelo',furyNames.mago]},
 } as const;
 export type Class = keyof typeof classes;
 export type Point = {x:number;y:number};
@@ -69,7 +70,7 @@ export type Boost=keyof typeof boosts;
 export const boostKeys=Object.keys(boosts) as Boost[];
 export const boostDuration=180_000;
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
-export type BattleEnemy={spawn:number;hp:number;poison:number};
+export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:{turns:number;damage:number}};
 export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
@@ -123,9 +124,11 @@ export function damage(power:number, multiplier:number, mitigation:number, roll:
 }
 export const maxFury=100;
 export const furyPerAttack=25;
+export const furyBurn={chance:.35,turns:3,magicRatio:.05} as const;
+export const isFuryAction=(c:Class,action:unknown,index:unknown)=>
+  action==='special'||c==='mago'&&action==='skill'&&index===2;
 export function special(c:Class,rank=0){
-  const names={mago:'Explosão Arcana',guerreiro:'Ruptura Titânica',arqueiro:'Flecha do Eclipse'};
-  return {name:names[c],multiplier:4.5*(1+rank/10),area:c==='mago'};
+  return {name:furyNames[c],multiplier:4.5*(1+rank/10),area:true};
 }
 export const skillLevels=[1,5,10];
 export function skill(c:Class,index:number,rank=0) {

@@ -450,11 +450,7 @@ Lança de Gelo:
 - Multiplicador: 1,8.
 - Custo: 18 MP.
 
-Explosão Arcana:
-
-- Nível 10.
-- Multiplicador: 2,2.
-- Custo: 28 MP.
+Ira dos Deuses é o especial de Fúria de Mago e Maga. A árvore permite aprimorar esse especial a partir do nível 10. Para usá-lo em batalha, basta ter 100% de Fúria.
 
 Criar habilidades adicionais até o nível 50 em etapas futuras.
 
@@ -1453,7 +1449,11 @@ O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma es
 
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento. Quando a mochila está cheia, a peça vai para a caixa de recuperação. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
 
-A Fúria começa vazia a cada batalha e ganha 25 pontos por turno ofensivo. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Explosão Arcana atinge todos os inimigos vivos. Ruptura Titânica e Flecha do Eclipse atingem o alvo selecionado.
+A Fúria começa vazia a cada batalha e ganha 25 pontos por turno ofensivo que acerta. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Os três especiais miram todos os inimigos vivos. O servidor calcula acerto e crítico para cada alvo.
+
+- Guerreiro e Guerreira usam **Espada da Justiça**. Uma espada cai sobre a formação, e o impacto explode no chão.
+- Arqueiro e Arqueira usam **Chuva Mortal**. Uma chuva de flechas cai sobre os adversários.
+- Mago e Maga usam **Ira dos Deuses**. Uma bola de fogo cai do céu e explode no chão. Cada inimigo atingido que sobreviver tem 35% de chance de sofrer queimadura pelos três turnos seguintes.
 
 Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. Forjas aprimoram um equipamento até três vezes, com +2 ao atributo original em cada aplicação, usando dois recursos e ouro. A loja apresenta a ficha completa do item antes de confirmar a venda.
 
@@ -1465,7 +1465,7 @@ Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser
 
 Cada golpe calcula acerto a partir da precisão do atacante e da esquiva do alvo. O acerto tem piso de 65% e teto de 99%. A chance de crítico de um golpe que acertou cresce com o nível e o equipamento, até 55%. Um crítico causa 50% mais dano. As poções de força, defesa, crítico e poder arcano duram três minutos e não acumulam o mesmo efeito.
 
-Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% o dano de habilidades mágicas, incluindo Explosão Arcana. A loja cobra de 8.500 a 15.000 ouro. Chefões acima do nível 70 têm 3% de chance de deixar um dos quatro cajados, com a mesma probabilidade para cada modelo.
+Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% o dano de habilidades mágicas, incluindo Ira dos Deuses. A loja cobra de 8.500 a 15.000 ouro. Chefões acima do nível 70 têm 3% de chance de deixar um dos quatro cajados, com a mesma probabilidade para cada modelo.
 
 ### Monstros por região
 
