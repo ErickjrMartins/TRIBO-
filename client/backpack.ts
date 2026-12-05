@@ -5,6 +5,7 @@ import {backpackCategories,bagCapacity,bagUsed,equipmentCategory,equipmentKey,is
 import {equipmentIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {bookSkill} from '../shared/books.js';
+import {supplies} from '../shared/consumables.js';
 import accessories from './inventory-art/acessorios.png';
 import armor from './inventory-art/armaduras.png';
 import weapons from './inventory-art/armas.png';
@@ -102,8 +103,8 @@ export function backpackView(p:Player,actions:BackpackActions){
       const quantity=stackQuantity(p,stack);
       return quantity<=0?[]:[{
         key:stack.id,category:stack.kind==='book'?'books':stack.kind==='supply'?'consumables':'materials',name:stack.name,
-        rarity:stack.kind==='book'?stack.book.rarity:stack.upgrade?.rarity??'Comum',
-        level:stack.kind==='book'?bookSkill(stack.book).level:1,
+        rarity:stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.upgrade?.rarity??'Comum',
+        level:stack.kind==='book'?bookSkill(stack.book).level:stack.kind==='supply'?supplies[stack.key].level:1,
         recent:p.backpack?.stackDates[stack.id]??0,index:p.items.length+index,quantity,
         icon:()=>actions.stackIcon(stack),open:()=>actions.stack(stack),
       }];

@@ -1,3 +1,4 @@
+import {migrateSupplyEffects} from './consumables.js';
 import 'dotenv/config';
 import type {Presence} from '../shared/adventure.js';
 import express from 'express';
@@ -41,6 +42,7 @@ async function load(owner:string):Promise<Save|null>{
   if(save){
     migratePlayerMap(save.state);
     migrateLearnedSkills(save.state);
+    migrateSupplyEffects(save.state);
     inventoryState(save.state);
   }
   return save??null;

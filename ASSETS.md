@@ -55,3 +55,8 @@ O painel de Fúria usa três ícones originais do ZIP em `client/fury-art`. A es
 ### Prompt 07/24 · Livros de habilidades
 
 Os 15 PNGs originais do ZIP de livros ficam em `client/book-art` por classe e aparecem na mochila, na loja, nas fichas e nas recompensas. Os 24 ícones do ZIP de habilidades anterior ficam em `client/skill-art` e identificam as técnicas na árvore e no menu de combate.
+
+
+## Poções e consumíveis · Prompt 08/24
+
+Os 12 PNGs transparentes de `TRIBO_Prompt_08_Assets.zip` estão em `client/consumable-art`, nas pastas `pocoes`, `elixires` e `pergaminhos`. A mochila, o mercador, as fichas, as recompensas e o seletor de combate usam esses arquivos originais com proporções preservadas.

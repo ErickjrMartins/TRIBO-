@@ -1,4 +1,5 @@
 import type {Player} from '../shared/game.js';
+import {usesBoostStock} from '../shared/consumables.js';
 import {canAddToBag,recoveryKey,stackDefinition,stackQuantity,type Backpack,type RecoveryEntry,type StackDefinition} from '../shared/inventory.js';
 
 export const inventoryState=(p:Player):Backpack=>p.backpack??={
@@ -28,7 +29,8 @@ export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
   }else if(stack.key==='health') p.potions=total;
   else if(stack.key==='mana') p.manaPotions=total;
   else if(stack.key==='experience') p.xpElixirs=total;
-  else (p.boostPotions??={})[stack.key]=total;
+  else if(usesBoostStock(stack.key)) (p.boostPotions??={})[stack.key]=total;
+  else (p.consumables??={})[stack.key]=total;
 }
 
 export function deliverReward(p:Player,entry:RecoveryEntry,now:number){

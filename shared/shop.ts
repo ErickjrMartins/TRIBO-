@@ -1,4 +1,4 @@
-import {accuracyStat,boosts,evasionStat,magicSkillStat,type Item,type Player} from './game.js';
+import {accuracyStat,evasionStat,magicSkillStat,type Item,type Player} from './game.js';
 import {catalogDefinition,equipmentCatalog} from './catalog.js';
 
 type Gear=Omit<Item,'id'|'origin'>;
@@ -25,16 +25,7 @@ export const legendaryStaffs=[
 export const staffStyle=(p:Player)=>[...staffs,...legendaryStaffs].find(({gear})=>
   p.items.some(item=>item.id===p.equipped['Arma principal']&&item.definition===gear.definition))?.gear.definition;
 export const staffColors:Record<string,string>={'staff-red':'#e64c46','staff-yellow':'#ebd642','staff-ice':'#48a4f2','staff-gold':'#f2a93b','staff-aurora':'#d6f3ff'};
-export const supplies={
-  health:{name:'Poção de vida',cost:12,description:'Recupera até 40 PV.'},
-  mana:{name:'Poção de mana',cost:16,description:'Recupera até 35 MP.'},
-  strength:{...boosts.strength,description:'+30 ATQ por 3 minutos.'},
-  defense:{...boosts.defense,description:'+35 DEF por 3 minutos.'},
-  critical:{...boosts.critical,description:'+12 pontos percentuais de crítico por 3 minutos.'},
-  arcane:{...boosts.arcane,description:'+20% de dano com habilidades mágicas e Ira dos Deuses por 3 minutos.'},
-  experience:{name:'Elixir de experiência',cost:40,description:'Garante +25% de XP nas próximas cinco vitórias.'},
-} as const;
-export type Supply=keyof typeof supplies;
+export {supplies,type Supply} from './consumables.js';
 const equipment=(definition:string,name:string,slot:Item['slot'],level:number,stat:number,bonus:number,cost:number,rarity:string,modifiers?:Item['modifiers'])=>({
   cost,gear:{definition,name,slot,level,stat,bonus,rarity,modifiers,price:Math.floor(cost/2)} as Gear,
 });

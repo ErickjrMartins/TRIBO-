@@ -45,7 +45,7 @@ Use `CHROMIUM_PATH` para um Chromium já instalado. O teste mobile cria contas d
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Livros-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/01fc24f3c5c91e24f4cd74541b10b7802e1e2dbf/TRIBO-Windows-Livros-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Baixe o ZIP [TRIBO-Windows-Consumiveis-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/01a87b64e6f4cde73cd3382067eda76ef964df5b/TRIBO-Windows-Consumiveis-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 

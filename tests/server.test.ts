@@ -185,6 +185,42 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(library.state.skillRanks,[1,0,1,1]);
     assert.ok(library.state.activeSkills.includes(lesson));
     assert.equal(library.state.equipped['Mão secundária'],book.id);
+
+    library.state.gold=500;
+    library.state.level=30;
+    library.state.pos={x:4,y:9};
+    library.state.hp=3;
+    library.state.manaPotions=6;
+    await stop();
+    const savedConsumables=new DatabaseSync(join(dir,'character.sqlite'));
+    savedConsumables.prepare('UPDATE characters SET state=?').run(JSON.stringify(library.state));
+    savedConsumables.close();
+    await start();
+    const buy={action:'purchase',id:'healthMedium',quantity:3,revision};
+    const purchases=await Promise.all([act(buy),act(buy)]);
+    assert.deepEqual(purchases.map(r=>r.status).sort(),[200,409]);
+    const bought=purchases.find(r=>r.status===200)!.data.save;
+    assert.equal(bought.state.gold,395);
+    assert.equal(bought.state.consumables.healthMedium,3);
+    const consume={action:'useSupply',supply:'healthMedium',revision:bought.revision};
+    const consumed=await Promise.all([act(consume),act(consume)]);
+    assert.deepEqual(consumed.map(r=>r.status).sort(),[200,409]);
+    const healed=consumed.find(r=>r.status===200)!.data.save;
+    assert.equal((await act({action:'purchase',id:'return',revision:healed.revision})).status,200);
+    const scroll={action:'useSupply',supply:'return',revision:healed.revision+1};
+    assert.equal((await act(scroll)).status,400);
+    assert.equal((await act({...scroll,confirm:true})).status,200);
+    await stop();
+    await start();
+    const restored=(await call('/player')).data.save;
+    assert.equal(restored.revision,healed.revision+2);
+    assert.equal(restored.state.hp,123);
+    assert.equal(restored.state.gold,345);
+    assert.deepEqual(restored.state.pos,{x:3,y:9});
+    assert.deepEqual(restored.state.consumables,{healthMedium:2,return:0});
+    assert.equal(restored.state.potions,library.state.potions);
+    assert.equal(restored.state.manaPotions,6);
+
   }finally{
     await stop();
     await rm(dir,{recursive:true,force:true});

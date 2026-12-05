@@ -2,7 +2,7 @@ import {equippedSlot} from './equipment.js';
 import {landmarks,materials} from './adventure.js';
 import {distance,type Item,type Player} from './game.js';
 import {regionAt,regions,spot,type RegionId} from './regions.js';
-import {supplies,type Supply} from './shop.js';
+import {supplies,usesBoostStock,type Supply} from './consumables.js';
 import {weaponDefinition} from './weapons.js';
 import {gemKeys,gems,ironFragment,type Gem,type UpgradeMaterial} from './gems.js';
 import {books,type BookId,type SkillBook} from './books.js';
@@ -77,7 +77,7 @@ export function stackQuantity(p:Player,entry:StackDefinition){
   if(entry.key==='health') return p.potions;
   if(entry.key==='mana') return p.manaPotions??0;
   if(entry.key==='experience') return p.xpElixirs??0;
-  return p.boostPotions?.[entry.key]??0;
+  return usesBoostStock(entry.key)?p.boostPotions?.[entry.key]??0:p.consumables?.[entry.key]??0;
 }
 export function bagUsed(p:Player,equipped=p.equipped){
   return p.items.filter(item=>!equippedSlot(equipped,item)).length+

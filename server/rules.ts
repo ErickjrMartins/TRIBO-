@@ -1,7 +1,10 @@
+import {useSupply} from './consumables.js';
+import {creatures} from '../shared/creatures.js';
+import {poisonBite,purchaseSupplyRestriction,smallHealthDropChance,supplyDrop,supplyId,supplyKey,type Supply} from '../shared/consumables.js';
 import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
 import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry,type StackId} from '../shared/inventory.js';
 import {creditItem,deliverReward,inventoryState,writeStackQuantity} from './inventory.js';
-import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies,type Supply} from '../shared/shop.js';
+import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies} from '../shared/shop.js';
 import {weaponDrops} from '../shared/weapons.js';
 import {armorDropChance,armorDrops} from '../shared/armors.js';
 import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
@@ -10,9 +13,9 @@ import {bookDefinition,bookDrop,bookSkill,learnRestriction,questBook} from '../s
 import {activeSkills,advancedPeriodicRatio,knowsSkill,maxActiveSkills,skillDefinition,skillsFor} from '../shared/skills.js';
 import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/rarity.js';
 import { randomUUID } from 'node:crypto';
-import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyBurn, furyPerAttack, home, isFuryAction, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {battleUnits, enemyCombat, playerCombat, strikeChances, magicSkillStat, encounterParty, classes, damage, distance, encounter, furyBurn, furyPerAttack, home, isFuryAction, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
-import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,materials,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
 import {arrival,canUsePortal,migrateWorldPosition,worldMapVersion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
 
@@ -116,18 +119,6 @@ export const armorLoot=(c:Class,spawn:number,random:()=>number,dungeonComplete=f
 export const accessoryLoot=(spawn:number,random:()=>number,dungeonComplete=false)=>
   bonusEquipmentLoot(spawn,random,dungeonComplete,accessoryDrops,accessoryDropChance);
 
-function drinkBoost(p:Player,key:unknown,now:number){
-  insist(typeof key==='string'&&Object.hasOwn(boosts,key),'Poção inválida.');
-  const kind=key as Boost;
-  const stock=p.boostPotions??={};
-  const active=p.boostExpires??={};
-  insist((stock[kind]??0)>0,'Nenhuma poção disponível.');
-  insist((active[kind]??0)<=now,'Este efeito ainda está ativo.');
-  insist(kind!=='arcane'||p.class==='mago','Apenas magos podem usar esta poção.');
-  stock[kind]=stock[kind]!-1;
-  active[kind]=now+boostDuration;
-  return boosts[kind].name+' ativa por 3 minutos.';
-}
 function rollStrike(
   power:number,multiplier:number,mitigation:number,chances:ReturnType<typeof strikeChances>,random:()=>number,guard=false,
 ):Pick<TurnFeedback,'kind'|'amount'|'critical'>{
@@ -166,6 +157,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     overflow.push(entry);
     if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
     return false;
+  };
+  const awardSupply=(key:Supply)=>{
+    const stored=award({kind:'stack',id:supplyId(key),quantity:1});
+    result.events.push('Recompensa · '+supplies[key].name+(stored?'':' · Na caixa de recuperação')+'.');
   };
   if(input.action==='expandBag'||input.action==='favoriteItem'||input.action==='claimRecovery'){
     insist(!p.battle,'Termine a batalha primeiro.');
@@ -217,6 +212,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       p.gold+=region.level*6;
       award({kind:'stack',id:`region:${region.id}`,quantity:3});
       result.events.push('+'+region.level*6+' ouro · +3 '+region.material);
+      if(regionalAction==='openChest'){
+        const supply=supplyDrop('chest',region.level,random);
+        if(supply) awardSupply(supply);
+      }
     }else if(regionalAction==='regionQuest'||regionalAction==='regionClaim'){
       const quests=world.quests??={};
       if(regionalAction==='regionQuest'){
@@ -237,6 +236,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
           const stored=award({kind:'stack',id:book.id,quantity:1});
           result.events.push(book.name+(stored?' recebido.':' guardado na caixa de recuperação.'));
         }
+        const supply=supplyDrop('quest',region.level,random);
+        if(supply) awardSupply(supply);
       }
     }else{
       const item=p.items.find(i=>i.id===input.id);
@@ -293,18 +294,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push('Você saiu da cripta.');
     return result;
   }
-  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'||input.action==='sellBook'){
+  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'||input.action==='sellBook'||input.action==='sellSupply'){
     insist(atMerchant(p),'Aproxime-se da loja de Bento.');
-    if(input.action==='buyPotion'){
-      insist(p.gold>=potionPrice,'Ouro insuficiente.');
-      insist(canAddToBag(p,stackDefinition('supply:health')),'Mochila cheia.');
-      p.gold-=potionPrice;
-      creditItem(p,{kind:'stack',id:'supply:health',quantity:1},now);
-      result.events.push('Poção de vida comprada.');
-    }else if(input.action==='purchase'){
-      const id=input.id;
+    if(input.action==='purchase'||input.action==='buyPotion'){
+      const id=input.action==='buyPotion'?'health':input.id;
       insist(typeof id==='string','Produto inválido.');
       const book=bookDefinition(id);
+      const key=supplyKey(id);
       if(book){
         insist(book.sources.includes('merchant'),'Livro indisponível nesta loja.');
         insist(bookSkill(book).role===p.class,'Livro incompatível com a classe.');
@@ -313,14 +309,20 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         p.gold-=book.cost;
         creditItem(p,{kind:'stack',id:book.id,quantity:1},now);
         result.events.push(book.name+' comprado.');
-      }else if(Object.hasOwn(supplies,id)){
-        const key=id as Supply;
+      }else if(key){
         const product=supplies[key];
-        insist(p.gold>=product.cost,'Ouro insuficiente.');
-        insist(canAddToBag(p,stackDefinition('supply:'+key)),'Mochila cheia.');
-        p.gold-=product.cost;
-        creditItem(p,{kind:'stack',id:`supply:${key}`,quantity:1},now);
-        result.events.push(product.name+' comprado.');
+        const quantity=input.quantity===undefined?1:input.quantity;
+        insist(typeof quantity==='number'&&Number.isSafeInteger(quantity)&&quantity>0,'Quantidade inválida.');
+        const restriction=purchaseSupplyRestriction(p,key);
+        insist(!restriction,restriction);
+        const total=product.cost*quantity;
+        insist(Number.isSafeInteger(total)&&p.gold>=total,'Ouro insuficiente.');
+        const stack=stackDefinition(supplyId(key))!;
+        insist(canAddToBag(p,stack),'Mochila cheia.');
+        insist(Number.isSafeInteger(stackQuantity(p,stack)+quantity),'Quantidade inválida.');
+        p.gold-=total;
+        creditItem(p,{kind:'stack',id:stack.id,quantity},now);
+        result.events.push('Compra concluída · '+product.name+' ×'+quantity+'.');
       }else{
         const product=shopGear.find(entry=>entry.gear.definition===id);
         insist(product,'Produto inválido.');
@@ -332,10 +334,11 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         creditItem(p,{kind:'equipment',item:{...product.gear,id:randomUUID(),origin:'Loja'}},now);
         result.events.push(product.gear.name+' comprado.');
       }
-    }else if(input.action==='sellMaterial'||input.action==='sellBook'){
+    }else if(input.action==='sellMaterial'||input.action==='sellBook'||input.action==='sellSupply'){
       const stack=stackDefinition(input.id);
       const quantity=input.quantity;
-      const unitPrice=input.action==='sellBook'?(stack?.kind==='book'?stack.book.price:0):stack?.upgrade?.price;
+      const unitPrice=input.action==='sellSupply'?(stack?.kind==='supply'?supplies[stack.key].price:0):
+        input.action==='sellBook'?(stack?.kind==='book'?stack.book.price:0):stack?.upgrade?.price;
       insist(stack&&unitPrice&&typeof quantity==='number'&&Number.isSafeInteger(quantity)&&quantity>0,
         'Item ou quantidade inválida.');
       const owned=stackQuantity(p,stack);
@@ -436,11 +439,24 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push(definition.name+(input.active?' selecionada.':' removida da seleção.'));
     return result;
   }
-  if(input.action==='drinkBoost'&&!p.battle){
-    result.events.push(drinkBoost(p,input.boost,now));
+  const requestSupply=input.action==='useSupply'||input.action==='potion'||input.action==='manaPotion'||
+    input.action==='drinkBoost'||input.action==='drinkXp';
+  const usedSupply:Supply|undefined=!requestSupply?undefined:input.action==='potion'?'health':input.action==='manaPotion'?'mana':
+    input.action==='drinkXp'?'experience':supplyKey(input.action==='drinkBoost'?input.boost:input.supply);
+  if(requestSupply) insist(usedSupply,'Consumível inválido.');
+  if(requestSupply&&usedSupply&&!p.battle){
+    useSupply(p,usedSupply,input.confirm,now,result);
     return result;
   }
   let a=stats(p,now);
+  const defeat=()=>{
+    p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
+    delete p.dungeon;
+    p.hp=Math.ceil(a[0]/2);
+    p.mp=Math.ceil(a[1]/2);
+    p.battle=null;
+    result.outcome='Derrota';
+  };
   const enemyTurn=(guard=false,opening=false,stunned?:number)=>{
     const battle=p.battle!;
     for(const unit of battleUnits(battle)){
@@ -451,21 +467,24 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         continue;
       }
       delete unit.mustRespond;
-      const mitigation=a[4]+(spawns[unit.spawn].region?p.level*12:0);
-      const strike=rollStrike(m.atk,1,mitigation,strikeChances(enemyCombat(m),playerCombat(p,a)),random,guard);
+      const enemyPhaseStats=stats(p,now);
+      const mitigation=enemyPhaseStats[4]+(spawns[unit.spawn].region?p.level*12:0);
+      const strike=rollStrike(m.atk,1,mitigation,strikeChances(enemyCombat(m),playerCombat(p,enemyPhaseStats)),random,guard);
       if(strike.kind==='hit'&&battle.guard) strike.amount=Math.max(1,Math.round(strike.amount*(1-battle.guard.ratio)));
       p.hp=Math.max(0,p.hp-strike.amount);
       result.events.push(strike.kind==='miss'?m.name+' errou o ataque.':
         m.name+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
       result.feedback.push({target:'hero',enemy:unit.spawn,...strike});
-      if(p.hp>0) continue;
-      p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
-      delete p.dungeon;
-      p.hp=Math.ceil(a[0]/2);
-      p.mp=Math.ceil(a[1]/2);
-      p.battle=null;
-      result.outcome='Derrota';
-      break;
+      const defense=battle.potionEffects?.defense;
+      if(defense&&--defense.turns===0) delete battle.potionEffects!.defense;
+      if(p.hp===0){
+        defeat();
+        break;
+      }
+      if(strike.kind==='hit'&&!battle.heroPoison&&spawns[unit.spawn].creature===creatures.monsterSnake&&random()<poisonBite.chance){
+        battle.heroPoison={turns:poisonBite.turns,damage:Math.max(1,Math.round(m.atk*poisonBite.damageRatio))};
+        result.events.push('A mordida da Cobra Monstro envenenou o campeão.');
+      }
     }
     if(battle.guard&&--battle.guard.turns===0) delete battle.guard;
   };
@@ -491,27 +510,6 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     if(monster.agi>a[6]) enemyTurn();
     return result;
   }
-  if(input.action==='drinkXp'){
-    insist(!p.battle&&(p.xpElixirs??0)>0&&!(p.xpVictories??0)&&p.level<50,'Elixir indisponível: verifique estoque, nível ou bônus ativo.');
-    p.xpElixirs!--;
-    p.xpVictories=5;
-    result.events.push('Bônus de experiência ativo por cinco vitórias.');
-    return result;
-  }
-  if(input.action==='manaPotion'&&!p.battle){
-    insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
-    p.manaPotions!--;
-    p.mp=Math.min(a[1],p.mp+35);
-    result.events.push('Poção de mana utilizada.');
-    return result;
-  }
-  if(input.action==='potion'&&!p.battle){
-    insist(p.potions>0&&p.hp<a[0],'Nenhuma poção disponível ou HP cheio.');
-    p.potions--;
-    p.hp=Math.min(a[0],p.hp+40);
-    result.events.push('Poção utilizada.');
-    return result;
-  }
   const battle=p.battle;
   insist(battle,'Nenhuma batalha ativa.');
   const m=encounter(battle.spawn);
@@ -533,23 +531,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.outcome='Retirada';
       return result;
     case 'defend': result.events.push('Você assumiu uma posição defensiva.'); break;
+    case 'useSupply':
     case 'drinkBoost':
-      result.events.push(drinkBoost(p,input.boost,now));
-      a=stats(p,now);
-      break;
     case 'manaPotion':
-      insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
-      p.manaPotions!--;
-      p.mp=Math.min(a[1],p.mp+35);
-      result.events.push('Poção de mana utilizada.');
-      break;
     case 'potion':
-      insist(p.potions>0 && p.hp<a[0],'Nenhuma poção disponível ou HP cheio.');
-      p.potions--;
-      const healed=Math.min(a[0]-p.hp,40);
-      p.hp+=healed;
-      result.feedback.push({target:'hero',amount:healed,kind:'heal'});
-      result.events.push('Poção utilizada.');
+    case 'drinkXp':
+      useSupply(p,usedSupply!,input.confirm,now,result);
+      a=stats(p,now);
       break;
     case 'attack':
     case 'skill':
@@ -590,7 +578,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       }
       const magic=p.class==='mago';
       const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
-      const power=magic?a[3]:a[2]*(1+(battle.power?.ratio??0));
+      const power=a[magic?3:2];
       let landed=false;
       let dealt=0;
       for(const victim of victims){
@@ -636,6 +624,11 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     default: throw new Error('Ação inválida.');
   }
   if(!powerApplied&&battle.power&&--battle.power.turns===0) delete battle.power;
+  const activated=usedSupply?supplies[usedSupply].effect:undefined;
+  for(const key of ['strength','magic'] as const){
+    const effect=battle.potionEffects?.[key];
+    if(effect&&!(activated?.kind==='boost'&&activated.attribute===key)&&--effect.turns===0) delete battle.potionEffects![key];
+  }
   for(const unit of units){
     if(!unit.hp||!unit.poison) continue;
     unit.poison--;
@@ -675,8 +668,9 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const dungeonComplete=dungeonStage===dungeonStages.length;
     if(dungeonComplete) delete p.dungeon;
     let xp=units.reduce((total,unit)=>total+encounter(unit.spawn).xp,0)+(dungeonComplete?dungeonReward.xp+(battleRegion?.level??0)*15:0);
-    if((p.xpVictories??0)>0){
-      xp+=Math.floor(xp*.25);
+    const experience=supplies.experience.effect;
+    if((p.xpVictories??0)>0&&experience.kind==='xp'){
+      xp+=Math.floor(xp*experience.ratio);
       p.xpVictories!--;
       result.events.push('Bônus de experiência · '+p.xpVictories+' vitórias restantes.');
     }
@@ -690,7 +684,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       return item?[item]:[];
     });
     const received=drops.filter(item=>award({kind:'equipment',item}));
-    const potions=random()<0.12?1:0;
+    const potions=random()<smallHealthDropChance?1:0;
     if(potions) award({kind:'stack',id:'supply:health',quantity:potions});
     const extraRolls=[
       (spawn:number)=>armorLoot(p.class,spawn,random,dungeonComplete),
@@ -710,19 +704,33 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const gem=gemId&&award({kind:'stack',id:gemId,quantity:1})?gemId:undefined;
     const foundBook=bookDrop(p.class,m.tier,m.level,dungeonComplete,random);
     const book=foundBook&&award({kind:'stack',id:foundBook.id,quantity:1})?foundBook.id:undefined;
+    const bonusSupply=supplyDrop(dungeonComplete?'dungeon':m.tier,m.level,random);
+    const consumable=bonusSupply&&award({kind:'stack',id:supplyId(bonusSupply),quantity:1})?supplyId(bonusSupply):undefined;
     let questProgress:number|undefined;
     if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
       const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
     result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
-      material:battleRegion?.material??materials[kind],materialId,gem,book,item:received[0],items:received,recovery:overflow,
+      material:battleRegion?.material??materials[kind],materialId,gem,book,consumable,item:received[0],items:received,recovery:overflow,
       potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
 
   }else{
+    const poison=battle.heroPoison;
+    if(poison){
+      const amount=Math.min(p.hp,poison.damage);
+      p.hp-=amount;
+      if(--poison.turns===0) delete battle.heroPoison;
+      result.events.push('Veneno causou '+amount+' de dano ao campeão.');
+      result.feedback.push({target:'hero',amount,kind:'hit',effect:'poison'});
+      if(p.hp===0){
+        defeat();
+        return result;
+      }
+    }
     if(stunned!==undefined) result.events.push(encounter(stunned).name+' ficou '+statusName+'.');
     enemyTurn(input.action==='defend',false,stunned);
   }

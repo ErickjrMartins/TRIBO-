@@ -1463,11 +1463,21 @@ Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser
 
 ## Equipamentos e consumíveis na loja
 
-É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. A Poção de Mana recupera até 35 MP. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
+É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
+
+### Prompt 08/24 · Poções e consumíveis
+
+A mochila reúne os consumíveis em pilhas por tipo. A ficha mostra efeito, raridade, nível, quantidade e valor de venda. O mercador desbloqueia compras por nível e informa o total antes da confirmação. Recompensas de combate, masmorra, missão e baú usam a caixa de recuperação quando uma nova pilha excede a capacidade.
+
+Na batalha, **Itens** mostra os consumíveis carregados e o motivo de cada bloqueio. Uma utilização bem-sucedida gasta o turno do campeão. Vida e mana respeitam seus máximos. O antídoto remove só o veneno. O elixir completo recupera HP e MP de campeões vivos. O pergaminho exige confirmação e leva ao Acampamento do Freixo fora de batalhas e masmorras.
+
+Força, defesa e poder mágico duram três turnos de ação em batalha. A defesa conta ações dos inimigos, incluindo as reações ao uso da poção. Força e poder mágico contam as três ações seguintes do campeão. Efeitos ativos da mesma poção impedem outra dose. Quando uma técnica e uma poção alteram o mesmo atributo, vale o maior bônus, com contagens independentes. Os três bônus por turnos saem ao encerrar o combate.
+
+As pilhas antigas de vida e mana passam a corresponder às poções pequenas. As quantidades anteriores de força e defesa também são mantidas. Um efeito legado de força ou defesa ainda ativo em um combate salvo recebe três turnos no carregamento. O Elixir de Experiência continua disponível.
 
 ### Chances de combate e cajados lendários
 
-Cada golpe calcula acerto a partir da precisão do atacante e da esquiva do alvo. O acerto tem piso de 65% e teto de 99%. A chance de crítico de um golpe que acertou cresce com o nível e o equipamento, até 55%. Um crítico causa 50% mais dano. As poções de força, defesa, crítico e poder arcano duram três minutos e não acumulam o mesmo efeito.
+Cada golpe calcula acerto a partir da precisão do atacante e da esquiva do alvo. O acerto tem piso de 65% e teto de 99%. A chance de crítico de um golpe que acertou cresce com o nível e o equipamento, até 55%. Um crítico causa 50% mais dano. As poções legadas de crítico e poder arcano mantêm seus efeitos de três minutos.
 
 Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% o dano de habilidades mágicas, incluindo Ira dos Deuses. A loja cobra de 8.500 a 15.000 ouro. Chefões acima do nível 70 têm 3% de chance de deixar um dos quatro cajados, com a mesma probabilidade para cada modelo.
 

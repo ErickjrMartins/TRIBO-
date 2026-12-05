@@ -23,4 +23,26 @@ Ira dos Deuses tem 35% de chance de incendiar cada alvo atingido que sobreviver.
 
 ## Conteúdo da segunda etapa
 
-Cada vitória rende um material ligado ao inimigo. Os valores de XP e ouro dos inimigos e as chances de equipamentos se mantêm. O mercador vende poções por 12 moedas. A primeira missão dá 150 XP, 100 de ouro e três poções. A Cripta do Freixo dá 120 XP e 100 de ouro adicionais na última etapa.
+Cada vitória rende um material ligado ao inimigo. Os valores de XP e ouro dos inimigos e as chances de equipamentos se mantêm. O mercador vende a poção de vida pequena por 12 moedas. A primeira missão dá 150 XP, 100 de ouro e três poções. A Cripta do Freixo dá 120 XP e 100 de ouro adicionais na última etapa.
+
+
+## Poções e consumíveis · Prompt 08/24
+
+| Consumível | Nível | Raridade | Efeito | Compra | Venda |
+| --- | ---: | --- | --- | ---: | ---: |
+| Vida pequena | 1 | Comum | Até 40 HP | 12 | 4 |
+| Vida média | 10 | Incomum | Até 120 HP | 35 | 14 |
+| Vida grande | 25 | Raro | Até 300 HP | 85 | 34 |
+| Mana pequena | 1 | Comum | Até 30 MP | 15 | 6 |
+| Mana média | 10 | Incomum | Até 80 MP | 40 | 16 |
+| Mana grande | 25 | Raro | Até 200 MP | 95 | 38 |
+| Antídoto | 1 | Comum | Remove veneno | 20 | 8 |
+| Poção de força | 15 | Incomum | +20% ATQ por três ações do campeão | 60 | 24 |
+| Poção de defesa | 15 | Incomum | +20% DEF por três ações dos inimigos | 60 | 24 |
+| Poção de poder mágico | 15 | Incomum | +20% MAG por três ações do campeão | 60 | 24 |
+| Elixir completo | 30 | Épico | HP e MP máximos | 250 | 100 |
+| Pergaminho de retorno | 1 | Incomum | Retorno ao Acampamento do Freixo | 50 | 20 |
+
+A revenda arredonda para baixo 40% da compra. A chance adicional de um consumível elegível em `shared/consumables.ts` é de 12% em monstros comuns, 22% em elites, 35% em chefões e 50% na conclusão da masmorra. Expedições e baús com itens elegíveis garantem um consumível. O nível da fonte filtra a tabela antes do sorteio. A entrega da missão de Lia e o sorteio antigo de 12% da poção de vida pequena mantêm suas regras. O catálogo registra as fontes futuras do Alquimista.
+
+A Cobra Monstro pode aplicar veneno em 25% das mordidas que acertam um campeão sem veneno. O efeito tira 5% do ATQ do inimigo por três turnos, com mínimo de 1 de dano por turno. A reação de um inimigo conta uma ação de defesa mesmo quando o golpe erra. Um inimigo incapacitado não gasta uma ação de defesa.

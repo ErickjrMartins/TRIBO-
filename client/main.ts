@@ -1,22 +1,24 @@
+import {purchaseSupplyRestriction,returnPoints,supplies,supplyId,supplyKeys,supplyRestriction,type Supply} from '../shared/consumables.js';
+import {consumableImage} from './consumable-images.js';
 import {equippedSlot,equipmentAfterSwap,equipRestriction,isRingSlot,preferredSlot,ringSlots,type EquipmentSlot} from '../shared/equipment.js';
 import {championView,equipmentComparison} from './champion.js';
 import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stacks,stackQuantity,type StackDefinition} from '../shared/inventory.js';
 import {backpackView} from './backpack.js';
-import {purchaseGearRestriction,shopGear,staffStyle,supplies,type Supply} from '../shared/shop.js';
+import {purchaseGearRestriction,shopGear,staffStyle} from '../shared/shop.js';
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook} from '../shared/books.js';
 import {activeSkills,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleUnits,boostKeys,boosts,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleUnits,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {animateFury,furyIcon} from './fury-effects.js';
 import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {accessoryImage,equipmentIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
-import {dungeonReward,dungeonStages,landmarks,potionPrice,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
 import {canUsePortal,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
@@ -240,27 +242,12 @@ const attributes=['HP','MP','ATQ','MAG','DEF','RES','AGI','CRÍTICO','PRECISÃO'
 const statLabel=(index:number,value:number)=>(value>0?'+':'')+value+(index===10?'%':index===7||index===8||index===9?' p.p.':'')+' '+attributes[index];
 const oddsLabel=(odds:ReturnType<typeof strikeChances>)=>Math.round(odds.hit)+'% acerto · '+Math.round(odds.critical)+'% crítico';
 
-function boostButtons(p:Player,after?:()=>void){
-  const now=Date.now();
-  return boostKeys.filter(key=>(key!=='arcane'||p.class==='mago')&&((p.boostPotions?.[key]??0)>0||(p.boostExpires?.[key]??0)>now)).map(key=>{
-    const seconds=Math.ceil(((p.boostExpires?.[key]??0)-now)/1000);
-    const count=p.boostPotions?.[key]??0;
-    const potion=button(boosts[key].name+' ×'+count,()=>{
-      if(!after) modal.close();
-      void act('drinkBoost',{boost:key},after);
-    },'secondary');
-    potion.prepend(supplyIcon(key));
-    potion.append(text('small',seconds>0?' · Ativa por mais '+seconds+' s':' · '+supplies[key].description));
-    potion.disabled=!count||seconds>0;
-    return potion;
-  });
-}
 function inventory(){openBackpack();}
 function openBackpack(slot?:EquipmentSlot){
   const p=save!.state;
-  const active=boostKeys.flatMap(key=>{
+  const active=(['critical','arcane'] as const).flatMap(key=>{
     const seconds=Math.ceil(((p.boostExpires?.[key]??0)-Date.now())/1000);
-    return seconds>0?[text('small',boosts[key].name+' · '+seconds+' s restantes')]:[];
+    return seconds>0?[text('small',supplies[key].name+' · '+seconds+' s restantes')]:[];
   });
   if(p.xpVictories) active.push(text('small','Bônus de XP · '+p.xpVictories+' vitórias restantes'));
   const view=backpackView(p,{
@@ -305,35 +292,28 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
   const icon=inventoryStackIcon(stack);
   icon.classList.add('bag-preview');
   const actions:HTMLElement[]=[];
-  if(stack.kind==='supply'){
-    const key=stack.key;
-    if(key!=='arcane'||p.class==='mago'){
-      const a=stats(p);
-      const action=key==='health'?'potion':key==='mana'?'manaPotion':key==='experience'?'drinkXp':'drinkBoost';
-      const use=button('Utilizar',()=>void act(action,{boost:key},back));
-      use.disabled=key==='health'?p.hp>=a[0]:key==='mana'?p.mp>=a[1]:
-        key==='experience'?p.level>=50||Boolean(p.xpVictories):(p.boostExpires?.[key]??0)>Date.now();
-      actions.push(use);
-    }
-  }
-  const info=stack.upgrade;
   const notes:HTMLElement[]=[];
-  if(info){
-    notes.push(text('p','Atributo ou uso futuro · '+info.futureUse),
-      text('p','Valor de venda · '+info.price+' ouro por unidade'));
+  const supply=stack.kind==='supply'?supplies[stack.key]:undefined;
+  if(stack.kind==='supply'){
+    actions.push(useSupplyButton(p,stack.key,quantity,'Utilizar',back));
+    notes.push(text('p','Nível necessário '+supplies[stack.key].level+' · Classe '+(stack.key==='arcane'?'Mago':'Todas')));
+  }
+  if(stack.upgrade) notes.push(text('p','Atributo ou uso futuro · '+stack.upgrade.futureUse));
+  const price=supply?.price??stack.upgrade?.price;
+  if(price){
+    notes.push(text('p','Valor de venda · '+price+' ouro por unidade'));
     if(isFavorite(p,stack.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
     else if(quantity>0&&atMerchant(p)){
-      const sell=(amount:number,label:string)=>button(label+' · '+amount*info.price+' ouro',
-        ()=>void act('sellMaterial',{id:stack.id,quantity:amount},back));
+      const sell=(amount:number,label:string)=>button(label+' · '+amount*price+' ouro',
+        ()=>void act(supply?'sellSupply':'sellMaterial',{id:stack.id,quantity:amount},back));
       actions.push(sell(1,'Vender 1'));
       if(quantity>1) actions.push(sell(quantity,'Vender pilha'));
     }
   }
-  const rarity=info?.rarity??'Comum';
+  const rarity=supply?.rarity??stack.upgrade?.rarity??'Comum';
   const details=text('p',' · Quantidade '+quantity);
   details.prepend(rarityBadge(rarity));
-  show(stack.name,[icon,text('p',stack.description),details,...notes,
-    text('p','Nível necessário 1 · Classe '+(stack.key==='arcane'?'Mago':'Todas')),...actions,
+  show(stack.name,[icon,text('p',stack.description),details,...notes,...actions,
     favoriteButton(stack.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')]);
 }
 function bookInfo(book:SkillBook){
@@ -376,7 +356,7 @@ function recoveryBox(){
     const name=entry.kind==='equipment'?entry.item.name:stack!.name;
     const claim=button('Recolher '+name,()=>void act('claimRecovery',{id:recoveryKey(entry)},recoveryBox),'inventory-item');
     claim.prepend(entry.kind==='equipment'?equipmentIcon(entry.item):inventoryStackIcon(stack!));
-    const rarity=entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.upgrade?.rarity;
+    const rarity=entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.kind==='supply'?supplies[stack.key].rarity:stack?.upgrade?.rarity;
     if(rarity){
       applyRarity(claim,rarity);
       claim.append(rarityBadge(rarity));
@@ -460,12 +440,14 @@ function shop(title:string){
   const p=save!.state;
   const reopen=()=>shop(title);
   const products=text('div','','inventory-grid');
-  for(const key of Object.keys(supplies) as Supply[]){
+  for(const key of supplyKeys){
     if(key==='arcane'&&p.class!=='mago') continue;
-    const {name,cost,description}=supplies[key];
-    const card=button(name,()=>purchaseDetails(title,key,name,cost,description,supplyIcon(key)),'inventory-item');
+    const {name,cost,level,rarity}=supplies[key];
+    const card=button(name,()=>purchaseSupplyDetails(key,reopen),'inventory-item');
     card.prepend(supplyIcon(key));
-    card.append(text('small',cost+' ouro'));
+    applyRarity(card,rarity);
+    card.append(rarityBadge(rarity),text('small',cost+' ouro · Nv. '+level));
+    if(p.level<level) card.append(text('small','Libera no Nv. '+level));
     products.append(card);
   }
   for(const {gear,cost} of shopGear.filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
@@ -510,28 +492,81 @@ function shop(title:string){
   }
   const materialsForSale=text('div','','inventory-grid');
   const booksForSale=text('div','','inventory-grid');
+  const suppliesForSale=text('div','','inventory-grid');
   for(const stack of stacks){
     const quantity=stackQuantity(p,stack);
-    const product=stack.kind==='book'?stack.book:stack.upgrade;
+    const product=stack.kind==='book'?stack.book:stack.kind==='supply'?supplies[stack.key]:stack.upgrade;
     if(!product||quantity<=0) continue;
     const details=button(stack.name+' ×'+quantity,()=>stackDetails(stack,reopen,true),'inventory-item');
     applyRarity(details,product.rarity);
     details.prepend(inventoryStackIcon(stack));
     details.append(rarityBadge(product.rarity),text('small',product.price+' ouro por unidade'));
     if(isFavorite(p,stack.id)) details.append(text('small','Favorito','equipped-badge'));
-    (stack.kind==='book'?booksForSale:materialsForSale).append(details);
+    (stack.kind==='book'?booksForSale:stack.kind==='supply'?suppliesForSale:materialsForSale).append(details);
   }
   show(title,[text('p',p.gold+' ouro · '+p.potions+' poções de vida'),text('h3','Comprar'),products,
     text('h3','Comprar livros'),booksForPurchase,
     text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
+    ...(suppliesForSale.childElementCount?[text('h3','Vender consumíveis'),suppliesForSale]:[]),
     ...(booksForSale.childElementCount?[text('h3','Vender livros'),booksForSale]:[]),
     ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[])]);
 }
 
 function supplyIcon(key:Supply){
-  const icon=itemIcon(key==='health'?'potion':key==='mana'?'mana':'elixir');
-  if(Object.hasOwn(boosts,key)) icon.dataset.boost=key;
+  const image=supplies[key].image;
+  if(image) return consumableImage(image);
+  const icon=itemIcon('elixir');
+  icon.dataset.boost=key;
   return icon;
+}
+function useSupplyButton(p:Player,key:Supply,quantity:number,label:string,after?:()=>void){
+  const product=supplies[key];
+  const reason=supplyRestriction(p,key,quantity,stats(p));
+  const use=button(label,()=>{
+    if(product.effect.kind==='return'){
+      const destination=returnPoints[product.effect.destination];
+      show('Retornar ao Freixo?',[text('p','Uma unidade será consumida para retornar ao '+destination.name+'.'),
+        button('Confirmar retorno',()=>void act('useSupply',{supply:key,confirm:true},()=>modal.close())),
+        ...(after?[button('Voltar ao item',after,'secondary')]:[])],'Cancelar');
+      return;
+    }
+    if(!after) modal.close();
+    void act('useSupply',{supply:key},after);
+  },'secondary');
+  use.disabled=!!reason;
+  if(reason) use.append(text('small',' · '+reason));
+  return use;
+}
+function purchaseSupplyDetails(key:Supply,back:()=>void){
+  const p=save!.state;
+  const product=supplies[key];
+  const icon=supplyIcon(key);
+  icon.classList.add('bag-preview');
+  const quantity=document.createElement('input');
+  quantity.type='number';
+  quantity.min='1';
+  quantity.step='1';
+  quantity.value='1';
+  quantity.id='supply-quantity';
+  const label=text('label','Quantidade');
+  label.setAttribute('for',quantity.id);
+  const total=text('p','');
+  total.setAttribute('aria-live','polite');
+  const buy=button('Confirmar compra',()=>void act('purchase',{id:key,quantity:quantity.valueAsNumber},back));
+  const update=()=>{
+    const count=quantity.valueAsNumber;
+    const cost=count*product.cost;
+    const valid=Number.isSafeInteger(count)&&count>0&&Number.isSafeInteger(cost);
+    const reason=purchaseSupplyRestriction(p,key)||(!valid?'Informe uma quantidade inteira.':
+      cost>p.gold?'Ouro insuficiente.':!canAddToBag(p,stackDefinition(supplyId(key)))?'Mochila cheia.':'');
+    total.textContent=(valid?'Total · '+cost.toLocaleString('pt-BR')+' ouro. ':'')+reason;
+    buy.disabled=!!reason;
+  };
+  quantity.oninput=update;
+  update();
+  show(product.name,[icon,rarityBadge(product.rarity),text('p',product.description),
+    text('p','Nível '+product.level+' · '+product.cost+' ouro por unidade'),label,quantity,total,buy,
+    button('Voltar à loja',back,'secondary')]);
 }
 function purchaseDetails(title:string,id:string,name:string,cost:number,description:string,icon:HTMLElement,gear?:Omit<Item,'id'|'origin'>,equipped=false){
   const p=save!.state;
@@ -711,11 +746,15 @@ function showVictory(reward:Reward,events:string[]){
     if(entry.kind==='equipment') addEquipment(entry.item,true);
     else{
       const stack=stackDefinition(entry.id);
-      if(stack?.kind==='book'||stack?.kind==='gem') rewards.append(rewardTile(stack.name+' · Na caixa',
-        entry.quantity,inventoryStackIcon(stack),stack.kind==='book'?stack.book.rarity:stack.upgrade?.rarity));
+      if(stack?.kind==='book'||stack?.kind==='gem'||stack?.kind==='supply') rewards.append(rewardTile(stack.name+' · Na caixa',
+        entry.quantity,inventoryStackIcon(stack),stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.upgrade?.rarity));
     }
   }
-  if(reward.potions) rewards.append(rewardTile('Poção de vida',reward.potions,itemIcon('potion')));
+  if(reward.potions&&!reward.recovery?.some(entry=>entry.kind==='stack'&&entry.id===supplyId('health'))){
+    rewards.append(rewardTile(supplies.health.name,reward.potions,supplyIcon('health'),supplies.health.rarity));
+  }
+  const foundSupply=stackDefinition(reward.consumable);
+  if(foundSupply?.kind==='supply') rewards.append(rewardTile(foundSupply.name,1,supplyIcon(foundSupply.key),supplies[foundSupply.key].rarity));
   const notes=[text('p',reward.monster+' derrotado.'),rewards];
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
@@ -900,7 +939,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       ],{duration:240,fill:'forwards'}).finished.catch(()=>{}).finally(()=>projectile.remove()));
     }
   }
-  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal');
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect);
   const strikes=feedback.length-retaliation.length;
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
@@ -918,6 +957,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
     if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
     if(event.effect==='bleed') floating.setAttribute('aria-label','Dano de sangramento '+event.amount);
+    if(event.effect==='poison') floating.setAttribute('aria-label','Dano de veneno '+event.amount);
     target.append(floating);
     if(!reduced&&event.kind==='hit'){
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
@@ -971,9 +1011,14 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   heroArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
   heroBody.append(heroArt);
-  if(battle.power||battle.guard){
+  if(battle.power||battle.guard||battle.heroPoison||Object.values(battle.potionEffects??{}).some(Boolean)){
     const effects=text('small',[
       ...(battle.power?['Ataque ↑ '+battle.power.turns]:[]),...(battle.guard?['Proteção '+battle.guard.turns]:[]),
+      ...(battle.heroPoison?['Envenenado '+battle.heroPoison.turns]:[]),
+      ...(['strength','defense','magic'] as const).flatMap((key,index)=>{
+        const effect=battle.potionEffects?.[key];
+        return effect?[['ATQ','DEF','MAG'][index]+' ↑ '+effect.turns]:[];
+      }),
     ].join(' · '),'technique-status');
     heroBody.append(effects);
   }
@@ -1057,13 +1102,15 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     }),
     battleButton('Defender','◈',()=>void act('defend')),
     battleButton('Itens','✚',()=>{
-      const use=(key:Supply,amount:number,action:string,full:boolean)=>{
-        const potion=button(supplies[key].name+' ×'+amount,()=>{modal.close();void act(action);},'secondary');
-        potion.prepend(supplyIcon(key));
-        potion.disabled=!amount||full;
-        return potion;
-      };
-      show('Itens',[use('health',p.potions,'potion',p.hp>=a[0]),use('mana',p.manaPotions??0,'manaPotion',p.mp>=a[1]),...boostButtons(p)]);
+      const choices=supplyKeys.flatMap(key=>{
+        const amount=stackQuantity(p,stackDefinition(supplyId(key))!);
+        if(!amount) return [];
+        const option=useSupplyButton(p,key,amount,supplies[key].name+' ×'+amount);
+        option.prepend(supplyIcon(key),' ');
+        option.append(text('small',' · '+supplies[key].short));
+        return [option];
+      });
+      show('Itens',choices.length?choices:[text('p','A mochila está sem consumíveis.')]);
     }),
     battleButton('Fugir','➜',()=>void act('flee')),
   );

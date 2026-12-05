@@ -1,3 +1,4 @@
+import {battleBoosts,legacyBoosts,returnPoints,type BattleBoost,type Supply} from './consumables.js';
 import {equippedSlot,type EquipmentSlot} from './equipment.js';
 import type {Backpack} from './inventory.js';
 import type {Gem} from './gems.js';
@@ -13,7 +14,7 @@ export const classes = {
 } as const;
 export type Class = 'guerreiro'|'arqueiro'|'mago';
 export type Point = {x:number;y:number};
-export const home = {x:3,y:9};
+export const home = returnPoints.freixo.position;
 export {terrainAt,route,walkable} from './world-map.js';
 export const distance = (a:Point,b:Point) => Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const monsters = {
@@ -62,27 +63,20 @@ export {slots} from './equipment.js';
 export const accuracyStat=8;
 export const evasionStat=9;
 export const magicSkillStat=10;
-export const boosts={
-  strength:{name:'Poção de força',cost:65,stat:2,bonus:30,label:'ATQ'},
-  defense:{name:'Poção de defesa',cost:65,stat:4,bonus:35,label:'DEF'},
-  critical:{name:'Poção de crítico',cost:90,stat:7,bonus:12,label:'p.p. de crítico'},
-  arcane:{name:'Poção de poder arcano',cost:120,stat:magicSkillStat,bonus:20,label:'% em habilidades mágicas'},
-} as const;
-export type Boost=keyof typeof boosts;
-export const boostKeys=Object.keys(boosts) as Boost[];
-export const boostDuration=180_000;
+export type Boost='strength'|'defense'|keyof typeof legacyBoosts;
+export {boostDuration} from './consumables.js';
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
 export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean};
-export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier};
+export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
   const leader=spawns[id];
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'>){
   const values={...item.modifiers};
@@ -100,10 +94,16 @@ export function equipmentStats(p:Player,equipped=p.equipped){
 }
 export function stats(p:Player,now=Date.now()) {
   const effective=equipmentStats(p);
-  for(const key of boostKeys){
+  for(const key of ['critical','arcane'] as const){
     if((p.boostExpires?.[key]??0)<=now) continue;
-    const boost=boosts[key];
+    const boost=legacyBoosts[key];
     effective[boost.stat]+=boost.bonus;
+  }
+  const battle=p.battle;
+  for(const key of ['strength','defense','magic'] as const){
+    const potion=battle?.potionEffects?.[key]?.ratio??0;
+    const technique=key==='strength'?battle?.power?.ratio??0:0;
+    effective[battleBoosts[key]]*=1+Math.max(potion,technique);
   }
   return effective;
 }

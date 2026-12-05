@@ -22,7 +22,7 @@ test('a loja compra e equipa os cinco cajados com potência e aparências difere
   assert.throws(()=>apply(player,{action:'purchase',id:'forjado'}),/Produto inválido/);
 });
 
-test('mana restaura até 35 MP e elixir dá XP por cinco vitórias sem empilhar',()=>{
+test('mana restaura até 30 MP e elixir dá XP por cinco vitórias sem empilhar',()=>{
   const player=newPlayer('Eira','mago',true);
   player.pos={...landmarks.merchant};
   player.gold=100;
@@ -30,11 +30,11 @@ test('mana restaura até 35 MP e elixir dá XP por cinco vitórias sem empilhar'
   apply(player,{action:'purchase',id:'experience'});
   player.mp=10;
   apply(player,{action:'manaPotion'});
-  assert.equal(player.mp,45);
+  assert.equal(player.mp,40);
   assert.equal(player.manaPotions,0);
   apply(player,{action:'drinkXp'});
   player.xpElixirs=1;
-  assert.throws(()=>apply(player,{action:'drinkXp'}),/bônus ativo/);
+  assert.throws(()=>apply(player,{action:'drinkXp'}),/bônus já está ativo/);
   player.pos={x:5,y:9};
   for(let i=0;i<6;i++){
     const now=10000*i;
@@ -70,18 +70,18 @@ test('cajados do ZIP exigem mago 50 e só saem de chefão 71+ ou compra',()=>{
   assert.ok(!legendaryStaffs.some(({gear})=>gear.definition===loot('mago',6,()=>.02)?.definition));
 });
 
-test('poções coexistem por três minutos, sem empilhar ou renovar o mesmo efeito ativo',()=>{
+test('poções legadas de crítico e poder arcano coexistem por três minutos, sem empilhar ou renovar o mesmo efeito ativo',()=>{
   const p=newPlayer('Eira','mago',false);
   p.pos={...landmarks.merchant};
   p.gold=500;
-  for(const key of ['strength','defense','critical','arcane','critical']){
+  for(const key of ['critical','arcane','critical']){
     apply(p,{action:'purchase',id:key});
     if((p.boostExpires?.critical??0)>1000&&key==='critical') continue;
     apply(p,{action:'drinkBoost',boost:key},()=>.5,1000);
   }
   assert.throws(()=>apply(p,{action:'drinkBoost',boost:'critical'},()=>.5,1001),/ainda está ativo/);
   const before=stats(p,1000+boostDuration-1),after=stats(p,1000+boostDuration);
-  assert.deepEqual([2,4,7,magicSkillStat].map(i=>before[i]-after[i]),[30,35,12,20]);
+  assert.deepEqual([7,magicSkillStat].map(i=>before[i]-after[i]),[12,20]);
   apply(p,{action:'drinkBoost',boost:'critical'},()=>.5,1000+boostDuration);
   assert.equal(p.boostPotions?.critical,0);
 });

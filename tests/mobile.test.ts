@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
 import {apply,newPlayer} from '../server/rules.js';
+import {creditItem} from '../server/inventory.js';
+import {returnPoints,supplies,supplyId,supplyKeys} from '../shared/consumables.js';
 import {shopGear} from '../shared/shop.js';
 import {landmarks} from '../shared/adventure.js';
 import {weaponCatalog} from '../shared/weapons.js';
@@ -458,7 +460,7 @@ test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!bas
     assert.equal(await dialog.getByRole('button',{name:/Confirmar venda/}).count(),0);
     await dialog.getByRole('button',{name:'Voltar',exact:true}).tap();
     await filters.getByRole('button',{name:'Poções e consumíveis',exact:true}).tap();
-    await dialog.getByRole('button',{name:'Poção de vida ×7'}).tap();
+    await dialog.getByRole('button',{name:'Poção de vida pequena ×7'}).tap();
     await dialog.getByText('Comum · Quantidade 7').waitFor();
     await dialog.getByRole('button',{name:'Voltar à mochila'}).tap();
     await dialog.getByRole('button',{name:/Caixa de recuperação/}).tap();
@@ -1008,4 +1010,113 @@ test('os 15 livros carregam e o aprendizado confirmado libera uma técnica selec
   }finally{
     await browser.close();
   }
+});
+
+test('os 12 consumíveis carregam com toque e mouse e funcionam na loja, na mochila e no combate',
+  {skip:!base,timeout:50_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      for(const hasTouch of [true,false]){
+        const viewport=hasTouch?{width:390,height:844}:{width:844,height:390};
+        const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+        try{
+          const page=await context.newPage();
+          page.setDefaultTimeout(8000);
+          const auth=await page.request.post(base+'/api/auth/register',{data:{
+            email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026',
+          }});
+          assert.ok(auth.ok(),await auth.text());
+          const {token}=await auth.json();
+          const state=newPlayer('Iara','mago',true);
+          state.level=30;
+          state.gold=600;
+          [state.hp,state.mp]=stats(state);
+          state.pos={...landmarks.merchant};
+          for(const key of supplyKeys.filter(key=>supplies[key].image))
+            creditItem(state,{kind:'stack',id:supplyId(key),quantity:2},1000);
+          let revision=0;
+          await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+          await page.route('**/api/player/action',route=>{
+            const result=apply(state,route.request().postDataJSON(),()=>.07);
+            return route.fulfill({json:{save:{revision:++revision,state},result}});
+          });
+          await page.addInitScript(value=>{
+            sessionStorage.setItem('tribo.session',value.token);
+            sessionStorage.setItem('tribo.layout',value.layout);
+          },{token,layout:hasTouch?'portrait':'landscape'});
+          const dialog=page.locator('dialog');
+          const press=async(name:string|RegExp,inside=false)=>{
+            const control=(inside?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+            if(hasTouch) await control.tap();
+            else await control.click();
+          };
+          await page.goto(base!);
+          await page.locator('#world[aria-busy=false] canvas').waitFor();
+          await press('Menu');
+          await press('Inventário',true);
+          await press('Poções e consumíveis',true);
+          const images=await dialog.locator('.bag-card img.consumable-icon').evaluateAll(async elements=>{
+            const icons=elements as HTMLImageElement[];
+            await Promise.all(icons.map(img=>img.decode()));
+            return icons.map(img=>img.src);
+          });
+          assert.equal(new Set(images).size,12);
+          if(hasTouch){
+            await press('Fechar mochila',true);
+            await press('Loja');
+            await press(/^Poção de vida média.*35 ouro/,true);
+            await dialog.locator('img.consumable-icon.bag-preview').waitFor();
+            await dialog.getByRole('spinbutton',{name:'Quantidade'}).fill('3');
+            await dialog.getByText(/Total · 105 ouro/).waitFor();
+            await press('Confirmar compra',true);
+            await dialog.getByText('495 ouro · 5 poções de vida').waitFor();
+            assert.equal(state.consumables?.healthMedium,5);
+            await press(/^Poção de vida média ×5/,true);
+            await press('Vender 1 · 14 ouro',true);
+            await dialog.getByText('Incomum · Quantidade 4').waitFor();
+            assert.equal(state.gold,509);
+            await press('Fechar',true);
+            await press('Menu');
+            await press('Inventário',true);
+            await press('Pergaminho de retorno ×2',true);
+            await press('Utilizar',true);
+            await press('Cancelar',true);
+            assert.equal(state.consumables?.return,2);
+            await press('Menu');
+            await press('Inventário',true);
+            await press('Pergaminho de retorno ×2',true);
+            await press('Utilizar',true);
+            await press('Confirmar retorno',true);
+            await dialog.waitFor({state:'hidden'});
+            assert.deepEqual(state.pos,returnPoints.freixo.position);
+            assert.equal(state.consumables?.return,1);
+          }else{
+            state.battle={spawn:6,hp:1000,poison:0,heroPoison:{turns:3,damage:2}};
+            await page.reload();
+            const arena=page.getByRole('main',{name:'Batalha'});
+            await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
+            assert.match(await arena.locator('.hero img.fighter-art').getAttribute('src')??'',/maga-feminina-espera/);
+            await press('Itens');
+            const blocked=dialog.getByRole('button',{name:/^Pergaminho de retorno .*Termine a batalha/});
+            assert.ok(await blocked.isDisabled());
+            const antidote=dialog.getByRole('button',{name:/^Antídoto ×2.*Remove veneno/});
+            assert.equal(await antidote.locator('img.consumable-icon').count(),1);
+            await antidote.click();
+            await arena.locator('.battle-log').filter({hasText:'Veneno removido com Antídoto.'}).waitFor();
+            assert.equal(state.battle?.heroPoison,undefined);
+            assert.equal(state.consumables?.antidote,1);
+            state.battle={spawn:0,hp:1,poison:0};
+            await page.reload();
+            await press('Atacar');
+            await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
+            const loot=dialog.locator('.reward-tile').filter({hasText:supplies.mana.name});
+            assert.equal(await loot.locator('img.consumable-icon').count(),1);
+          }
+        }finally{
+          await context.close();
+        }
+      }
+    }finally{
+      await browser.close();
+    }
 });

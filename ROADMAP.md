@@ -15,3 +15,4 @@
 - [x] **05/24 · Acessórios, pedras preciosas e raridades**. 30 acessórios, dez materiais empilháveis, venda com proteção de favoritos e cinco símbolos de raridade. A primeira etapa reúne os Prompts 01 a 05.
 - [x] **06/24 · Especiais de Fúria**. Escopo definido nesta entrega. Espada da Justiça, Chuva Mortal e Ira dos Deuses, com efeitos em área e queimadura para magos.
 - [x] **07/24 · Livros de habilidades**. 15 livros empilháveis, aprendizado permanente, fontes garantidas e seleção de até quatro habilidades ativas. As técnicas avançadas vinculadas aos livros completam o catálogo de 24.
+- [x] **08/24 · Poções e consumíveis**. 12 itens com arte individual, efeitos por turnos, antídoto, retorno seguro, compra em quantidade e fontes de recompensa, com preservação das pilhas existentes.
