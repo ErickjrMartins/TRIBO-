@@ -24,10 +24,10 @@ function visiblePoint(image:HTMLImageElement,x:number,y:number,stage:DOMRect){
   };
 }
 
-export async function animateSpell(stage:Element,index:number){
+export async function animateSpell(stage:Element,index:number,target?:number){
   const spell=spells[index];
   const caster=stage.querySelector<HTMLImageElement>('.hero .fighter-art');
-  const enemy=stage.querySelector<HTMLImageElement>('.foe .fighter-art');
+  const enemy=stage.querySelector<HTMLImageElement>(target===undefined?'.foe .fighter-art':`.foe[data-enemy="${target}"] .fighter-art`);
   if(!spell||!caster||!enemy) return false;
   const area=stage.getBoundingClientRect();
   const start=visiblePoint(caster,.83,.22,area);

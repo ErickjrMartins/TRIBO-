@@ -1,7 +1,20 @@
+import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
+import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry,type StackId} from '../shared/inventory.js';
+import {creditItem,deliverReward,inventoryState,writeStackQuantity} from './inventory.js';
+import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies,type Supply} from '../shared/shop.js';
+import {weaponDrops} from '../shared/weapons.js';
+import {armorDropChance,armorDrops} from '../shared/armors.js';
+import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
+import {gemDrop} from '../shared/gems.js';
+import {bookDefinition,bookDrop,bookSkill,learnRestriction,questBook} from '../shared/books.js';
+import {activeSkills,advancedPeriodicRatio,knowsSkill,maxActiveSkills,skillDefinition,skillsFor} from '../shared/skills.js';
+import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/rarity.js';
 import { randomUUID } from 'node:crypto';
-import {classes, damage, distance, encounter, home, monsters, route, skill, skillUpgradeRequirement, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
+import {battleUnits, boosts, boostDuration, enemyCombat, playerCombat, strikeChances, magicSkillStat, type Boost, encounterParty, classes, damage, distance, encounter, furyBurn, furyPerAttack, home, isFuryAction, maxFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type Class, type Item, type Player} from '../shared/game.js';
 
-import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,rarities,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,materials,potionPrice,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
+
+import {arrival,canUsePortal,migrateWorldPosition,worldMapVersion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
 
 export function insist(condition:unknown,message:string): asserts condition {
   if(!condition) throw new Error(message);
@@ -16,7 +29,18 @@ export function newPlayer(name:string,c:Class,female:boolean):Player {
     items.push(shield);
     equipped[shield.slot]=shield.id;
   }
-  return {name,class:c,female,level:1,xp:0,gold:0,hp:classes[c].base[0],mp:classes[c].base[1],pos:{...home},items,equipped,battle:null,respawn:{},potions:3};
+  const player:Player={name,class:c,female,level:1,xp:0,gold:0,hp:classes[c].base[0],mp:classes[c].base[1],pos:{...home},items,equipped,battle:null,respawn:{},potions:3,world:{mapVersion:worldMapVersion}};
+  inventoryState(player);
+  return player;
+}
+
+export function migratePlayerMap(p:Player){
+  const world=p.world??={};
+  if(world.mapVersion===worldMapVersion) return;
+  const migrated=migrateWorldPosition(p.pos);
+  const region=regionAt(migrated);
+  p.pos=walkable(migrated)?migrated:region?arrival(region):{...home};
+  world.mapVersion=worldMapVersion;
 }
 
 export function gainXp(p:Player,amount:number) {
@@ -26,33 +50,222 @@ export function gainXp(p:Player,amount:number) {
     p.xp-=xpRequired(p.level++);
   }
   if(p.level===50) p.xp=0;
-  if(p.level>previous) [p.hp,p.mp]=stats(p);
+  if(p.level>previous){
+    [p.hp,p.mp]=stats(p);
+    const unlocked=regions.filter(region=>p.level>=region.level).map(region=>region.id);
+    if(unlocked.length) (p.world??={}).unlocked=unlocked;
+  }
   return p.level-previous;
 }
 
 export function loot(c:Class,spawn:number,random:()=>number):Item|undefined {
-  const source=spawns[spawn].kind;
-  if(source!=='guardian'&&random()>=0.15) return;
-  const roll=random()*100;
+  const definition=spawns[spawn];
+  const source=definition.kind;
+  const region=regions.find(r=>r.id===definition.region);
+  const monster=encounter(spawn);
+  if(monster.tier!=='boss'&&random()>=.15) return;
+  if(monster.tier==='boss'&&monster.level>70&&random()<.03){
+    const index=Math.floor(random()*legendaryStaffs.length);
+    return {...legendaryStaffs[index].gear,id:randomUUID(),origin:monster.name};
+  }
+  const catalog=weaponDrops(c,monster.tier,monster.level);
+  const catalogRoll=catalog.length?random():1;
+  if(catalogRoll<.25){
+    const {gear}=catalog[Math.floor(random()*catalog.length)];
+    const nextRarity=rarities[rarityRank(gear.rarity)+1];
+    if(catalogRoll<.025&&nextRarity){
+      return {...gear,id:randomUUID(),origin:monster.name,rarity:nextRarity,bonus:gear.bonus+2};
+    }
+    return {...gear,id:randomUUID(),origin:monster.name};
+  }
+  if(region){
+    const rarity=regionalRarity(random(),monster.tier==='boss');
+    const weapon=monster.tier==='boss'||definition.index===0||definition.index===2;
+    return {id:randomUUID(),definition:region.id+'-'+(weapon?c:'armadura'),name:weapon?classes[c].weapon+' · '+region.name:'Armadura · '+region.name,
+      slot:weapon?'Arma principal':'Peitoral',level:region.level,class:weapon?c:undefined,stat:weapon?c==='mago'?3:2:4,
+      bonus:Math.floor(region.level*.9)+rarityRank(rarity)*3,rarity,origin:monster.name,price:region.level*4,twoHanded:weapon&&c==='arqueiro'};
+  }
   const rarity=rarities;
-  const rank=[60,85,95,99,100].findIndex(limit=>roll<limit);
+  const rank=standardRarityRank(random());
   if(source==='guardian'){
-    return {id:randomUUID(),definition:'guardian-weapon-'+c,name:classes[c].weapon+' do Guardião',slot:'Arma principal',class:c,level:10,stat:c==='mago'?3:2,bonus:10+rank,rarity:rarity[rank],origin:monsters[source].name,price:30+5*rank,twoHanded:c==='arqueiro'};
+    return {id:randomUUID(),definition:'guardian-weapon-'+c,name:classes[c].weapon+' do Guardião',slot:'Arma principal',class:c,level:10,stat:c==='mago'?3:2,bonus:10+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:30+5*rank,twoHanded:c==='arqueiro'};
   }
   if(source==='slime'||source==='skeleton'){
-    return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:monsters[source].name,price:10+5*rank,twoHanded:c==='arqueiro'};
+    return {id:randomUUID(),definition:source+'-weapon-'+c,name:classes[c].weapon+(source==='slime'?' do Bosque':' das Ruínas'),slot:'Arma principal',class:c,level:source==='slime'?1:8,stat:c==='mago'?3:2,bonus:6+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:10+5*rank,twoHanded:c==='arqueiro'};
   }
-  return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:monsters[source].name,price:12+5*rank};
+  return {id:randomUUID(),definition:source+'-armor',name:source==='wolf'?'Capa de peles':'Colete do batedor',slot:source==='wolf'?'Capa':'Peitoral',level:source==='wolf'?3:1,stat:4,bonus:4+rank,rarity:rarity[rank],origin:encounter(spawn).name,price:12+5*rank};
+}
+
+type BonusLootSource=keyof typeof accessoryDropChance;
+function bonusEquipmentLoot(
+  spawn:number,random:()=>number,dungeonComplete:boolean,
+  findDrops:(source:BonusLootSource,level:number)=>readonly {gear:Omit<Item,'id'|'origin'>}[],
+  chances:Readonly<Record<BonusLootSource,number>>,
+):Item|undefined{
+  const monster=encounter(spawn);
+  const dungeonPool=dungeonComplete?findDrops('dungeon',monster.level):[];
+  const source=dungeonPool.length?'dungeon':monster.tier;
+  const candidates=dungeonPool.length?dungeonPool:findDrops(source,monster.level);
+  if(!candidates.length||random()>=chances[source]) return;
+  const {gear}=candidates[Math.floor(random()*candidates.length)];
+  return {...gear,id:randomUUID(),origin:dungeonPool.length?'Masmorra · '+monster.name:monster.name};
+}
+
+export const armorLoot=(c:Class,spawn:number,random:()=>number,dungeonComplete=false)=>
+  bonusEquipmentLoot(spawn,random,dungeonComplete,(source,level)=>armorDrops(c,source,level),armorDropChance);
+export const accessoryLoot=(spawn:number,random:()=>number,dungeonComplete=false)=>
+  bonusEquipmentLoot(spawn,random,dungeonComplete,accessoryDrops,accessoryDropChance);
+
+function drinkBoost(p:Player,key:unknown,now:number){
+  insist(typeof key==='string'&&Object.hasOwn(boosts,key),'Poção inválida.');
+  const kind=key as Boost;
+  const stock=p.boostPotions??={};
+  const active=p.boostExpires??={};
+  insist((stock[kind]??0)>0,'Nenhuma poção disponível.');
+  insist((active[kind]??0)<=now,'Este efeito ainda está ativo.');
+  insist(kind!=='arcane'||p.class==='mago','Apenas magos podem usar esta poção.');
+  stock[kind]=stock[kind]!-1;
+  active[kind]=now+boostDuration;
+  return boosts[kind].name+' ativa por 3 minutos.';
+}
+function rollStrike(
+  power:number,multiplier:number,mitigation:number,chances:ReturnType<typeof strikeChances>,random:()=>number,guard=false,
+):Pick<TurnFeedback,'kind'|'amount'|'critical'>{
+  if(random()*100>=chances.hit) return {kind:'miss',amount:0};
+  const factor=random();
+  const critical=random()*100<chances.critical;
+  return {kind:'hit',amount:damage(power,multiplier,mitigation,factor,critical,guard),critical};
 }
 
 export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()) {
   const result={path:[] as Player['pos'][],events:[] as string[],outcome:'',feedback:[] as TurnFeedback[],reward:undefined as Reward|undefined};
+  const region=regionAt(p.pos);
+  const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
+  const notifyUnlocks=(before:number)=>{
+    for(const unlocked of regions.filter(r=>r.level>before&&p.level>=r.level)) result.events.push('Portal liberado · '+unlocked.name);
+  };
+  if(input.action==='travel'){
+    insist(!p.battle&&!p.dungeon&&near(region?spot(region,'portal'):worldPortal),'Aproxime-se de um portal de viagem.');
+    if(input.region==='vale') p.pos={...worldPortal};
+    else{
+      const destination=regions.find(r=>r.id===input.region);
+      insist(destination,'Região desconhecida.');
+      insist(canUsePortal(destination,p.level,p.world?.portals),destination.name+' exige nível '+destination.level+' ou descoberta a pé.');
+      p.pos=arrival(destination);
+      const world=p.world??={};
+      world.unlocked=regions.filter(r=>r.level<=p.level).map(r=>r.id);
+      const portals=world.portals??=[];
+      if(!portals.includes(destination.id)) portals.push(destination.id);
+      result.events.push('Você chegou a '+destination.name+'.');
+    }
+    return result;
+  }
+  const overflow:RecoveryEntry[]=[];
+  const award=(entry:RecoveryEntry)=>{
+    if(deliverReward(p,entry,now)) return true;
+    overflow.push(entry);
+    if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
+    return false;
+  };
+  if(input.action==='expandBag'||input.action==='favoriteItem'||input.action==='claimRecovery'){
+    insist(!p.battle,'Termine a batalha primeiro.');
+    const bag=inventoryState(p);
+    if(input.action==='expandBag'){
+      const next=nextBagTier(p);
+      insist(next,'A mochila já alcançou a capacidade máxima.');
+      insist(p.gold>=next.cost,'Ouro insuficiente.');
+      p.gold-=next.cost;
+      bag.tier++;
+      result.events.push('Mochila ampliada para '+next.capacity+' espaços.');
+    }else if(input.action==='favoriteItem'){
+      const id=input.id;
+      const stack=stackDefinition(id);
+      insist(typeof input.favorite==='boolean'&&typeof id==='string'&&
+        (p.items.some(item=>equipmentKey(item)===id)||Boolean(stack&&stackQuantity(p,stack)>0)),'Item inválido.');
+      bag.favorites=bag.favorites.filter(key=>key!==id);
+      if(input.favorite) bag.favorites.push(id);
+      result.events.push(input.favorite?'Item favoritado.':'Favorito removido.');
+    }else{
+      const index=bag.recovery.findIndex(entry=>recoveryKey(entry)===input.id);
+      const entry=bag.recovery[index];
+      insist(entry,'Recompensa indisponível.');
+      insist(canAddToBag(p,entry.kind==='stack'?stackDefinition(entry.id):undefined),'Mochila cheia. Libere um espaço para recolher.');
+      creditItem(p,entry,now);
+      bag.recovery.splice(index,1);
+      result.events.push('Recompensa recolhida.');
+    }
+    return result;
+  }
+  const regionalAction=input.action;
+  if(regionalAction==='collectRegion'||regionalAction==='openChest'||regionalAction==='openSecret'||regionalAction==='regionQuest'||regionalAction==='regionClaim'||regionalAction==='forge'){
+    insist(region&&!p.battle&&!p.dungeon,'Serviço regional indisponível.');
+    const service={collectRegion:'collect',openChest:'chest',openSecret:'secret',regionQuest:'quest',regionClaim:'quest',forge:'forge'} as const;
+    insist(near(spot(region,service[regionalAction])),'Aproxime-se para interagir.');
+    const world=p.world??={};
+    const resources=world.resources??={};
+    if(regionalAction==='collectRegion'){
+      const cooldowns=world.gathered??={};
+      insist((cooldowns[region.id]??0)<=now,'O recurso ainda está se regenerando.');
+      cooldowns[region.id]=now+30_000;
+      award({kind:'stack',id:`region:${region.id}`,quantity:1});
+      result.events.push('+1 '+region.material);
+    }else if(regionalAction==='openChest'||regionalAction==='openSecret'){
+      const key=region.id+'-'+regionalAction;
+      const chests=world.chests??=[];
+      insist(!chests.includes(key),'Recompensa já coletada.');
+      chests.push(key);
+      p.gold+=region.level*6;
+      award({kind:'stack',id:`region:${region.id}`,quantity:3});
+      result.events.push('+'+region.level*6+' ouro · +3 '+region.material);
+    }else if(regionalAction==='regionQuest'||regionalAction==='regionClaim'){
+      const quests=world.quests??={};
+      if(regionalAction==='regionQuest'){
+        insist(!quests[region.id],'Expedição já aceita.');
+        quests[region.id]={kills:0,claimed:false};
+        result.events.push('Expedição aceita.');
+      }else{
+        const quest=quests[region.id];
+        insist(quest&&quest.kills>=3&&!quest.claimed,'Expedição ainda indisponível para entrega.');
+        quest.claimed=true;
+        p.gold+=region.level*10;
+        const before=p.level;
+        gainXp(p,region.level*40);
+        notifyUnlocks(before);
+        result.events.push('Expedição concluída.');
+        const book=questBook(p.class,region.level);
+        if(book){
+          const stored=award({kind:'stack',id:book.id,quantity:1});
+          result.events.push(book.name+(stored?' recebido.':' guardado na caixa de recuperação.'));
+        }
+      }
+    }else{
+      const item=p.items.find(i=>i.id===input.id);
+      insist(item&&(item.upgrade??0)<3&&item.stat!==undefined,'Equipamento indisponível para aprimorar.');
+      insist((resources[region.id]??0)>=2&&p.gold>=region.level*4,'São necessários 2 recursos regionais e '+region.level*4+' ouro.');
+      resources[region.id]=resources[region.id]!-2;
+      p.gold-=region.level*4;
+      item.upgrade=(item.upgrade??0)+1;
+      item.bonus+=2;
+      result.events.push(item.name+' aprimorado.');
+    }
+    return result;
+  }
   if(input.action==='move'){
     insist(!p.battle&&!p.dungeon,'Termine o combate ou saia da masmorra primeiro.');
     insist(typeof input.x==='number'&&typeof input.y==='number','Destino inválido.');
     result.path=route(p.pos,{x:input.x,y:input.y});
     insist(result.path.length,'Escolha um destino livre.');
     p.pos=result.path[result.path.length-1];
+    for(const step of result.path){
+      const destination=regionAt(step);
+      if(!destination||distance(step,spot(destination,'portal'))>1) continue;
+      const world=p.world??={};
+      const portals=world.portals??=[];
+      if(!portals.includes(destination.id)){
+        portals.push(destination.id);
+        result.events.push('Portal descoberto · '+destination.name);
+      }
+    }
     return result;
   }
   if(input.action==='acceptQuest'||input.action==='claimQuest'){
@@ -65,8 +278,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       insist(p.quest&&questStatus(p)==='ready','A missão ainda não está pronta para entrega.');
       p.quest.claimed=true;
       p.gold+=quest.gold;
-      p.potions+=quest.potions;
+      award({kind:'stack',id:'supply:health',quantity:quest.potions});
+      const before=p.level;
       const levels=gainXp(p,quest.xp);
+      notifyUnlocks(before);
       result.events.push('Missão concluída. +'+quest.xp+' XP · +'+quest.gold+' ouro · +'+quest.potions+' poções.');
       if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
     }
@@ -78,16 +293,64 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.events.push('Você saiu da cripta.');
     return result;
   }
-  if(input.action==='buyPotion'||input.action==='sell'){
-    insist(!p.battle&&!p.dungeon&&distance(p.pos,landmarks.merchant)<=1,'Aproxime-se da loja de Bento.');
+  if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'||input.action==='sellBook'){
+    insist(atMerchant(p),'Aproxime-se da loja de Bento.');
     if(input.action==='buyPotion'){
       insist(p.gold>=potionPrice,'Ouro insuficiente.');
+      insist(canAddToBag(p,stackDefinition('supply:health')),'Mochila cheia.');
       p.gold-=potionPrice;
-      p.potions++;
+      creditItem(p,{kind:'stack',id:'supply:health',quantity:1},now);
       result.events.push('Poção de vida comprada.');
+    }else if(input.action==='purchase'){
+      const id=input.id;
+      insist(typeof id==='string','Produto inválido.');
+      const book=bookDefinition(id);
+      if(book){
+        insist(book.sources.includes('merchant'),'Livro indisponível nesta loja.');
+        insist(bookSkill(book).role===p.class,'Livro incompatível com a classe.');
+        insist(p.gold>=book.cost,'Ouro insuficiente.');
+        insist(canAddToBag(p,stackDefinition(book.id)),'Mochila cheia.');
+        p.gold-=book.cost;
+        creditItem(p,{kind:'stack',id:book.id,quantity:1},now);
+        result.events.push(book.name+' comprado.');
+      }else if(Object.hasOwn(supplies,id)){
+        const key=id as Supply;
+        const product=supplies[key];
+        insist(p.gold>=product.cost,'Ouro insuficiente.');
+        insist(canAddToBag(p,stackDefinition('supply:'+key)),'Mochila cheia.');
+        p.gold-=product.cost;
+        creditItem(p,{kind:'stack',id:`supply:${key}`,quantity:1},now);
+        result.events.push(product.name+' comprado.');
+      }else{
+        const product=shopGear.find(entry=>entry.gear.definition===id);
+        insist(product,'Produto inválido.');
+        const restriction=purchaseGearRestriction(p,product.gear);
+        insist(!restriction,restriction);
+        insist(p.gold>=product.cost,'Ouro insuficiente.');
+        insist(canAddToBag(p),'Mochila cheia.');
+        p.gold-=product.cost;
+        creditItem(p,{kind:'equipment',item:{...product.gear,id:randomUUID(),origin:'Loja'}},now);
+        result.events.push(product.gear.name+' comprado.');
+      }
+    }else if(input.action==='sellMaterial'||input.action==='sellBook'){
+      const stack=stackDefinition(input.id);
+      const quantity=input.quantity;
+      const unitPrice=input.action==='sellBook'?(stack?.kind==='book'?stack.book.price:0):stack?.upgrade?.price;
+      insist(stack&&unitPrice&&typeof quantity==='number'&&Number.isSafeInteger(quantity)&&quantity>0,
+        'Item ou quantidade inválida.');
+      const owned=stackQuantity(p,stack);
+      insist(quantity<=owned,'Quantidade insuficiente na mochila.');
+      insist(!isFavorite(p,stack.id),'Remova o favorito antes de vender.');
+      const gold=quantity*unitPrice;
+      insist(Number.isSafeInteger(p.gold+gold),'Valor de venda inválido.');
+      writeStackQuantity(p,stack,owned-quantity);
+      if(quantity===owned) delete inventoryState(p).stackDates[stack.id];
+      p.gold+=gold;
+      result.events.push(stack.name+' ×'+quantity+' vendido por '+gold+' ouro.');
     }else{
       const item=p.items.find(i=>i.id===input.id);
-      insist(item&&item.price>0&&p.equipped[item.slot]!==item.id,'O item precisa estar na mochila e ter valor de venda.');
+      insist(item&&item.price>0&&!equippedSlot(p.equipped,item),'O item precisa estar na mochila e ter valor de venda.');
+      insist(!isFavorite(p,equipmentKey(item)),'Remova o favorito antes de vender.');
       p.items=p.items.filter(i=>i.id!==item.id);
       p.gold+=item.price;
       result.events.push(item.name+' vendido por '+item.price+' ouro.');
@@ -97,13 +360,18 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(input.action==='unequip'){
     insist(!p.battle,'Termine a batalha primeiro.');
     const item=p.items.find(i=>i.id===input.id);
-    insist(item&&p.equipped[item.slot]===item.id,'Esse item não está equipado.');
-    delete p.equipped[item.slot];
+    const slot=item&&equippedSlot(p.equipped,item);
+    insist(item&&slot,'Esse item não está equipado.');
+    insist(canAddToBag(p),'Mochila cheia. Libere um espaço antes de desequipar.');
+    delete p.equipped[slot];
+    const [hp,mp]=stats(p,now);
+    p.hp=Math.min(p.hp,hp);
+    p.mp=Math.min(p.mp,mp);
     result.events.push(item.name+' desequipado.');
     return result;
   }
   if(input.action==='rest'){
-    insist(!p.battle&&!p.dungeon&&distance(home,p.pos)<=1,'Aproxime-se do acampamento.');
+    insist(!p.battle&&!p.dungeon&&near(region?spot(region,'inn'):home),'Aproxime-se do acampamento.');
     [p.hp,p.mp]=stats(p);
     result.events.push('HP e MP restaurados.');
     return result;
@@ -111,59 +379,130 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(input.action==='equip'){
     insist(!p.battle,'Termine a batalha primeiro.');
     const item=p.items.find(i=>i.id===input.id);
-    insist(item&&p.level>=item.level&&(!item.class||item.class===p.class),'Equipamento incompatível.');
-    const weapon=p.items.find(i=>i.id===p.equipped['Arma principal']);
-    insist(item.slot!=='Mão secundária'||!weapon?.twoHanded,'A arma ocupa as duas mãos.');
-    p.equipped[item.slot]=item.id;
-    if(item.twoHanded) delete p.equipped['Mão secundária'];
+    insist(item,'Equipamento incompatível.');
+    const slot=input.slot===undefined?item.slot:input.slot;
+    insist(isEquipmentSlot(slot),'Espaço de equipamento inválido.');
+    const restriction=equipRestriction(p,item,slot);
+    insist(!restriction,restriction);
+    const equipped=equipmentAfterSwap(p,item,slot);
+    insist(canSwapEquipment(p,equipped),'Mochila cheia. Libere espaço para a troca.');
+    p.equipped=equipped;
+    const [hp,mp]=stats(p,now);
+    p.hp=Math.min(p.hp,hp);
+    p.mp=Math.min(p.mp,mp);
     result.events.push(item.name+' equipado.');
     return result;
   }
   if(input.action==='upgradeSkill'){
     insist(!p.battle,'Termine a batalha primeiro.');
     const index=input.skill;
-    insist(typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3,'Habilidade inválida.');
+    insist(typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<skillsFor[p.class].length,'Habilidade inválida.');
     const requirement=skillUpgradeRequirement(p,index);
     insist(!requirement,requirement);
-    p.skillRanks??=[0,0,0];
-    p.skillRanks[index]++;
-    result.events.push(classes[p.class].skills[index]+' aprimorada.');
+    const ranks=p.skillRanks??=[0,0,0];
+    while(ranks.length<=index) ranks.push(0);
+    ranks[index]=(ranks[index]??0)+1;
+    result.events.push(skillsFor[p.class][index].name+' aprimorada.');
     return result;
   }
-  const a=stats(p);
-  const enemyTurn=(guard=false)=>{
-    const match=p.battle!;
-    const m=encounter(match.spawn);
-    const hit=damage(m.atk,1,a[4],random(),false,guard);
-    p.hp=Math.max(0,p.hp-hit);
-    result.events.push(m.name+' causou '+hit+' de dano.');
-    result.feedback.push({target:'hero',amount:hit,kind:'hit'});
-    if(p.hp===0){
-      p.pos=p.dungeon?{x:landmarks.dungeon.x,y:landmarks.dungeon.y}:{...home};
+  if(input.action==='learnSkill'){
+    const stack=stackDefinition(input.id);
+    insist(stack?.kind==='book','Livro inválido.');
+    const quantity=stackQuantity(p,stack);
+    insist(quantity>0,'Você precisa ter o livro na mochila.');
+    const requirement=learnRestriction(p,stack.book);
+    insist(!requirement,requirement);
+    (p.learnedSkills??=[]).push(stack.book.skillId);
+    writeStackQuantity(p,stack,quantity-1);
+    if(quantity===1){
+      const bag=inventoryState(p);
+      delete bag.stackDates[stack.id];
+      bag.favorites=bag.favorites.filter(id=>id!==stack.id);
+    }
+    result.events.push(bookSkill(stack.book).name+' aprendida permanentemente!');
+    return result;
+  }
+  if(input.action==='setActiveSkill'){
+    insist(!p.battle,'Termine a batalha primeiro.');
+    const definition=skillDefinition(input.id);
+    insist(definition&&definition.mode!=='fury'&&typeof input.active==='boolean'&&
+      p.level>=definition.level&&knowsSkill(p,definition),'Habilidade indisponível para seleção.');
+    const ids=activeSkills(p).map(skill=>skill.id);
+    if(input.active&&!ids.includes(definition.id)){
+      insist(ids.length<maxActiveSkills,'Escolha até quatro habilidades ativas.');
+      ids.push(definition.id);
+    }
+    p.activeSkills=input.active?ids:ids.filter(id=>id!==definition.id);
+    result.events.push(definition.name+(input.active?' selecionada.':' removida da seleção.'));
+    return result;
+  }
+  if(input.action==='drinkBoost'&&!p.battle){
+    result.events.push(drinkBoost(p,input.boost,now));
+    return result;
+  }
+  let a=stats(p,now);
+  const enemyTurn=(guard=false,opening=false,stunned?:number)=>{
+    const battle=p.battle!;
+    for(const unit of battleUnits(battle)){
+      const m=encounter(unit.spawn);
+      if(!unit.hp||opening&&m.agi<=a[6]) continue;
+      if(unit.spawn===stunned){
+        if(m.tier==='boss') unit.mustRespond=true;
+        continue;
+      }
+      delete unit.mustRespond;
+      const mitigation=a[4]+(spawns[unit.spawn].region?p.level*12:0);
+      const strike=rollStrike(m.atk,1,mitigation,strikeChances(enemyCombat(m),playerCombat(p,a)),random,guard);
+      if(strike.kind==='hit'&&battle.guard) strike.amount=Math.max(1,Math.round(strike.amount*(1-battle.guard.ratio)));
+      p.hp=Math.max(0,p.hp-strike.amount);
+      result.events.push(strike.kind==='miss'?m.name+' errou o ataque.':
+        m.name+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
+      result.feedback.push({target:'hero',enemy:unit.spawn,...strike});
+      if(p.hp>0) continue;
+      p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
       delete p.dungeon;
       p.hp=Math.ceil(a[0]/2);
       p.mp=Math.ceil(a[1]/2);
       p.battle=null;
       result.outcome='Derrota';
+      break;
     }
+    if(battle.guard&&--battle.guard.turns===0) delete battle.guard;
   };
   if(input.action==='fight'){
     const id=input.spawn;
     insist(typeof id==='number'&&Number.isInteger(id)&&spawns[id],'Encontro inválido.');
     const spawn=spawns[id];
-    insist(!p.battle&&!p.dungeon&&distance(p.pos,spawn)<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
-    const m=encounter(id);
-    p.battle={spawn:id,hp:m.hp,poison:0};
-    if(m.agi>a[6]) enemyTurn();
+    insist(!spawn.dungeonOnly&&!p.battle&&!p.dungeon&&distance(p.pos,spawn)<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
+    const party=encounterParty(id);
+    insist(party.every(member=>(p.respawn[member]??0)<=now),'O grupo ainda está se reagrupando.');
+    const [leader,...companions]=party.map(member=>({spawn:member,hp:encounter(member).hp,poison:0}));
+    p.battle=companions.length?{...leader,companions}:leader;
+    enemyTurn(false,true);
     return result;
   }
   if(input.action==='dungeon'){
-    insist(!p.battle&&distance(p.pos,landmarks.dungeon)<=1,'Aproxime-se da entrada da cripta.');
-    p.dungeon??={stage:0};
-    const spawn=dungeonStages[p.dungeon.stage];
+    insist(!p.battle&&near(region?spot(region,'dungeon'):landmarks.dungeon),'Aproxime-se da entrada da cripta.');
+    p.dungeon??={stage:0,region:region?.id};
+    insist(p.dungeon.region===region?.id,'Masmorra inválida.');
+    const spawn=(region?regionalDungeon(region):dungeonStages)[p.dungeon.stage];
     const monster=encounter(spawn);
     p.battle={spawn,hp:monster.hp,poison:0};
     if(monster.agi>a[6]) enemyTurn();
+    return result;
+  }
+  if(input.action==='drinkXp'){
+    insist(!p.battle&&(p.xpElixirs??0)>0&&!(p.xpVictories??0)&&p.level<50,'Elixir indisponível: verifique estoque, nível ou bônus ativo.');
+    p.xpElixirs!--;
+    p.xpVictories=5;
+    result.events.push('Bônus de experiência ativo por cinco vitórias.');
+    return result;
+  }
+  if(input.action==='manaPotion'&&!p.battle){
+    insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
+    p.manaPotions!--;
+    p.mp=Math.min(a[1],p.mp+35);
+    result.events.push('Poção de mana utilizada.');
     return result;
   }
   if(input.action==='potion'&&!p.battle){
@@ -176,7 +515,17 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const battle=p.battle;
   insist(battle,'Nenhuma batalha ativa.');
   const m=encounter(battle.spawn);
-  let stun=false;
+  const battleRegion=regions.find(entry=>entry.id===spawns[battle.spawn].region);
+  const units=battleUnits(battle);
+  const newlyPeriodic=new Set<string>();
+  let powerApplied=false;
+  let stunned:number|undefined;
+  let statusName='atordoado';
+  const period=(unit:typeof units[number],kind:'burn'|'bleed',turns:number,power:number)=>{
+    unit[kind]={turns,damage:Math.max(1,Math.round(power*advancedPeriodicRatio))};
+    newlyPeriodic.add(kind+unit.spawn);
+    result.events.push(encounter(unit.spawn).name+(kind==='burn'?' está em chamas!':' está sangrando!'));
+  };
   switch(input.action){
     case 'flee':
       p.battle=null;
@@ -184,6 +533,16 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.outcome='Retirada';
       return result;
     case 'defend': result.events.push('Você assumiu uma posição defensiva.'); break;
+    case 'drinkBoost':
+      result.events.push(drinkBoost(p,input.boost,now));
+      a=stats(p,now);
+      break;
+    case 'manaPotion':
+      insist((p.manaPotions??0)>0&&p.mp<a[1],'Nenhuma poção disponível ou mana cheia.');
+      p.manaPotions!--;
+      p.mp=Math.min(a[1],p.mp+35);
+      result.events.push('Poção de mana utilizada.');
+      break;
     case 'potion':
       insist(p.potions>0 && p.hp<a[0],'Nenhuma poção disponível ou HP cheio.');
       p.potions--;
@@ -193,68 +552,179 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.events.push('Poção utilizada.');
       break;
     case 'attack':
-    case 'skill': {
+    case 'skill':
+    case 'special': {
+      const target=input.target===undefined?units.find(unit=>unit.hp>0):
+        units.find(unit=>unit.hp>0&&unit.spawn===input.target);
       const useSkill=input.action==='skill';
       const index=input.skill;
-      insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<3),'Habilidade inválida.');
-      const s=useSkill?skill(p.class,index as number,p.skillRanks?.[index as number]):{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
-      insist(p.level>=s.level&&p.mp>=s.cost,'Nível ou mana insuficiente.');
-      const shieldSkill=useSkill&&p.class==='guerreiro'&&index===2;
-      insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
-      p.mp-=s.cost;
-      const magic=p.class==='mago';
-      for(let i=0;i<s.hits&&battle.hp>0;i++){
-        const factor=random();
-        const critical=random()<Math.min(50,a[7])/100;
-        const hit=damage(a[magic?3:2],s.multiplier,m[magic?'res':'def'],factor,critical);
-        battle.hp=Math.max(0,battle.hp-hit);
-        result.feedback.push({target:'foe',amount:hit,critical,kind:'hit'});
-        result.events.push(s.name+' causou '+hit+' de dano'+(critical?' crítico.':'.'));
+      insist(!useSkill || (typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<skillsFor[p.class].length),'Habilidade inválida.');
+      const rage=isFuryAction(p.class,input.action,index);
+      const finisher=special(p.class,p.class==='mago'?p.skillRanks?.[2]:undefined);
+      if(rage) insist((battle.fury??0)===maxFury,'Encha a Fúria antes de usar '+finisher.name+'.');
+      const technique=useSkill&&!rage?skill(p.class,index as number,p.skillRanks?.[index as number]):undefined;
+      const spell=rage?{...finisher,level:1,cost:0,hits:1}:technique??{level:1,cost:0,multiplier:1,hits:1,name:'Ataque'};
+      const effect=technique?.effect;
+      insist(p.level>=spell.level&&p.mp>=spell.cost,'Nível ou mana insuficiente.');
+      if(technique){
+        insist(knowsSkill(p,technique),'Aprenda a habilidade primeiro.');
+        insist(activeSkills(p).some(value=>value.id===technique.id),'Selecione esta habilidade antes da batalha.');
       }
-      if(shieldSkill) stun=random()<0.2;
-      if(useSkill&&p.class==='arqueiro'&&index===2) battle.poison=3;
+      const victims=rage?units.filter(unit=>unit.hp>0):target?[target]:[];
+      insist(spell.hits===0||victims.length,'Selecione um inimigo vivo deste encontro.');
+      const shieldSkill=!rage&&useSkill&&p.class==='guerreiro'&&index===2;
+      insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
+      p.mp-=spell.cost;
+      if(rage) battle.fury=0;
+      const rank=technique?p.skillRanks?.[technique.index]??0:0;
+      if(effect?.kind==='power'){
+        battle.power={turns:effect.turns,ratio:effect.ratio*(1+rank/10)};
+        powerApplied=true;
+        result.events.push(spell.name+' aumentou seu ataque físico.');
+        break;
+      }
+      if(effect?.kind==='guard'){
+        battle.guard={turns:effect.turns,ratio:Math.min(.65,effect.ratio*(1+rank/10))};
+        result.events.push(spell.name+' protege você.');
+        break;
+      }
+      const magic=p.class==='mago';
+      const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
+      const power=magic?a[3]:a[2]*(1+(battle.power?.ratio??0));
+      let landed=false;
+      let dealt=0;
+      for(const victim of victims){
+        const enemy=encounter(victim.spawn);
+        const mitigation=magic?enemy.res:enemy.def*(effect?.kind==='pierce'?1-effect.ratio:1);
+        const chances=strikeChances(playerCombat(p,a),enemyCombat(enemy));
+        if(effect?.kind==='critical') chances.critical=Math.min(55,chances.critical+effect.ratio);
+        for(let i=0;i<spell.hits&&victim.hp>0;i++){
+          const strike=rollStrike(power,spell.multiplier*bonus,mitigation,chances,random);
+          dealt+=Math.min(strike.amount,victim.hp);
+          victim.hp=Math.max(0,victim.hp-strike.amount);
+          landed||=strike.kind==='hit';
+          result.feedback.push({target:'foe',enemy:victim.spawn,...strike});
+          result.events.push(strike.kind==='miss'?spell.name+' errou '+enemy.name+'.':
+            spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
+          if(rage&&magic&&strike.kind==='hit'&&victim.hp>0&&random()<furyBurn.chance){
+            victim.burn={turns:furyBurn.turns,damage:Math.max(1,Math.round(a[3]*furyBurn.magicRatio))};
+            newlyPeriodic.add('burn'+victim.spawn);
+            result.events.push(enemy.name+' está em chamas!');
+          }
+        }
+      }
+      if(landed&&!rage) battle.fury=Math.min(maxFury,(battle.fury??0)+furyPerAttack);
+      if(landed&&target&&target.hp>0){
+        if(effect?.kind==='burn'||effect?.kind==='bleed') period(target,effect.kind,effect.turns,power);
+        const chance=shieldSkill ? .2 : effect?.kind==='stun'||effect?.kind==='freeze' ? effect.chance : 0;
+        if(chance&&!target.mustRespond&&random()<chance){
+          stunned=target.spawn;
+          if(effect?.kind==='freeze') statusName='congelado';
+        }
+      }
+      if(effect?.kind==='drain'){
+        const healed=Math.max(0,Math.min(a[0]-p.hp,Math.round(dealt*effect.ratio)));
+        if(healed){
+          p.hp+=healed;
+          result.feedback.push({target:'hero',amount:healed,kind:'heal'});
+          result.events.push(spell.name+' recuperou '+healed+' HP.');
+        }
+      }
+      if(landed&&!rage&&useSkill&&p.class==='arqueiro'&&index===2) target!.poison=3;
       break;
     }
     default: throw new Error('Ação inválida.');
   }
-  if(battle.hp>0&&battle.poison>0){
-    battle.poison--;
-    battle.hp=Math.max(0,battle.hp-5);
-    result.events.push('Veneno causou 5 de dano.');
-    result.feedback.push({target:'foe',amount:5,kind:'hit'});
+  if(!powerApplied&&battle.power&&--battle.power.turns===0) delete battle.power;
+  for(const unit of units){
+    if(!unit.hp||!unit.poison) continue;
+    unit.poison--;
+    unit.hp=Math.max(0,unit.hp-5);
+    result.events.push('Veneno causou 5 de dano a '+encounter(unit.spawn).name+'.');
+    result.feedback.push({target:'foe',enemy:unit.spawn,amount:5,kind:'hit'});
   }
-  if(battle.hp===0){
+  for(const unit of units){
+    for(const kind of ['burn','bleed'] as const){
+      const status=unit[kind];
+      if(!unit.hp||!status||newlyPeriodic.has(kind+unit.spawn)) continue;
+      const amount=Math.min(unit.hp,status.damage);
+      unit.hp-=amount;
+      if(--status.turns===0||unit.hp===0) delete unit[kind];
+      result.events.push((kind==='burn'?'Queimadura':'Sangramento')+' causou '+amount+' de dano a '+encounter(unit.spawn).name+'.');
+      result.feedback.push({target:'foe',enemy:unit.spawn,amount,kind:'hit',effect:kind});
+    }
+  }
+  if(units.every(unit=>unit.hp===0)){
     p.battle=null;
-    if(!p.dungeon) p.respawn[battle.spawn]=now+8_000;
+    if(!p.dungeon) for(const unit of units) p.respawn[unit.spawn]=now+8_000;
     const kind=spawns[battle.spawn].kind;
-    const stash=p.materials??={};
-    stash[kind]=(stash[kind]??0)+1;
+    if(battleRegion) award({kind:'stack',id:`region:${battleRegion.id}`,quantity:units.length});
+    else for(const unit of units){
+      award({kind:'stack',id:`material:${spawns[unit.spawn].kind}`,quantity:1});
+    }
+    if(battleRegion){
+      const world=p.world??={};
+      const progress=world.quests?.[battleRegion.id];
+      if(progress&&!progress.claimed) progress.kills=Math.min(progress.kills+units.length,3);
+      if(m.tier==='boss'){
+        const bosses=world.bosses??=[];
+        if(!bosses.includes(battleRegion.id)) bosses.push(battleRegion.id);
+      }
+    }
     const dungeonStage=p.dungeon?++p.dungeon.stage:undefined;
     const dungeonComplete=dungeonStage===dungeonStages.length;
     if(dungeonComplete) delete p.dungeon;
-    const xp=m.xp+(dungeonComplete?dungeonReward.xp:0);
-    const gold=m.gold+(dungeonComplete?dungeonReward.gold:0);
-    p.gold+=gold;
-    const levels=gainXp(p,xp);
-    const item=loot(p.class,battle.spawn,random);
-    const received=item&&p.items.length<24?item:undefined;
-    if(received) p.items.push(received);
-    const potions=random()<0.12?1:0;
-    p.potions+=potions;
-    let questProgress:number|undefined;
-    if(p.quest&&!p.quest.claimed&&kind===quest.target&&p.quest.kills<quest.count){
-      questProgress=++p.quest.kills;
+    let xp=units.reduce((total,unit)=>total+encounter(unit.spawn).xp,0)+(dungeonComplete?dungeonReward.xp+(battleRegion?.level??0)*15:0);
+    if((p.xpVictories??0)>0){
+      xp+=Math.floor(xp*.25);
+      p.xpVictories!--;
+      result.events.push('Bônus de experiência · '+p.xpVictories+' vitórias restantes.');
     }
-    result.reward={monster:m.name,xp,gold,material:materials[kind],item:received,potions,levels,questProgress,dungeonStage,dungeonComplete};
+    const gold=units.reduce((total,unit)=>total+encounter(unit.spawn).gold,0)+(dungeonComplete?dungeonReward.gold+(battleRegion?.level??0)*5:0);
+    p.gold+=gold;
+    const before=p.level;
+    const levels=gainXp(p,xp);
+    notifyUnlocks(before);
+    const drops=units.flatMap(unit=>{
+      const item=loot(p.class,unit.spawn,random);
+      return item?[item]:[];
+    });
+    const received=drops.filter(item=>award({kind:'equipment',item}));
+    const potions=random()<0.12?1:0;
+    if(potions) award({kind:'stack',id:'supply:health',quantity:potions});
+    const extraRolls=[
+      (spawn:number)=>armorLoot(p.class,spawn,random,dungeonComplete),
+      (spawn:number)=>accessoryLoot(spawn,random,dungeonComplete),
+    ];
+    for(const roll of extraRolls){
+      for(const unit of units){
+        const item=roll(unit.spawn);
+        if(!item) continue;
+        if(award({kind:'equipment',item})) received.push(item);
+        break;
+      }
+    }
+    const materialId:StackId=battleRegion?`region:${battleRegion.id}`:`material:${kind}`;
+    const stone=gemDrop(m.tier,m.level,random);
+    const gemId=stone?`gem:${stone}` as const:undefined;
+    const gem=gemId&&award({kind:'stack',id:gemId,quantity:1})?gemId:undefined;
+    const foundBook=bookDrop(p.class,m.tier,m.level,dungeonComplete,random);
+    const book=foundBook&&award({kind:'stack',id:foundBook.id,quantity:1})?foundBook.id:undefined;
+    let questProgress:number|undefined;
+    if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
+      const kills=units.filter(unit=>spawns[unit.spawn].kind===quest.target).length;
+      if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
+    }
+    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
+      material:battleRegion?.material??materials[kind],materialId,gem,book,item:received[0],items:received,recovery:overflow,
+      potions,levels,questProgress,dungeonStage,dungeonComplete};
     result.outcome='Vitória';
-    if(item&&!received) result.events.push('Inventário cheio. Equipamento não recolhido.');
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
 
-  }else if(stun){
-    result.events.push(m.name+' ficou atordoado.');
   }else{
-    enemyTurn(input.action==='defend');
+    if(stunned!==undefined) result.events.push(encounter(stunned).name+' ficou '+statusName+'.');
+    enemyTurn(input.action==='defend',false,stunned);
   }
   return result;
 }

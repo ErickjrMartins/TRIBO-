@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
+import {apply,newPlayer} from '../server/rules.js';
+import {shopGear} from '../shared/shop.js';
+import {landmarks} from '../shared/adventure.js';
+import {weaponCatalog} from '../shared/weapons.js';
+import {armorCatalog} from '../shared/armors.js';
+import {books} from '../shared/books.js';
+import {accessoryCatalog} from '../shared/accessories.js';
+import {gemKeys} from '../shared/gems.js';
+import {encounterParty,spawns,stats} from "../shared/game.js";
+import {regionAt,regions} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -51,10 +61,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.waitForFunction(()=>{
           const surface=document.querySelector<HTMLCanvasElement>('#world canvas');
           const color=surface?.getContext('2d')?.getImageData(10,130,1,1).data;
-          return color?.[0]===16&&color[1]===21&&color[2]===19;
+          return color&&color[1]>color[0]&&color[1]>55;
         });
-        await page.touchscreen.tap(12,130);
-        await page.getByText('Área ainda não desbloqueada.').waitFor();
         for(let step=0;step<4;step++) await page.getByRole('button',{name:'Aproximar mapa'}).tap();
         await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
         const dialog=page.locator('dialog');
@@ -100,7 +108,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const heroGround=await arena.locator('.hero .fighter-body').boundingBox();
         assert.ok(foeGround&&heroGround&&Math.abs(foeGround.y+foeGround.height-heroGround.y-heroGround.height)<1);
         assert.ok(foeGround.x-(heroGround.x+heroGround.width)>viewport.width*.1);
-        assert.ok(art&&art.height<viewport.height*.16);
+        assert.ok(art&&art.height>viewport.height*.14&&art.height<viewport.height*.17);
         const hp=await arena.getByRole('progressbar',{name:'HP',exact:true}).boundingBox();
         const mp=await arena.getByRole('progressbar',{name:'MP',exact:true}).boundingBox();
         assert.ok(art&&hp&&mp&&art.y+art.height<hp.y&&hp.y<mp.y);
@@ -108,6 +116,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getByRole('progressbar',{name:'HP do inimigo'}).count(),1);
         assert.equal(await arena.getByRole('progressbar',{name:'Vida do chefão'}).count(),0);
         await page.getByRole('button',{name:'Habilidades'}).tap();
+        const spellReply=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='skill');
+        const firstCast=spellReply();
         await dialog.getByRole('button',{name:/Bola de Fogo/}).tap();
         const projectile=arena.locator('.spell-projectile[data-spell=fogo]');
         await projectile.waitFor();
@@ -118,15 +128,33 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         });
         const center=await hitCenter.jsonValue();
         assert.ok(typeof center==='number'&&foeGround&&center>foeGround.x&&center<foeGround.x+foeGround.width);
+        let turn=(await (await firstCast).json()).result;
+        let casts=1;
+        for(let retry=0;retry<3&&!turn.reward;retry++){
+          await arena.locator('.battle-log').filter({hasText:'Bola de Fogo errou Slime.'}).waitFor();
+          const pending=spellReply();
+          await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+          turn=(await (await pending).json()).result;
+          casts++;
+        }
         await page.getByRole('heading',{name:'Vitória'}).waitFor();
         await dialog.getByText('+25',{exact:true}).waitFor();
         await dialog.getByText('+10',{exact:true}).waitFor();
         await dialog.getByText('Gel de slime',{exact:true}).waitFor();
         await dialog.getByText('A infestação de slimes · 1/5',{exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Continuar aventura'}).tap();
+        await walk(-1,0);
+        await page.getByRole('button',{name:'Loja',exact:true}).tap();
+        const worn=dialog.getByRole('button',{name:/Cajado de aprendiz.*Equipado/});
+        await worn.tap();
+        assert.equal(await dialog.getByRole('button',{name:/Confirmar venda/}).count(),0);
+        await dialog.getByRole('button',{name:'Fechar'}).tap();
+        await walk(1,0);
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await dialog.getByRole('button',{name:'Inventário'}).tap();
-        await page.getByText('Cajado de aprendiz').waitFor();
+        await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
+        await dialog.getByRole('button',{name:'Ver equipados'}).tap();
+        await dialog.getByRole('button',{name:'Arma principal · Cajado de aprendiz'}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await page.getByRole('button',{name:'Sair'}).tap();
@@ -155,10 +183,14 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getByRole('progressbar',{name:'HP do inimigo'}).count(),0);
         assert.equal(await arena.getAttribute('data-terrain'),'ruins');
         const mana=arena.getByRole('progressbar',{name:'MP',exact:true});
-        assert.equal(await mana.getAttribute('value'),'108');
+        assert.equal(await mana.getAttribute('value'),String(120-12*casts));
         await arena.getByRole('button',{name:'Bola de Fogo 12 MP'}).tap();
-        await page.waitForFunction(()=>document.querySelector('#battle .mp progress')?.getAttribute('value')==='96');
-        assert.equal(await mana.getAttribute('value'),'96');
+        const afterCast=String(120-12*(casts+1));
+        await page.waitForFunction(value=>document.querySelector('#battle .mp progress')?.getAttribute('value')===value,afterCast);
+        assert.equal(await mana.getAttribute('value'),afterCast);
+        const fury=arena.getByRole('button',{name:/Ira dos Deuses · Fúria (0|25)%/});
+        assert.ok(await fury.isDisabled());
+        assert.match(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),/^(0|25)%$/);
         const landscape={width:viewport.height,height:viewport.width};
         await page.setViewportSize(landscape);
         await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
@@ -168,7 +200,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const attack=await arena.getByRole('button',{name:'Atacar'}).boundingBox();
         const flee=await arena.getByRole('button',{name:'Fugir'}).boundingBox();
         assert.ok(attack&&flee&&attack.y===flee.y);
-        assert.equal(await mana.getAttribute('value'),'96');
+        assert.equal(await mana.getAttribute('value'),afterCast);
         await arena.getByRole('button',{name:'Girar para vertical'}).tap();
         assert.equal(await page.locator('html').getAttribute('data-layout'),'portrait');
         const portraitFlee=await arena.getByRole('button',{name:'Fugir'}).boundingBox();
@@ -185,8 +217,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await tapRelative(1,-1);
         await page.getByRole('button',{name:'Aproximar-se'}).tap();
         await page.getByRole('button',{name:'Enfrentar'}).tap();
-        await arena.getByText('Esqueleto · Nv. 8').waitFor();
-        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/skeleton-esquerda/);
+        await arena.getByText('Barata Gigante · Nv. 8').waitFor();
+        assert.match(await arena.locator('.foe img').getAttribute('src')??'',/11-/);
         await page.getByRole('button',{name:'Fugir'}).tap();
         await page.getByRole('heading',{name:'Retirada'}).waitFor();
         await page.getByRole('button',{name:'Fechar'}).tap();
@@ -237,4 +269,743 @@ test('moldura de celular no desktop e área útil sem rolagem lateral no telefon
     }
     await context.close();
   }finally{await browser.close();}
+});
+
+test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o golpe',{skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+    const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(character.ok(),await character.text());
+    const {x,y}=spawns[spawn];
+    for(const [revision,action] of [{action:'move',x,y},{action:'fight',spawn}].entries()){
+      const reply=await page.request.post(base+'/api/player/action',{headers,data:{revision,...action}});
+      assert.ok(reply.ok(),await reply.text());
+    }
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    const arena=page.getByRole('main',{name:'Batalha'});
+    const enemies=arena.locator('.foe-stack .foe');
+    const checkFormation=async()=>{
+      assert.equal(await enemies.count(),4);
+      const rows=await enemies.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+      for(const [index,row] of rows.entries()) for(const other of rows.slice(index+1)){
+        assert.ok(row.right<=other.left||other.right<=row.left||row.bottom<=other.top||other.bottom<=row.top);
+      }
+      const feet=await enemies.locator('.fighter-body').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().bottom));
+      assert.ok(feet[2]>feet[0]&&feet[3]>feet[1]);
+      const actions=await arena.getByRole('navigation').boundingBox();
+      assert.ok(actions&&rows[3].bottom<=actions.y);
+      await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.foe-stack .fighter-art')]
+        .every(img=>img.complete&&img.naturalWidth>0));
+    };
+    await enemies.last().waitFor();
+    const orb=arena.getByRole('button',{name:'Ira dos Deuses · Fúria 0%'});
+    assert.ok(await orb.isDisabled());
+    await checkFormation();
+    await page.setViewportSize({width:640,height:320});
+    await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
+    await checkFormation();
+    await page.setViewportSize({width:320,height:640});
+    await page.locator('html[data-layout=portrait]').waitFor({state:'attached'});
+    const target=enemies.last();
+    const id=Number(await target.getAttribute('data-enemy'));
+    await target.getByRole('button').tap();
+    assert.equal(await target.getByRole('button').getAttribute('aria-pressed'),'true');
+    const attack=page.waitForResponse(response=>response.url().endsWith('/api/player/action'));
+    await arena.getByRole('button',{name:'Atacar',exact:false}).tap();
+    const reply=await attack;
+    assert.equal(reply.request().postDataJSON().target,id);
+    assert.equal(reply.status(),200);
+    await target.locator('.damage-number.outgoing').waitFor();
+    await arena.locator('.hero .damage-number.incoming').first().waitFor();
+  }finally{
+    await browser.close();
+  }
+});
+
+test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de bioma a pé',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'arqueiro',female:true}});
+    assert.ok(character.ok(),await character.text());
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    const board=page.locator('#world[aria-busy=false]');
+    await board.locator('canvas').waitFor();
+    const angle=page.getByRole('button',{name:'Mudar ângulo do mapa'});
+    await angle.tap();
+    await page.getByText('Vista inclinada à esquerda',{exact:true}).waitFor();
+    const steps=()=>page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='move');
+    const delta=32*1.05;
+    const tilted=steps();
+    await page.touchscreen.tap(195+delta*Math.cos(-.38),422+delta*Math.sin(-.38)*.64);
+    const first=await tilted;
+    assert.equal(first.status(),200);
+    assert.deepEqual((await first.json()).save.state.pos,{x:4,y:9});
+    await board.locator('xpath=self::*[@data-walking="false"]').waitFor();
+    await angle.tap();
+    await page.getByText('Vista inclinada à direita',{exact:true}).waitFor();
+    await angle.tap();
+    await page.getByText('Vista de cima',{exact:true}).waitFor();
+    const touch=await page.context().newCDPSession(page);
+    const pair=(y:number)=>[{x:100,y,id:1},{x:280,y,id:2}];
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(370)});
+    for(const y of [377,386,398,412,430]) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(y)});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await board.locator('canvas').evaluate(element=>{
+      if(!(element as HTMLElement).style.transform.includes('matrix3d')) throw new Error('Inclinação por toque não aplicada');
+    });
+    for(let index=0;index<3;index++) await angle.tap();
+    await page.getByRole('button',{name:'Menu',exact:true}).tap();
+    const dialog=page.locator('dialog');
+    await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
+    assert.equal(await dialog.locator('.region-mini-map').count(),5);
+    await dialog.getByText('Nível recomendado 10',{exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
+    const crossing=steps();
+    await page.touchscreen.tap(195,422);
+    const entered=await crossing;
+    assert.ok(entered.ok(),await entered.text());
+    const {save,result}=await entered.json();
+    assert.equal(save.state.level,1);
+    assert.equal(regionAt(save.state.pos),regions[0]);
+    assert.equal(regionAt(result.path[0]),undefined);
+    assert.ok(result.path.some((point:{x:number;y:number})=>regionAt(point)===regions[0]));
+    const spawn=spawns.findIndex(entry=>entry.region===regions[0].id&&entry.index===3);
+    const monster=spawns[spawn];
+    const move=await page.request.post(base+'/api/player/action',{headers,data:{revision:save.revision,action:'move',x:monster.x,y:monster.y}});
+    assert.ok(move.ok(),await move.text());
+    const battle=await page.request.post(base+'/api/player/action',{headers,data:{revision:save.revision+1,action:'fight',spawn}});
+    assert.ok(battle.ok(),await battle.text());
+    await page.reload();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    await arena.getByText('Macaco de Um Olho · Nv. 16').waitFor();
+    assert.match(await arena.locator('.foe img').getAttribute('src')??'',/18-/);
+  }finally{
+    await browser.close();
+  }
+});
+
+test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    const created=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
+    assert.ok(created.ok(),await created.text());
+    const {save}=await created.json();
+    const p=save.state;
+    const starter=p.items[0];
+    const fixtures=[
+      {id:'arma',name:'Adaga Âmbar',slot:'Arma principal',rarity:'Comum',level:5,acquiredAt:20},
+      {id:'roupa',name:'Calça da Bruma',slot:'Pernas',rarity:'Épico',level:3,acquiredAt:40},
+      {id:'anel',name:'Anel do Bosque',slot:'Anel 1',rarity:'Raro',level:10,acquiredAt:30},
+      {id:'bastao',name:'Bastão Lunar',slot:'Arma principal',rarity:'Lendário',level:2,acquiredAt:10},
+    ];
+    p.items.push(...fixtures.map(item=>({...starter,...item,definition:item.id,price:50})));
+    p.level=10;
+    p.gold=1000;
+    p.potions=7;
+    p.manaPotions=3;
+    p.materials={slime:9};
+    p.backpack.favorites=['equipment:anel'];
+    p.backpack.recovery=[{kind:'stack',id:'material:slime',quantity:2}];
+    await page.route('**/api/player',route=>route.fulfill({json:{save}}));
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    await page.goto(base!);
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    const open=page.getByRole('button',{name:'Inventário',exact:true});
+    const dialog=page.locator('dialog');
+    await open.tap();
+    await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
+    await dialog.getByText('7/40 ocupados').waitFor();
+    await dialog.getByText('33 disponíveis').waitFor();
+    assert.equal(await dialog.locator('.bag-card').count(),7);
+    assert.equal(await dialog.locator('.bag-empty').count(),33);
+    const filters=dialog.getByRole('group',{name:'Filtrar mochila'});
+    assert.equal(await filters.locator('img').count(),8);
+    await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.bag-filters img')]
+      .every(image=>image.complete&&image.naturalWidth>0));
+    for(const [category,count] of [['Armas',2],['Armaduras e vestimentas',1],['Acessórios',1],['Poções e consumíveis',2],
+      ['Livros de habilidades',0],['Materiais',1],['Favoritos',1],['Todos',7]] as const){
+      await filters.getByRole('button',{name:category,exact:true}).tap();
+      assert.equal(await dialog.locator('.bag-card').count(),count,category);
+    }
+    const order=dialog.getByRole('combobox',{name:'Ordenar mochila'});
+    for(const [key,name] of [['name','Adaga Âmbar'],['rarity','Bastão Lunar'],['level','Anel do Bosque'],['recent','Calça da Bruma']]){
+      await order.selectOption(key);
+      assert.equal(await dialog.locator('.bag-card').first().getAttribute('aria-label'),name);
+    }
+    await filters.getByRole('button',{name:'Favoritos',exact:true}).tap();
+    const favorite=dialog.getByRole('button',{name:'Anel do Bosque'});
+    assert.equal(await favorite.locator('.bag-star').textContent(),'★');
+    await favorite.tap();
+    await dialog.getByText('Favorito · Protegido contra venda').waitFor();
+    assert.equal(await dialog.getByRole('button',{name:/Confirmar venda/}).count(),0);
+    await dialog.getByRole('button',{name:'Voltar',exact:true}).tap();
+    await filters.getByRole('button',{name:'Poções e consumíveis',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Poção de vida ×7'}).tap();
+    await dialog.getByText('Comum · Quantidade 7').waitFor();
+    await dialog.getByRole('button',{name:'Voltar à mochila'}).tap();
+    await dialog.getByRole('button',{name:/Caixa de recuperação/}).tap();
+    await dialog.getByRole('button',{name:/Recolher Gel de slime/}).waitFor();
+    await dialog.getByRole('button',{name:'Voltar à mochila'}).tap();
+    await dialog.getByRole('button',{name:/Ampliar para 60/}).tap();
+    assert.ok(await dialog.getByRole('button',{name:'Confirmar expansão'}).isEnabled());
+    await dialog.getByRole('button',{name:'Fechar',exact:true}).tap();
+    await dialog.waitFor({state:'hidden'});
+    await page.setViewportSize({width:844,height:390});
+    await open.click();
+    await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
+    assert.ok(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth));
+    const item=await dialog.locator('.bag-card').first().boundingBox();
+    const area=await dialog.boundingBox();
+    assert.ok(item&&area&&item.y+item.height<=area.y+area.height);
+    await dialog.getByRole('button',{name:'Fechar mochila'}).click();
+    await dialog.waitFor({state:'hidden'});
+  }finally{
+    await browser.close();
+  }
+});
+
+test('Campeão usa os seis retratos e troca peças pela mochila filtrada',{skip:!base,timeout:55_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+    assert.ok(auth.ok(),await auth.text());
+    const {token}=await auth.json();
+    let state=newPlayer('Iara','mago',true);
+    let revision=0;
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+    await page.route('**/api/player/action',route=>{
+      const result=apply(state,route.request().postDataJSON());
+      return route.fulfill({json:{save:{revision:++revision,state},result}});
+    });
+    await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+    const dialog=page.locator('dialog');
+    const variants=[
+      ['guerreiro',false,/guerreiro-/],['guerreiro',true,/guerreiro-f-/],
+      ['arqueiro',false,/arqueiro-/],['arqueiro',true,/arqueiro-f-/],
+      ['mago',false,/mago-masculino-/],['mago',true,/maga-feminina-/],
+    ] as const;
+    for(const [role,female,image] of variants){
+      state=newPlayer('Iara',role,female);
+      state.level=8;
+      state.xp=230;
+      await page.goto(base!);
+      await page.locator('#world[aria-busy=false] canvas').waitFor();
+      await page.getByRole('button',{name:'Menu',exact:true}).tap();
+      await dialog.getByRole('button',{name:'Campeão',exact:true}).tap();
+      const portrait=dialog.locator('.paper-doll-art');
+      assert.match(await portrait.getAttribute('src')??'',image);
+      await page.waitForFunction(()=>Boolean(document.querySelector<HTMLImageElement>('.paper-doll-art')?.naturalWidth));
+      assert.equal(await dialog.locator('.equipment-slot').count(),12);
+      assert.equal(await dialog.locator('.slot-placeholder').count(),role==='guerreiro'?10:11);
+      assert.ok(await dialog.getByRole('progressbar',{name:'XP'}).isVisible());
+    }
+
+    const stock=shopGear.find(entry=>entry.gear.definition==='bracers-scout')!.gear;
+    state.items.push(
+      {...stock,id:'bracos-teste',origin:'Teste'},
+      {...stock,id:'bracos-avancados',name:'Braçadeiras avançadas',level:30,origin:'Teste'},
+      {...stock,id:'bracos-arqueiro',name:'Braçadeiras de Arqueiro',class:'arqueiro',origin:'Teste'},
+    );
+    await page.reload();
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    await page.getByRole('button',{name:'Campeão',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Braços · Vazio',exact:true}).tap();
+    await dialog.getByRole('heading',{name:'Mochila · Braços'}).waitFor();
+    assert.equal(await dialog.locator('.bag-card').count(),1);
+    await dialog.getByRole('button',{name:'Braçadeiras do Batedor',exact:true}).tap();
+    const table=dialog.locator('.equipment-comparison');
+    assert.equal(await table.getByRole('row',{name:/Defesa física/}).locator('.gain').textContent(),'+3');
+    assert.equal(await table.getByRole('row',{name:/Mana máxima/}).locator('.comparison-neutral').textContent(),'0');
+    await dialog.getByRole('button',{name:'Equipar',exact:true}).tap();
+    await dialog.getByRole('heading',{name:'Campeão',exact:true}).waitFor();
+    assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'16');
+    const worn=dialog.getByRole('button',{name:'Braços · Braçadeiras do Batedor'});
+    assert.equal(await worn.locator('canvas').count(),1);
+    await worn.tap();
+    await dialog.getByRole('button',{name:'Trocar equipamento',exact:true}).tap();
+    await dialog.getByText('Nenhum equipamento compatível para braços.').waitFor();
+    await dialog.getByRole('button',{name:'Voltar ao Campeão'}).tap();
+    await worn.tap();
+    await dialog.getByRole('button',{name:'Desequipar',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Braços · Vazio',exact:true}).waitFor();
+    assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'13');
+
+    for(const viewport of [{width:844,height:390},{width:640,height:320}]){
+      await page.setViewportSize(viewport);
+      await page.locator('html[data-layout=landscape]').waitFor({state:'attached'});
+      assert.ok(await dialog.evaluate(element=>{
+        const area=element.getBoundingClientRect();
+        return element.scrollWidth<=element.clientWidth&&
+          [...element.querySelectorAll('.equipment-slot,.paper-doll-art')].every(slot=>{
+            const rect=slot.getBoundingClientRect();
+            return rect.top>=area.top&&rect.bottom<=area.bottom;
+          });
+      }),viewport.width+'×'+viewport.height);
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('os 45 ícones carregam e aparecem na mochila, no Campeão, na loja e na vitória', {skip:!base,timeout:60_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const profiles=[
+      {role:'guerreiro',viewport:{width:844,height:390},hasTouch:false},
+      {role:'mago',viewport:{width:390,height:844},hasTouch:true},
+      {role:'arqueiro',viewport:{width:844,height:390},hasTouch:true},
+    ] as const;
+    for(const {role,viewport,hasTouch} of profiles){
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const errors:string[]=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        let revision=0;
+        const state=newPlayer('Nara',role,true);
+        state.pos={...landmarks.merchant};
+        state.gold=200;
+        state.items.push(...weaponCatalog.filter(({gear})=>gear.class===role).map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.1);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+        const dialog=page.locator('dialog');
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const press=async(name:string|RegExp,withinDialog=false)=>{
+          const button=(withinDialog?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+          if(hasTouch) await button.tap();
+          else await button.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        await dialog.getByRole('heading',{name:'Mochila',exact:true}).waitFor();
+        const icons=await dialog.locator('.bag-card img.weapon-icon').evaluateAll(async elements=>{
+          const images=elements as HTMLImageElement[];
+          await Promise.all(images.map(image=>image.decode()));
+          return images.map(image=>({url:image.src,width:image.naturalWidth,height:image.naturalHeight}));
+        });
+        assert.equal(new Set(icons.map(icon=>icon.url)).size,15);
+        assert.ok(icons.every(({width,height})=>width===264&&height===264));
+        if(role==='mago'){
+          await press('Grimório do aprendiz');
+          await dialog.locator('img.weapon-icon.bag-preview').waitFor();
+          assert.equal(await dialog.getByRole('row',{name:/Mana máxima/}).locator('.gain').textContent(),'+6');
+          await press('Equipar');
+          await press('Fechar');
+          await press('Campeão');
+          assert.match(await dialog.getByRole('button',{name:'Mão secundária · Grimório do aprendiz'}).locator('img.weapon-icon').getAttribute('src')??'',/grimorio_aprendiz/);
+          await press('Fechar');
+          await press('Loja');
+          await press(/Cajado do relâmpago.*Libera no Nv. 20/i,true);
+          assert.ok(await dialog.getByRole('button',{name:/^Comprar ·/}).isDisabled());
+          await dialog.getByText('Disponível para compra no nível 20.').waitFor();
+          assert.match(await dialog.locator('img.weapon-icon').getAttribute('src')??'',/cajado_relampago/);
+          await press('Voltar à loja');
+          await dialog.locator('.inventory-item').filter({hasText:'Cajado de madeira'}).first().tap();
+          await dialog.getByRole('heading',{name:'Cajado de madeira'}).waitFor();
+          await dialog.getByRole('button',{name:/^Comprar ·/}).tap();
+          await dialog.getByText(/175 ouro/).waitFor();
+        }
+        if(role==='arqueiro'){
+          const spawn=spawns.findIndex(entry=>entry.region==='sombras'&&entry.index===5);
+          state.level=49;
+          state.battle={spawn,hp:1,poison:0};
+          await page.reload();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
+          assert.equal(await arena.locator('img.weapon-icon').count(),0);
+          await arena.getByRole('button',{name:'Atacar',exact:true}).tap();
+          await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
+          const tile=dialog.locator('.reward-tile').filter({hasText:'Arco encantado · Requer nível 50'});
+          assert.match(await tile.locator('img.weapon-icon').getAttribute('src')??'',/arco_encantado/);
+          assert.ok(await tile.locator('img.weapon-icon').evaluate((image:HTMLImageElement)=>image.decode().then(()=>image.naturalWidth===264)));
+        }
+        assert.deepEqual(errors,[]);
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, comparação e recompensa', {skip:!base,timeout:60_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const profiles=[
+      {role:'guerreiro',viewport:{width:910,height:650},hasTouch:false},
+      {role:'mago',viewport:{width:390,height:844},hasTouch:true},
+      {role:'arqueiro',viewport:{width:844,height:390},hasTouch:true},
+    ] as const;
+    for(const {role,viewport,hasTouch} of profiles){
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        let revision=0;
+        const state=newPlayer('Lira',role,role!=='guerreiro');
+        state.level=role==='mago'?5:1;
+        state.pos={...landmarks.merchant};
+        state.gold=300;
+        const catalog=armorCatalog.filter(({gear})=>gear.class===role);
+        state.items.push(...catalog.map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const data=route.request().postDataJSON();
+          const result=apply(state,data,()=>.07);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const dialog=page.locator('dialog');
+        const press=async(name:string|RegExp,withinDialog=false)=>{
+          const button=(withinDialog?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+          if(hasTouch) await button.tap();
+          else await button.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        await press('Armaduras e vestimentas',true);
+        const icons=await dialog.locator('.bag-card img.armor-icon').evaluateAll(async elements=>{
+          const images=elements as HTMLImageElement[];
+          await Promise.all(images.map(image=>image.decode()));
+          return images.map(image=>[image.src,image.naturalWidth,image.naturalHeight] as const);
+        });
+        assert.equal(new Set(icons.map(([src])=>src)).size,catalog.length);
+        assert.ok(icons.every(([,width,height])=>width===264&&height===264));
+        if(role==='mago'){
+          await press('Túnica do aprendiz',true);
+          await dialog.getByText('Conjunto Aprendiz · 0 peças equipadas').waitFor();
+          assert.equal(await dialog.getByRole('row',{name:/Mana máxima/}).locator('.gain').textContent(),'+6');
+          await press('Equipar',true);
+          await press('Fechar',true);
+          await press('Campeão');
+          const robe=dialog.getByRole('button',{name:'Peitoral · Túnica do aprendiz'});
+          assert.equal(await robe.locator('img.armor-icon').count(),1);
+          await robe.tap();
+          await dialog.getByText('Conjunto Aprendiz · 1 peça equipada').waitFor();
+          await press('Fechar',true);
+          await press('Loja');
+          await press(/Botas da floresta.*54 ouro/,true);
+          await dialog.locator('img.armor-icon.bag-preview').waitFor();
+          await dialog.getByText('Conjunto Floresta · 0 peças equipadas').waitFor();
+          await press('Comprar · 54 ouro',true);
+          await dialog.getByText('246 ouro · 3 poções de vida').waitFor();
+        }
+        if(role==='arqueiro'){
+          const spawn=spawns.findIndex(entry=>entry.region==='cinza'&&entry.index===5);
+          state.level=39;
+          state.battle={spawn,hp:1,poison:0};
+          await page.reload();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
+          assert.equal(await arena.locator('.hero img.fighter-art').count(),1);
+          assert.equal(await arena.locator('img.armor-icon').count(),0);
+          await arena.getByRole('button',{name:'Atacar',exact:true}).tap();
+          await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
+          const tiles=dialog.locator('.reward-tile').filter({hasText:'Capuz real · Requer nível 40'});
+          assert.ok(await tiles.locator('img.armor-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth===264)));
+        }
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('acessórios, materiais e insígnias são exibidos com filtros, venda e recompensas', {skip:!base,timeout:60_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    for(const hasTouch of [true,false]){
+      const viewport=hasTouch?{width:390,height:844}:{width:844,height:390};
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        const state=newPlayer('Nilo','mago',true);
+        state.level=10;
+        state.gold=900;
+        state.pos={...landmarks.merchant};
+        state.materials={goblin:3};
+        state.gems=Object.fromEntries(gemKeys.map(key=>[key,2]));
+        state.items.push(...accessoryCatalog.map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        let revision=0;
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.07);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>{
+          sessionStorage.setItem('tribo.session',value.token);
+          sessionStorage.setItem('tribo.layout',value.layout);
+        },{token,layout:hasTouch?'portrait':'landscape'});
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const dialog=page.locator('dialog');
+        const press=async(name:string|RegExp,inside=false)=>{
+          const target=(inside?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+          if(hasTouch) await target.tap();
+          else await target.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        for(const [selector,count] of [
+          ['.bag-card img.accessory-icon',30],['.bag-card img.gem-icon',10],['.bag-card .rarity-icon',5],
+        ] as const){
+          const icons=await dialog.locator(selector).evaluateAll(async items=>{
+            const images=items as HTMLImageElement[];
+            await Promise.all(images.map(img=>img.decode()));
+            return images.map(img=>[img.src,img.naturalWidth,img.naturalHeight] as const);
+          });
+          assert.equal(new Set(icons.map(([src])=>src)).size,count);
+          assert.ok(icons.every(([,width,height])=>width===264&&height===264));
+        }
+        if(hasTouch){
+          await press('Acessórios',true);
+          await press('Anel de ferro',true);
+          assert.equal(await dialog.getByRole('row',{name:/Defesa física/}).locator('.gain').textContent(),'+3');
+          assert.equal(await dialog.locator('.equipment-comparison th .rarity-icon').count(),1);
+          await press('Equipar',true);
+          await press('Anel de bronze',true);
+          await press('Equipar',true);
+          await press('Ver equipados',true);
+          for(const [label,rarity] of [['Anel 1 · Anel de ferro','Comum'],['Anel 2 · Anel de bronze','Incomum']]){
+            const slot=dialog.getByRole('button',{name:label,exact:true});
+            assert.equal(await slot.getAttribute('data-rarity'),rarity);
+            assert.equal(await slot.locator('img.accessory-icon').count(),1);
+            assert.equal(await slot.locator('.rarity-icon').count(),1);
+          }
+          await press('Amuleto · Vazio',true);
+          await press('Colar de osso',true);
+          await press('Equipar',true);
+          await dialog.getByRole('button',{name:'Amuleto · Colar de osso',exact:true}).waitFor();
+          await press('Fechar',true);
+          await press('Loja');
+          await press(/^Rubi ×2.*ouro por unidade/,true);
+          await dialog.getByText('Atributo ou uso futuro · Força física').waitFor();
+          await press('Favoritar',true);
+          await dialog.getByText('Favorito · Protegido contra venda').waitFor();
+          assert.equal(await dialog.getByRole('button',{name:/^Vender (1|pilha)/}).count(),0);
+          await press('Remover dos favoritos',true);
+          await press('Vender 1 · 14 ouro',true);
+          await dialog.getByText('Incomum · Quantidade 1',{exact:true}).waitFor();
+          await press('Vender 1 · 14 ouro',true);
+          await dialog.getByText('928 ouro · 3 poções de vida').waitFor();
+          await press(/^Anel de ferro Comum · Nv\. 1 24 ouro/,true);
+          await dialog.locator('img.accessory-icon.bag-preview').waitFor();
+          await press('Comprar · 24 ouro',true);
+          await dialog.getByText('904 ouro · 3 poções de vida').waitFor();
+        }else{
+          const spawn=spawns.findIndex(entry=>entry.region==='cinza'&&entry.index===5);
+          state.level=39;
+          state.items.splice(-6);
+          state.battle={spawn,hp:1,poison:0};
+          await page.reload();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
+          assert.match(await arena.locator('.hero img.fighter-art').getAttribute('src')??'',/maga-feminina-espera/);
+          assert.equal(await arena.locator('.accessory-icon,.gem-icon,.rarity-icon').count(),0);
+          await arena.getByRole('button',{name:'Atacar',exact:true}).click();
+          await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
+          const ring=dialog.locator('.reward-tile').filter({hasText:'Anel solar · Requer nível 40'});
+          assert.equal(await ring.getAttribute('data-rarity'),'Épico');
+          assert.equal(await ring.locator('img.accessory-icon').count(),1);
+          const crystal=dialog.locator('.reward-tile').filter({hasText:'Cristal dourado'});
+          assert.equal(await crystal.locator('img.gem-icon').count(),1);
+        }
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('os três especiais caem do céu sobre os inimigos vivos, com impactos e queimadura visíveis', {skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const profiles=[
+      {role:'guerreiro',visual:'sword',name:'Espada da Justiça',viewport:{width:320,height:640},hasTouch:true},
+      {role:'arqueiro',visual:'arrow',name:'Chuva Mortal',viewport:{width:844,height:390},hasTouch:false},
+      {role:'mago',visual:'meteor',name:'Ira dos Deuses',viewport:{width:640,height:320},hasTouch:true},
+    ] as const;
+    for(const {role,visual,name,viewport,hasTouch} of profiles){
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch,reducedMotion:'no-preference'});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        let revision=0;
+        const state=newPlayer('Filipa',role,true);
+        state.level=12;
+        state.hp=stats(state)[0];
+        const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+        const [leader,...companions]=encounterParty(spawn).map((member,index)=>({spawn:member,hp:index===1?0:1500,poison:0}));
+        state.battle={...leader,companions,fury:100};
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.1);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+        await page.goto(base!);
+        const arena=page.getByRole('main',{name:'Batalha'});
+        const orb=arena.getByRole('button',{name:name+' · Fúria 100%'});
+        await orb.waitFor();
+        assert.ok(await orb.isEnabled());
+        assert.ok(await arena.locator('img.fury-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth>0)));
+        const falling=arena.locator(`.fury-drop[data-visual=${visual}]`);
+        if(hasTouch) await orb.tap();
+        else await orb.click();
+        await falling.first().waitFor();
+        if(visual==='arrow') assert.ok(await falling.count()>=14);
+        const impacts=arena.locator('.fury-burst:not(.fury-burst-center)');
+        await impacts.first().waitFor();
+        assert.equal(await impacts.count(),3);
+        const landings=await impacts.evaluateAll(nodes=>nodes.map(node=>parseFloat((node as HTMLElement).style.top)));
+        const feet=await arena.locator('.foe:not(.defeated) .fighter-body').evaluateAll(nodes=>nodes.map(node=>
+          node.getBoundingClientRect().bottom-node.closest('.battle-stage')!.getBoundingClientRect().top));
+        assert.ok(landings.every((landing,index)=>Math.abs(landing-feet[index])<1));
+        await arena.locator('.foe .damage-number.outgoing').first().waitFor();
+        assert.equal(await arena.locator('.foe.defeated .damage-number').count(),0);
+        await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
+        await falling.first().waitFor({state:'detached'});
+        if(role==='mago'){
+          assert.equal(await arena.locator('.burn-status[aria-label="Em chamas · 3 turnos"]').count(),3);
+          await arena.getByRole('button',{name:'Defender',exact:true}).tap();
+          await arena.locator('.burn-status[aria-label="Em chamas · 2 turnos"]').first().waitFor();
+          assert.equal(await arena.locator('.burn-status').count(),3);
+        }
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
+});
+
+test('os 15 livros carregam e o aprendizado confirmado libera uma técnica selecionável em combate', {skip:!base,timeout:50_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    for(const hasTouch of [true,false]){
+      const viewport=hasTouch?{width:390,height:844}:{width:844,height:390};
+      const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const auth=await page.request.post(base+'/api/auth/register',{data:{email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026'}});
+        assert.ok(auth.ok(),await auth.text());
+        const {token}=await auth.json();
+        const state=newPlayer('Iara','mago',true);
+        state.level=15;
+        [state.hp,state.mp]=stats(state);
+        state.pos={...landmarks.merchant};
+        state.books=Object.fromEntries(books.map(book=>[book.id,2]));
+        let revision=0;
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.1);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript(value=>{
+          sessionStorage.setItem('tribo.session',value.token);
+          sessionStorage.setItem('tribo.layout',value.mode);
+        },{token,mode:hasTouch?'portrait':'landscape'});
+        await page.goto(base!);
+        await page.locator('#world[aria-busy=false] canvas').waitFor();
+        const dialog=page.locator('dialog');
+        const press=async(name:string,inside=false)=>{
+          const button=(inside?dialog:page).getByRole('button',{name,exact:true});
+          if(hasTouch) await button.tap();
+          else await button.click();
+        };
+        await press('Menu');
+        await press('Inventário',true);
+        await press('Livros de habilidades',true);
+        const images=await dialog.locator('.bag-card img.book-icon').evaluateAll(async elements=>{
+          const icons=elements as HTMLImageElement[];
+          await Promise.all(icons.map(img=>img.decode()));
+          return icons.map(img=>img.src);
+        });
+        assert.equal(new Set(images).size,15);
+        await press('Livro do Golpe Giratório ×2',true);
+        assert.ok(await dialog.getByRole('button',{name:'Aprender habilidade'}).isDisabled());
+        await dialog.getByText('Livro incompatível com a classe.').waitFor();
+        await press('Voltar à mochila',true);
+        await press('Livro do Raio Elétrico ×2',true);
+        await press('Aprender habilidade',true);
+        await press('Cancelar',true);
+        assert.equal(state.books['book:mago:raio_eletrico'],2);
+        await press('Menu');
+        await press('Inventário',true);
+        await press('Livro do Raio Elétrico ×2',true);
+        await press('Aprender habilidade',true);
+        await press('Confirmar aprendizado',true);
+        const lightning=dialog.locator('.skill-node').filter({hasText:'Raio Elétrico'});
+        await lightning.getByText('Aprendida',{exact:true}).waitFor();
+        assert.match(await lightning.locator('img.skill-icon').getAttribute('src')??'',/raio_eletrico/);
+        assert.equal(state.books['book:mago:raio_eletrico'],1);
+        assert.equal(state.activeSkills,undefined);
+        await lightning.getByRole('button',{name:'Selecionar habilidade',exact:true}).click();
+        await lightning.getByRole('button',{name:'Remover da seleção',exact:true}).waitFor();
+        state.battle={spawn:6,hp:1000,poison:0};
+        await page.reload();
+        const arena=page.getByRole('main',{name:'Batalha'});
+        await arena.getByRole('button',{name:'Ira dos Deuses · Fúria 0%'}).waitFor();
+        assert.match(await arena.locator('.hero img.fighter-art').getAttribute('src')??'',/maga-feminina-espera/);
+        await press('Habilidades');
+        const cast=dialog.getByRole('button',{name:'Raio Elétrico · 30 MP',exact:true});
+        assert.equal(await cast.locator('img.skill-icon').count(),1);
+        const mana=state.mp;
+        await cast.click();
+        await arena.locator('.battle-log').filter({hasText:'Raio Elétrico atingiu'}).waitFor();
+        assert.equal(state.mp,mana-30);
+      }finally{
+        await context.close();
+      }
+    }
+  }finally{
+    await browser.close();
+  }
 });

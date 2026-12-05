@@ -8,7 +8,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {createClient} from '@supabase/supabase-js';
 import pg from 'pg';
 import {classes, type Class, type Player} from '../shared/game.js';
-import {apply, insist, newPlayer} from './rules.js';
+import {inventoryState} from './inventory.js';
+import {migrateLearnedSkills} from '../shared/skills.js';
+import {apply, insist, migratePlayerMap, newPlayer} from './rules.js';
 
 const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
 const online=Boolean(SUPABASE_URL&&SUPABASE_PUBLIC_KEY&&DATABASE_URL);
@@ -32,9 +34,16 @@ if(postgres){
 }
 type Save={revision:number;state:Player};
 async function load(owner:string):Promise<Save|null>{
-  if(postgres) return (await postgres.query<Save>('SELECT revision,state FROM characters WHERE owner=$1',[owner])).rows[0]??null;
-  const row=sqlite!.prepare('SELECT revision,state FROM characters WHERE owner=?').get(owner);
-  return row?{revision:Number(row.revision),state:JSON.parse(String(row.state))}:null;
+  const save=postgres?(await postgres.query<Save>('SELECT revision,state FROM characters WHERE owner=$1',[owner])).rows[0]:
+    (()=>{const row=sqlite!.prepare('SELECT revision,state FROM characters WHERE owner=?').get(owner);
+      return row?{revision:Number(row.revision),state:JSON.parse(String(row.state)) as Player}:null;
+    })();
+  if(save){
+    migratePlayerMap(save.state);
+    migrateLearnedSkills(save.state);
+    inventoryState(save.state);
+  }
+  return save??null;
 }
 const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 const api=express();

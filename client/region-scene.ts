@@ -1,0 +1,147 @@
+import type Phaser from 'phaser';
+import {coastMargin,containsRegion,landscapeAt,services,spot,type Region,type Service} from '../shared/regions.js';
+
+const art=import.meta.glob<string>('./region-art/*/*.png',{eager:true,query:'?url',import:'default'});
+export function preloadRegions(loader:Phaser.Loader.LoaderPlugin){
+  for(const [path,url] of Object.entries(art)){
+    const key=path.slice('./region-art/'.length,-'.png'.length);
+    loader.image(key,url);
+  }
+}
+
+export function regionBossArt(id:Region['id']){
+  const image=new Image();
+  image.src=art['./region-art/'+id+'/creature.png'];
+  image.alt='';
+  return image;
+}
+const tile=32;
+const chunkSide=8;
+const water={esmeralda:0x3d8791,deserto:0x568583,gelo:0x77b8d4,cinza:0xb13d1c,sombras:0x49365e};
+const mapColors={
+  esmeralda:['#41653a','#a0a16a','#224c35','#586258'],
+  deserto:['#b38b4e','#dab980','#68623a','#89724f'],
+  gelo:['#a0bec7','#dce5dc','#43667a','#70899c'],
+  cinza:['#554742','#8a6a57','#6a493b','#38353d'],
+  sombras:['#514761','#886e8c','#3b3553','#675577'],
+};
+
+export function regionMiniMap(region:Region){
+  const canvas=document.createElement('canvas');
+  canvas.width=region.width;
+  canvas.height=region.height;
+  canvas.className='region-mini-map';
+  canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext('2d');
+  if(!ctx) return canvas;
+  const [ground,path,vegetation,rock]=mapColors[region.id];
+  const colors={ground,path,vegetation,rock,water:'#'+water[region.id].toString(16).padStart(6,'0')};
+  for(let y=0;y<region.height;y++) for(let x=0;x<region.width;x++){
+    if(!containsRegion(region,x+region.x,y)) continue;
+    ctx.fillStyle=colors[landscapeAt(region,x+region.x,y)];
+    ctx.fillRect(x,y,1,1);
+  }
+  return canvas;
+}
+
+const serviceArt={portal:'portal',shop:'shop',forge:'forge',inn:'inn',quest:'inn',collect:'collect',
+  chest:'chest',secret:'collect',dungeon:'portal',boss:'boss'} as const;
+type Chunk={objects:Phaser.GameObjects.GameObject[];texture:string};
+
+export class RegionalMap{
+  private chunks=new Map<string,Chunk>();
+  private stations:Phaser.GameObjects.GameObject[]=[];
+  private visible='';
+  constructor(private scene:Phaser.Scene,private region:Region){}
+
+  create(){
+    this.createStations(this.region);
+  }
+
+  private remove(id:string){
+    const chunk=this.chunks.get(id)!;
+    for(const object of chunk.objects) object.destroy();
+    this.scene.textures.remove(chunk.texture);
+    this.chunks.delete(id);
+  }
+
+  private createStations(region:Region){
+    for(const id of Object.keys(services) as Service[]){
+      const point=spot(region,id);
+      const x=(point.x+.5)*tile,y=(point.y+.5)*tile;
+      if(id!=='quest'){
+        const sprite=this.scene.add.image(x,y+8,region.id+'/'+serviceArt[id]).setOrigin(.5,.84).setDepth(y);
+        const size=id==='boss'?72:id==='collect'||id==='chest'||id==='secret'?34:54;
+        sprite.setScale(Math.min(size/sprite.width,size/sprite.height));
+        this.stations.push(sprite);
+      }else{
+        const person=this.scene.add.image(x,y,'arqueiro-f').setDepth(y);
+        person.setScale(30/person.height);
+        this.stations.push(person);
+      }
+      if(id!=='secret'){
+        const label=this.scene.add.text(x,y+13,(id==='quest'?'! ':'')+services[id].label,
+          {fontSize:'11px',color:'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
+        this.stations.push(label);
+      }
+    }
+  }
+
+  update(view:{left:number;top:number;right:number;bottom:number}){
+    const region=this.region;
+    const span=tile*chunkSide;
+    const left=(region.x-coastMargin)*tile;
+    const col0=Math.max(0,Math.floor((view.left-left)/span)-1);
+    const col1=Math.min(Math.ceil((region.width+coastMargin*2)/chunkSide)-1,Math.floor((view.right-left)/span)+1);
+    const row0=Math.max(0,Math.floor(view.top/span)-1);
+    const row1=Math.min(Math.ceil(region.height/chunkSide)-1,Math.floor(view.bottom/span)+1);
+    const bounds=[col0,col1,row0,row1].join(',');
+    if(this.visible===bounds) return;
+    this.visible=bounds;
+    const required=new Set<string>();
+    for(let cy=row0;cy<=row1;cy++) for(let cx=col0;cx<=col1;cx++){
+      const key=cx+','+cy;
+      required.add(key);
+      if(!this.chunks.has(key)) this.chunks.set(key,this.draw(region,cx,cy));
+    }
+    for(const key of this.chunks.keys()) if(!required.has(key)) this.remove(key);
+  }
+
+  private draw(region:Region,cx:number,cy:number):Chunk{
+    const texture='terrain:'+region.id+':'+cx+':'+cy;
+    const canvas=this.scene.textures.createCanvas(texture,tile*chunkSide,tile*chunkSide)!;
+    const ctx=canvas.context;
+    ctx.imageSmoothingEnabled=false;
+    const floor=this.scene.textures.get(region.id+'/ground').getSourceImage() as HTMLImageElement;
+    const trail=this.scene.textures.get(region.id+'/path').getSourceImage() as HTMLImageElement;
+    const x0=region.x-coastMargin+cx*chunkSide,y0=cy*chunkSide;
+    const objects:Phaser.GameObjects.GameObject[]=[];
+    for(let dy=0;dy<chunkSide&&y0+dy<region.height;dy++) for(let dx=0;dx<chunkSide&&x0+dx<region.x+region.width+coastMargin;dx++){
+      const x=x0+dx,y=y0+dy;
+      if(!containsRegion(region,x,y)) continue;
+      const land=landscapeAt(region,x,y);
+      const left=dx*tile,top=dy*tile;
+      ctx.fillStyle=land==='water'?'#'+water[region.id].toString(16).padStart(6,'0'):mapColors[region.id][land==='path'?1:0];
+      ctx.fillRect(left,top,tile,tile);
+      if(land!=='water'){
+        // Sample the interior so transparent sprite borders never turn into grid lines.
+        const texture=land==='path'?trail:floor;
+        const variation=((x*17+y*13)%5)*.014;
+        ctx.drawImage(texture,texture.width*(.14+variation),texture.height*(.21-variation),
+          texture.width*.64,texture.height*.64,left,top,tile,tile);
+      }else{
+        ctx.fillStyle='#ffffff28';
+        ctx.fillRect(left+3,top+12,19,2);
+      }
+      if(land==='vegetation'||land==='rock'){
+        const prop=this.scene.add.image((x+.5)*tile,(y+.66)*tile,region.id+'/'+land).setOrigin(.5,.8).setDepth(y*tile+16);
+        const size=land==='vegetation'?44:30;
+        prop.setScale(Math.min(size/prop.width,size/prop.height));
+        objects.push(prop);
+      }
+    }
+    canvas.refresh();
+    objects.push(this.scene.add.image(x0*tile,y0*tile,texture).setOrigin(0).setDepth(-900_000));
+    return {objects,texture};
+  }
+}
