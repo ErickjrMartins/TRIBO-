@@ -1,3 +1,4 @@
+import {itemName} from '../shared/enhancements.js';
 import {equippedSlot,equipRestriction,type EquipmentSlot} from '../shared/equipment.js';
 import {rarityRank} from '../shared/rarity.js';
 import type {Item,Player} from '../shared/game.js';
@@ -96,7 +97,7 @@ export function backpackView(p:Player,actions:BackpackActions){
   const slot=actions.slot;
   const entries=[
     ...p.items.flatMap((item,index)=>equippedSlot(p.equipped,item)||slot&&equipRestriction(p,item,slot)?[]:[{
-      key:equipmentKey(item),category:equipmentCategory(item),name:item.name,rarity:item.rarity,level:item.level,
+      key:equipmentKey(item),category:equipmentCategory(item),name:itemName(item),rarity:item.rarity,level:item.level,
       recent:item.acquiredAt??0,index,quantity:1,icon:()=>equipmentIcon(item),open:()=>actions.equipment(item),
     }]),
     ...(slot?[]:stacks).flatMap((stack,index)=>{

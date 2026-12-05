@@ -3,6 +3,7 @@ import type {Class,Player} from './game.js';
 export const furyMageName='Ira dos Deuses';
 export const maxActiveSkills=4;
 export const advancedPeriodicRatio=.05;
+export const guardDuration=2;
 export type TechniqueEffect=
   | {kind:'burn'|'bleed';turns:number}
   | {kind:'stun'|'freeze';chance:number}
@@ -23,7 +24,7 @@ const entries:Record<Class,readonly Spec[]>={
     ['golpe_giratorio','Golpe Giratório','Corte giratório de alto dano físico.',20,1.8],
     ['ataque_sangrento','Ataque Sangrento','Corte que causa sangramento por três turnos.',22,1.4,1,{kind:'bleed',turns:3}],
     ['furia_guerreiro','Fúria do Guerreiro','Aumenta o ataque físico em 25% por três turnos.',25,0,0,{kind:'power',ratio:.25,turns:3}],
-    ['postura_defensiva','Postura Defensiva','Reduz o dano recebido em 30% por dois turnos.',25,0,0,{kind:'guard',ratio:.30,turns:2}],
+    ['postura_defensiva','Postura Defensiva','Reduz o dano recebido em 30% por dois turnos.',25,0,0,{kind:'guard',ratio:.30,turns:guardDuration}],
     ['golpe_devastador','Golpe Devastador','Golpe com dano físico de 2,5 vezes o ataque.',35,2.5],
   ],
   arqueiro:[
@@ -42,7 +43,7 @@ const entries:Record<Class,readonly Spec[]>={
     ['explosao_arcana',furyMageName,'Usa o orbe de Fúria cheia e atinge todos os inimigos vivos.',0,4.5],
     ['raio_eletrico','Raio Elétrico','Raio mágico com 20% de chance de atordoar.',30,1.9,1,{kind:'stun',chance:.20}],
     ['meteoro','Meteoro','Dano mágico e queimadura no alvo por três turnos.',35,2.2,1,{kind:'burn',turns:3}],
-    ['escudo_magico','Escudo Mágico','Absorve 50% do dano recebido por dois turnos.',30,0,0,{kind:'guard',ratio:.50,turns:2}],
+    ['escudo_magico','Escudo Mágico','Absorve 50% do dano recebido por dois turnos.',30,0,0,{kind:'guard',ratio:.50,turns:guardDuration}],
     ['drenagem_vida','Drenagem de Vida','Recupera 30% do dano efetivamente causado como vida.',40,1.5,1,{kind:'drain',ratio:.30}],
     ['tempestade_gelo','Tempestade de Gelo','Dano mágico com 25% de chance de congelar por uma ação.',50,2.5,1,{kind:'freeze',chance:.25}],
   ],

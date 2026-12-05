@@ -44,3 +44,13 @@ export function deliverReward(p:Player,entry:RecoveryEntry,now:number){
   else recovery.push({...entry});
   return false;
 }
+
+export function debitStack(p:Player,stack:StackDefinition,amount:number){
+  const remaining=stackQuantity(p,stack)-amount;
+  writeStackQuantity(p,stack,remaining);
+  if(remaining===0){
+    const bag=inventoryState(p);
+    delete bag.stackDates[stack.id];
+    bag.favorites=bag.favorites.filter(id=>id!==stack.id);
+  }
+}

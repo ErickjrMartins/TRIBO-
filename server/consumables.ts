@@ -2,7 +2,7 @@ import {boostDuration,returnPoints,supplies,supplyId,supplyRestriction,type Supp
 import {stats,walkable,type Player} from '../shared/game.js';
 import type {TurnFeedback} from '../shared/adventure.js';
 import {stackDefinition,stackQuantity} from '../shared/inventory.js';
-import {inventoryState,writeStackQuantity} from './inventory.js';
+import {debitStack} from './inventory.js';
 
 export function migrateSupplyEffects(p:Player,now=Date.now()){
   if(!p.boostExpires) return;
@@ -53,10 +53,5 @@ export function useSupply(p:Player,key:Supply,confirmed:unknown,now:number,resul
     p.xpVictories=effect.victories;
     result.events.push('Bônus de experiência ativo por cinco vitórias.');
   }
-  writeStackQuantity(p,stack,quantity-1);
-  if(quantity===1){
-    const bag=inventoryState(p);
-    delete bag.stackDates[stack.id];
-    bag.favorites=bag.favorites.filter(id=>id!==stack.id);
-  }
+  debitStack(p,stack,1);
 }

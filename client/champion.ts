@@ -1,3 +1,4 @@
+import {itemName} from '../shared/enhancements.js';
 import {equippedItem,equipmentAfterSwap,type EquipmentSlot} from '../shared/equipment.js';
 import {championStats,classes,equipmentStats,playerCombat,type Item,type Player} from '../shared/game.js';
 import {equipmentIcon} from './item-icon.js';
@@ -52,7 +53,7 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
     cell.type='button';
     cell.dataset.slot=slot;
     cell.style.gridArea=area;
-    cell.setAttribute('aria-label',slot+' · '+(item?.name??'Vazio'));
+    cell.setAttribute('aria-label',slot+' · '+(item?itemName(item):'Vazio'));
     cell.onclick=()=>select(slot,item);
     if(item){
       applyRarity(cell,item.rarity);
@@ -65,7 +66,7 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
       placeholder.className='item-icon slot-placeholder';
       cell.append(placeholder);
     }
-    cell.append(element('span',slot));
+    cell.append(element('span',item?.upgrade?slot+' +'+item.upgrade:slot));
     panel.append(cell);
   }
   const values=championStats(p);
@@ -96,7 +97,7 @@ export function equipmentComparison(p:Player,item:Item,slot:EquipmentSlot){
   const before=championStats(p);
   const candidate=p.items.some(entry=>entry.id===item.id)?p:{...p,items:[...p.items,item]};
   const after=championStats(candidate,proposed);
-  const current=element('p','Em uso: '+(equipped?.name??'espaço vazio'));
+  const current=element('p','Em uso: '+(equipped?itemName(equipped):'espaço vazio'));
   if(equipped) current.prepend(equipmentIcon(equipped),rarityBadge(equipped.rarity,false),' ');
   section.append(element('h3','Comparar · '+slot),current);
   if(p.equipped['Mão secundária']&&!proposed['Mão secundária']){

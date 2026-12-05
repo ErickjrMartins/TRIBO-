@@ -47,8 +47,12 @@ test('entrada, comércio, coleta, forja e baús respeitam acesso e persistem por
     apply(p,{action:'openChest'});
     assert.throws(()=>apply(p,{action:'openChest'}),/já coletada/);
     p.pos=spot(region,'forge');
-    apply(p,{action:'forge',id:p.items[0].id});
-    assert.equal(p.items[0].bonus,4);
+    p.gold=125;
+    p.materials={goblin:2};
+    apply(p,{action:'forge',id:p.items[0].id,step:0});
+    assert.equal(p.items[0].upgrade,1);
+    assert.equal(p.items[0].bonus,2);
+    assert.equal(p.world.resources?.[region.id],4);
     p.pos=spot(region,'shop');
     apply(p,{action:'buyPotion'});
     p.pos=spot(region,'inn');
@@ -82,7 +86,7 @@ test('expedições, masmorras e chefes concedem prêmios regionais uma única ve
     assert.equal(spawns[id].region,region.id);
     let result;
     for(let turn=0;p.battle&&turn<12;turn++){
-      result=apply(p,p.battle.fury===100?{action:'special'}:{action:'skill',skill:1},()=>.5);
+      result=apply(p,p.fury===100?{action:'special'}:{action:'skill',skill:1},()=>.5);
     }
     assert.equal(result?.outcome,'Vitória');
     assert.equal(result?.reward?.material,region.material);

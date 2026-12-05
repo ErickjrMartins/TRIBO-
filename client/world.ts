@@ -1,3 +1,5 @@
+import forgeArt from './forge-art/estabelecimento_ferreiro.png';
+import smithArt from './forge-art/npc_ferreiro.png';
 import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
@@ -90,6 +92,8 @@ export class World extends Phaser.Scene {
     }
     this.load.image('freixo-tree',treeArt);
     this.load.image('freixo-camp',campArt);
+    this.load.image('freixo-forge',forgeArt);
+    this.load.image('freixo-smith',smithArt);
     this.load.image('freixo-shop',shopArt);
     this.load.image('freixo-crypt',cryptArt);
   }
@@ -157,7 +161,7 @@ export class World extends Phaser.Scene {
     }
     const camp=this.add.image(home.x*tile+14,home.y*tile-9,'freixo-camp').setOrigin(.5,.8).setDepth(home.y*tile-5);
     fitSprite(camp,56,56);
-    this.add.text(home.x*tile+14,home.y*tile-32,'Acampamento',{fontSize:'10px',color:'#fff1c7',stroke:'#171915',strokeThickness:3}).setOrigin(.5).setDepth(2000);
+    this.add.text(home.x*tile+14,home.y*tile-32,'Hospedaria',{fontSize:'10px',color:'#fff1c7',stroke:'#171915',strokeThickness:3}).setOrigin(.5).setDepth(2000);
     for(const [id,spot] of Object.entries(landmarks) as [Landmark,typeof landmarks[Landmark]][]){
       const {x,y}=center(spot);
       this.add.ellipse(x+2,y+8,27,13,0x101815,.7).setDepth(y-1);
@@ -168,6 +172,11 @@ export class World extends Phaser.Scene {
         art.fillStyle(0xd6a776).fillRect(x-4,y-11,8,7);
         art.fillStyle(0xb8894d).fillRect(x-8,y-13,16,4);
         art.fillStyle(0x735435).fillRect(x+6,y-5,2,12);
+      }else if(id==='forge'){
+        const building=this.add.image(x,y-5,'freixo-forge').setOrigin(.5,.78).setDepth(y-3);
+        fitSprite(building,48,46);
+        const smith=this.add.image(x+19,y+10,'freixo-smith').setOrigin(.5,.86).setDepth(y+5);
+        fitSprite(smith,26,32);
       }else{
         const art=this.add.image(x,y+5,id==='merchant'?'freixo-shop':'freixo-crypt').setOrigin(.5,.8).setDepth(y);
         fitSprite(art,42,44);
@@ -333,11 +342,23 @@ export class World extends Phaser.Scene {
     const region=regionAt(tilePoint);
     if(region){
       for(const id of Object.keys(services) as Service[]){
-        if(id!=='boss'&&separation(point,center(spot(region,id)))<=15){this.onRegionService(id,region);return;}
+        const anchor=center(spot(region,id));
+        const building=id==='inn'||id==='forge'||id==='shop';
+        const hit=building?Math.abs(point.x-anchor.x)<=24&&point.y>=anchor.y-36&&point.y<=anchor.y+16:
+          separation(point,anchor)<=15;
+        if(id!=='boss'&&hit){this.onRegionService(id,region);return;}
       }
     }else if(separation(point,center(worldPortal))<=15){
       this.onRegionService('portal');
       return;
+    }
+    const inn=center(home);
+    if(Math.abs(point.x-inn.x)<23&&point.y>=inn.y-50&&point.y<=inn.y+12){
+      this.onRest();return;
+    }
+    const forge=center(landmarks.forge);
+    if(Math.abs(point.x-forge.x)<31&&point.y>=forge.y-45&&point.y<=forge.y+18){
+      this.onLandmark('forge');return;
     }
     for(const [id,position] of Object.entries(landmarks) as [Landmark,typeof landmarks[Landmark]][]){
       if(separation(point,center(position))<=14){this.onLandmark(id);return;}
@@ -349,9 +370,6 @@ export class World extends Phaser.Scene {
       this.tweens.add({targets:ring,alpha:0,duration:620,onComplete:()=>ring.destroy()});
       this.onMonster(closest);
       return;
-    }
-    if(Math.abs(point.x-center(home).x)<23&&Math.abs(point.y-(home.y*tile-18))<13){
-      this.onRest();return;
     }
     this.onMove(tilePoint);
   }

@@ -11,8 +11,8 @@ import {armorCatalog} from '../shared/armors.js';
 import {books} from '../shared/books.js';
 import {accessoryCatalog} from '../shared/accessories.js';
 import {gemKeys} from '../shared/gems.js';
-import {encounterParty,spawns,stats} from "../shared/game.js";
-import {regionAt,regions} from "../shared/regions.js";
+import {encounterParty,home,spawns,stats} from "../shared/game.js";
+import {regionAt,regions,spot} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -186,13 +186,18 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await arena.getAttribute('data-terrain'),'ruins');
         const mana=arena.getByRole('progressbar',{name:'MP',exact:true});
         assert.equal(await mana.getAttribute('value'),String(120-12*casts));
+        await arena.getByRole('button',{name:'Ira dos Deuses · Fúria 25%'}).waitFor();
+        const bossCast=spellReply();
         await arena.getByRole('button',{name:'Bola de Fogo 12 MP'}).tap();
+        const bossTurn=await (await bossCast).json();
         const afterCast=String(120-12*(casts+1));
         await page.waitForFunction(value=>document.querySelector('#battle .mp progress')?.getAttribute('value')===value,afterCast);
         assert.equal(await mana.getAttribute('value'),afterCast);
-        const fury=arena.getByRole('button',{name:/Ira dos Deuses · Fúria (0|25)%/});
+        const charge=bossTurn.save.state.fury;
+        assert.ok(charge===25||charge===50);
+        const fury=arena.getByRole('button',{name:'Ira dos Deuses · Fúria '+charge+'%'});
         assert.ok(await fury.isDisabled());
-        assert.match(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),/^(0|25)%$/);
+        assert.equal(await fury.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--fury')),charge+'%');
         const landscape={width:viewport.height,height:viewport.width};
         await page.setViewportSize(landscape);
         await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
@@ -883,7 +888,8 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
         state.hp=stats(state)[0];
         const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
         const [leader,...companions]=encounterParty(spawn).map((member,index)=>({spawn:member,hp:index===1?0:1500,poison:0}));
-        state.battle={...leader,companions,fury:100};
+        state.battle={...leader,companions};
+        state.fury=100;
         await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
         await page.route('**/api/player/action',route=>{
           const result=apply(state,route.request().postDataJSON(),()=>.1);
@@ -896,22 +902,40 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
         await orb.waitFor();
         assert.ok(await orb.isEnabled());
         assert.ok(await arena.locator('img.fury-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth>0)));
-        const falling=arena.locator(`.fury-drop[data-visual=${visual}]`);
+        const effects=await arena.locator('.battle-stage').evaluateHandle((stage,special)=>{
+          const top=stage.getBoundingClientRect().top;
+          const feet=[...stage.querySelectorAll('.foe:not(.defeated) .fighter-body')].map(body=>body.getBoundingClientRect().bottom-top);
+          const trace={drops:0,landings:[] as number[],feet,outgoing:0,defeatedHits:0};
+          const observer=new MutationObserver(records=>{
+            for(const record of records){
+              for(const node of record.addedNodes){
+                if(!(node instanceof HTMLElement)) continue;
+                if(node.matches('.fury-drop[data-visual="'+special+'"]')) trace.drops++;
+                if(node.matches('.fury-burst:not(.fury-burst-center)')&&node.getBoundingClientRect().width)
+                  trace.landings.push(parseFloat(node.style.top));
+                if(node.matches('.damage-number.outgoing')){
+                  trace.outgoing++;
+                  if(node.closest('.foe.defeated')) trace.defeatedHits++;
+                }
+              }
+            }
+          });
+          observer.observe(stage,{childList:true,subtree:true});
+          return {trace,stop:()=>observer.disconnect()};
+        },visual);
         if(hasTouch) await orb.tap();
         else await orb.click();
-        await falling.first().waitFor();
-        if(visual==='arrow') assert.ok(await falling.count()>=14);
-        const impacts=arena.locator('.fury-burst:not(.fury-burst-center)');
-        await impacts.first().waitFor();
-        assert.equal(await impacts.count(),3);
-        const landings=await impacts.evaluateAll(nodes=>nodes.map(node=>parseFloat((node as HTMLElement).style.top)));
-        const feet=await arena.locator('.foe:not(.defeated) .fighter-body').evaluateAll(nodes=>nodes.map(node=>
-          node.getBoundingClientRect().bottom-node.closest('.battle-stage')!.getBoundingClientRect().top));
-        assert.ok(landings.every((landing,index)=>Math.abs(landing-feet[index])<1));
-        await arena.locator('.foe .damage-number.outgoing').first().waitFor();
-        assert.equal(await arena.locator('.foe.defeated .damage-number').count(),0);
         await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
-        await falling.first().waitFor({state:'detached'});
+        const {drops,landings,feet,outgoing,defeatedHits}=await effects.evaluate(record=>{
+          record.stop();
+          return record.trace;
+        });
+        await effects.dispose();
+        assert.ok(drops>=(visual==='arrow'?14:1));
+        assert.equal(landings.length,3);
+        assert.ok(landings.every((landing,index)=>Math.abs(landing-feet[index])<1));
+        assert.equal(outgoing,3);
+        assert.equal(defeatedHits,0);
         if(role==='mago'){
           assert.equal(await arena.locator('.burn-status[aria-label="Em chamas · 3 turnos"]').count(),3);
           await arena.getByRole('button',{name:'Defender',exact:true}).tap();
@@ -1112,6 +1136,138 @@ test('os 12 consumíveis carregam com toque e mouse e funcionam na loja, na moch
             const loot=dialog.locator('.reward-tile').filter({hasText:supplies.mana.name});
             assert.equal(await loot.locator('img.consumable-icon').count(),1);
           }
+        }finally{
+          await context.close();
+        }
+      }
+    }finally{
+      await browser.close();
+    }
+});
+
+test('hospedarias abrem ao chegar, Dorian melhora e encaixa pedras e o escudo fica abaixo da mana',
+  {skip:!base,timeout:60_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      for(const hasTouch of [true,false]){
+        const viewport=hasTouch?{width:390,height:844}:{width:844,height:390};
+        const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch,reducedMotion:'reduce'});
+        try{
+          const page=await context.newPage();
+          page.setDefaultTimeout(7000);
+          const registration=await page.request.post(base+'/api/auth/register',{data:{
+            email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026',
+          }});
+          assert.ok(registration.ok());
+          const {token}=await registration.json();
+          const state=newPlayer('Iara','mago',true);
+          const inn=hasTouch?home:spot(regions[0],'inn');
+          state.pos={x:inn.x,y:inn.y+3};
+          state.level=25;
+          state.hp=7;
+          state.mp=12;
+          state.fury=50;
+          state.gold=500;
+          state.materials={goblin:4};
+          state.gems={safira:2,rubi:1};
+          const weapon=state.items[0];
+          weapon.bonus=30;
+          let revision=0;
+          const inputs:string[]=[];
+          await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+          await page.route('**/api/player/action',route=>{
+            const input=route.request().postDataJSON();
+            inputs.push(input.action);
+            const result=apply(state,input,()=>.5);
+            return route.fulfill({json:{save:{revision:++revision,state},result}});
+          });
+          await page.addInitScript(value=>{
+            sessionStorage.setItem('tribo.session',value.token);
+            sessionStorage.setItem('tribo.layout',value.layout);
+          },{token,layout:hasTouch?'portrait':'landscape'});
+          const canvas=page.locator('#world[aria-busy=false] canvas');
+          const dialog=page.locator('dialog');
+          const press=async(name:string|RegExp,inside=false)=>{
+            const control=(inside?dialog:page).getByRole('button',{name,exact:typeof name==='string'});
+            if(hasTouch) await control.tap();
+            else await control.click();
+          };
+          const clickMap=async(x:number,y:number)=>{
+            const rect=await canvas.boundingBox();
+            assert.ok(rect);
+            const px=rect.x+rect.width/2+x*32*1.05;
+            const py=rect.y+rect.height/2+y*32*1.05;
+            if(hasTouch) await page.touchscreen.tap(px,py);
+            else await page.mouse.click(px,py);
+          };
+          await page.goto(base!);
+          await canvas.waitFor();
+          await press('Centralizar no personagem');
+          await clickMap(0,hasTouch?-3.6:-3.5);
+          await page.locator('#world[data-walking=true]').waitFor();
+          assert.ok(!(await dialog.isVisible()));
+          await dialog.getByRole('heading',{name:/Hospedaria · /}).waitFor();
+          assert.equal(await page.locator('#world').getAttribute('data-walking'),'false');
+          assert.deepEqual(state.pos,inn);
+          assert.deepEqual([state.hp,state.mp],[7,12]);
+          await press('Descansar',true);
+          await dialog.getByText('Vida e mana restauradas.').waitFor();
+          assert.deepEqual([state.hp,state.mp],stats(state).slice(0,2));
+          assert.equal(await dialog.getByRole('progressbar',{name:'HP'}).getAttribute('value'),String(state.hp));
+          assert.equal(await dialog.getByRole('progressbar',{name:'MP'}).getAttribute('value'),String(state.mp));
+          await press('Fechar',true);
+          assert.equal(state.fury,50);
+          assert.deepEqual(inputs,['move','rest']);
+          if(hasTouch){
+            await press('Centralizar no personagem');
+            await clickMap(0,6.7);
+            await page.locator('#world[data-walking=true]').waitFor();
+            assert.ok(!(await dialog.isVisible()));
+            await dialog.getByRole('heading',{name:'Dorian, o Ferreiro'}).waitFor();
+            assert.deepEqual(state.pos,{x:landmarks.forge.x,y:landmarks.forge.y});
+            await press('Aprimorar equipamentos',true);
+            await press(/^Cajado de aprendiz.*Equipado/,true);
+            await dialog.getByText('+30 MAG → +33 MAG').waitFor();
+            await press('Aprimorar',true);
+            await dialog.getByRole('heading',{name:'Cajado de aprendiz +1'}).waitFor();
+            assert.equal(weapon.upgrade,1);
+            await press('Voltar aos equipamentos',true);
+            await press('Voltar ao ferreiro',true);
+            await press('Inserir pedras preciosas',true);
+            await press(/^Cajado de aprendiz \+1/,true);
+            await press(/^Safira ×2/,true);
+            await dialog.getByText('+33 MAG → +38 MAG').waitFor();
+            await press('Inserir pedra',true);
+            await dialog.getByText(/Safira inserida/).waitFor();
+            await press(/^Rubi ×1/,true);
+            assert.equal(weapon.socket,'safira');
+            await press('Confirmar substituição',true);
+            await dialog.getByText(/Rubi inserida/).waitFor();
+            assert.equal(state.gems.safira,2);
+            await press('Voltar aos equipamentos',true);
+            await press('Voltar ao ferreiro',true);
+            await press('Comprar e vender equipamentos',true);
+            await dialog.getByRole('heading',{name:'Comprar',exact:true}).waitFor();
+            assert.equal(await dialog.locator('img.consumable-icon').count(),0);
+          }
+          state.activeSkills=state.learnedSkills=['mago:escudo_magico'];
+          state.battle={spawn:6,hp:1000,poison:0};
+          await page.reload();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.getByRole('button',{name:'Ira dos Deuses · Fúria 50%'}).waitFor();
+          const values=await arena.locator('.hero progress').evaluateAll(bars=>bars.map(bar=>bar.getAttribute('aria-label')));
+          assert.deepEqual(values,['HP','MP','Escudo']);
+          const mana=await arena.getByRole('progressbar',{name:'MP'}).boundingBox();
+          const shield=arena.getByRole('progressbar',{name:'Escudo'});
+          const bar=await shield.boundingBox();
+          assert.ok(mana&&bar&&bar.y>=mana.y+mana.height);
+          assert.equal(await shield.getAttribute('aria-valuetext'),'0 de 2 turnos de proteção');
+          await press('Habilidades');
+          await press('Escudo Mágico · 30 MP',true);
+          await page.waitForFunction(()=>document.querySelector('.hero .shield progress')?.getAttribute('value')==='1');
+          await press('Defender');
+          await page.waitForFunction(()=>document.querySelector('.hero .shield progress')?.getAttribute('value')==='0');
+          assert.equal(state.fury,50);
         }finally{
           await context.close();
         }

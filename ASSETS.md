@@ -60,3 +60,8 @@ Os 15 PNGs originais do ZIP de livros ficam em `client/book-art` por classe e ap
 ## Poções e consumíveis · Prompt 08/24
 
 Os 12 PNGs transparentes de `TRIBO_Prompt_08_Assets.zip` estão em `client/consumable-art`, nas pastas `pocoes`, `elixires` e `pergaminhos`. A mochila, o mercador, as fichas, as recompensas e o seletor de combate usam esses arquivos originais com proporções preservadas.
+
+
+## Ferreiro · Prompt 09/24
+
+Os oito PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_09_Assets.zip` estão em `client/forge-art`. A Vila usa o sprite de Dorian e o estabelecimento. A interface da forja usa a bigorna, o martelo, o aprimoramento e o encaixe. Os PNGs de escudo e Fúria identificam seus indicadores de combate. Os ícones de pedras e poções usam os arquivos dos Prompts 05 e 08.

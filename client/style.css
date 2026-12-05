@@ -489,3 +489,12 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
 .bag-star{left:3px;color:#ffe28a}
 .bag-no-items{grid-column:1/-1;padding:8px}
 #modal .bag-preview{width:86px;height:86px}
+
+#battle .hero{position:relative}
+#battle .hero .shield{position:absolute;top:100%;margin-top:2px}
+#battle .shield progress::-webkit-progress-value{background:linear-gradient(#d4d6d8,#788990)}
+#battle .shield progress::-moz-progress-bar{background:linear-gradient(#d4d6d8,#788990)}
+#battle .shield span{display:flex;align-items:center;justify-content:center;gap:3px}
+#battle .shield span::before{
+  content:"";width:12px;height:12px;background:url('./forge-art/escudo.png') center / contain no-repeat;image-rendering:pixelated;
+}

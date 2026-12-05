@@ -221,6 +221,42 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(restored.state.potions,library.state.potions);
     assert.equal(restored.state.manaPotions,6);
 
+    const oldCombat=restored.state;
+    delete oldCombat.fury;
+    oldCombat.battle={spawn:0,hp:80,poison:0,fury:50};
+    oldCombat.materials.goblin=6;
+    oldCombat.gems.rubi=1;
+    await stop();
+    const legacyCombat=new DatabaseSync(join(dir,'character.sqlite'));
+    legacyCombat.prepare('UPDATE characters SET state=?').run(JSON.stringify(oldCombat));
+    legacyCombat.close();
+    await start();
+    const withFury=(await call('/player')).data.save;
+    assert.equal(withFury.state.fury,50);
+    assert.equal(withFury.state.battle.fury,undefined);
+    assert.equal((await act({action:'flee',revision:withFury.revision})).status,200);
+    assert.equal((await act({action:'move',x:3,y:16,revision:withFury.revision+1})).status,200);
+    const improve={action:'forge',id:starter.id,step:0,revision:withFury.revision+2};
+    const upgraded=await Promise.all([act(improve),act(improve)]);
+    assert.deepEqual(upgraded.map(result=>result.status).sort(),[200,409]);
+    const forgeSave=upgraded.find(result=>result.status===200)!.data.save;
+    const socket={action:'socketGem',id:starter.id,gem:'rubi',revision:forgeSave.revision};
+    const inserted=await Promise.all([act(socket),act(socket)]);
+    assert.deepEqual(inserted.map(result=>result.status).sort(),[200,409]);
+    await stop();
+    await start();
+    const final=(await call('/player')).data.save;
+    assert.equal(final.revision,forgeSave.revision+1);
+    assert.equal(final.state.fury,50);
+    assert.equal(final.state.gold,145);
+    assert.equal(final.state.materials.goblin,4);
+    assert.equal(final.state.gems.rubi,0);
+    assert.equal(final.state.equipped['Arma principal'],starter.id);
+    const enhanced=final.state.items.find((item:{id:string})=>item.id===starter.id);
+    assert.equal(enhanced.upgrade,1);
+    assert.equal(enhanced.socket,'rubi');
+
+
   }finally{
     await stop();
     await rm(dir,{recursive:true,force:true});

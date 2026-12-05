@@ -280,3 +280,28 @@ test('chefia, masmorra, expedição e baú entregam consumíveis pelas fontes ex
   assert.ok(mission.events.some(event=>event.includes(supplies.healthMedium.name)));
   assert.equal(owned(p,'healthMedium'),2);
 });
+
+test('as três poções de vida podem ser compradas e utilizadas dentro e fora de batalha',()=>{
+  for(const [key,restored,price] of [['health',40,12],['healthMedium',120,35],['healthLarge',300,85]] as const){
+    const p=ready(50);
+    p.pos={...landmarks.merchant};
+    p.gold=500;
+    const count=owned(p,key);
+    act(p,{action:'purchase',id:key,quantity:2});
+    assert.equal(p.gold,500-price*2);
+    assert.equal(owned(p,key),count+2);
+    p.hp=1;
+    use(p,key);
+    assert.equal(p.hp,1+restored);
+    fight(p);
+    p.hp=1;
+    const turn=use(p,key);
+    assert.ok(turn.feedback.some(event=>event.kind==='heal'&&event.amount===restored));
+    assert.ok(turn.feedback.some(event=>event.enemy===6));
+    assert.equal(owned(p,key),count);
+    add(p,key);
+    p.hp=stats(p)[0];
+    assert.throws(()=>use(p,key),/já está cheio/);
+    assert.equal(owned(p,key),count+1);
+  }
+});

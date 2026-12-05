@@ -1,3 +1,4 @@
+import {socketBonus,upgradeNumbers,type SocketGem} from './enhancements.js';
 import {battleBoosts,legacyBoosts,returnPoints,type BattleBoost,type Supply} from './consumables.js';
 import {equippedSlot,type EquipmentSlot} from './equipment.js';
 import type {Backpack} from './inventory.js';
@@ -65,7 +66,7 @@ export const evasionStat=9;
 export const magicSkillStat=10;
 export type Boost='strength'|'defense'|keyof typeof legacyBoosts;
 export {boostDuration} from './consumables.js';
-export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
+export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
 export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean};
@@ -76,11 +77,13 @@ export function encounterParty(id:number){
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
-export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'>){
+export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'forgeBase'|'socket'>){
   const values={...item.modifiers};
-  if(item.stat!==undefined) values[item.stat]=(values[item.stat]??0)+item.bonus;
+  if(item.stat!==undefined) values[item.stat]=(values[item.stat]??0)+upgradeNumbers(item).total;
+  const gem=socketBonus(item);
+  if(gem) values[gem.stat]=(values[gem.stat]??0)+gem.bonus;
   return Object.entries(values).map(([index,value])=>[Number(index),value!] as const);
 }
 export function equipmentStats(p:Player,equipped=p.equipped){
@@ -127,6 +130,14 @@ export function damage(power:number, multiplier:number, mitigation:number, roll:
   return guard?Math.max(1,Math.round(value/2)):value;
 }
 export const maxFury=100;
+export function furyCharge(p:Pick<Player,'fury'|'battle'>){
+  const value=p.fury??p.battle?.fury??0;
+  return Number.isFinite(value)?Math.min(maxFury,Math.max(0,value)):0;
+}
+export function migrateFury(p:Player){
+  p.fury=furyCharge(p);
+  if(p.battle) delete p.battle.fury;
+}
 export const furyPerAttack=25;
 export const furyBurn={chance:.35,turns:3,magicRatio:.05} as const;
 export const isFuryAction=(c:Class,action:unknown,index:unknown)=>

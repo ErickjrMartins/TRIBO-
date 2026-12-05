@@ -807,7 +807,7 @@ O mercador vende todas as peças de nível 1 e 5 e parte das de nível 10 e 20. 
 
 O catálogo acrescenta 15 anéis, 15 colares e amuletos e seus níveis mínimos de 1 a 50. Todas as classes podem usar essas peças. Dois anéis de instâncias distintas podem ocupar Anel 1 e Anel 2, e os acessórios de pescoço ocupam Amuleto. Os bônus individuais usam o cálculo de atributos do campeão. O mercador vende as opções básicas e parte das intermediárias. As outras peças vêm dos encontros comuns, elites, chefões e masmorras existentes.
 
-Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topázio, Diamante, Ônix, Fragmento de ferro, Cristal de aprimoramento e Cristal dourado. As pedras e os cristais são recompensas de batalha associadas ao nível e à categoria do inimigo. O fragmento conserva o registro anterior dos goblins. Cada material ocupa uma pilha. O mercador compra uma unidade ou a pilha inteira e protege os favoritos. O uso das pedras em aprimoramentos e encaixes fica para o Prompt 09.
+Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topázio, Diamante, Ônix, Fragmento de ferro, Cristal de aprimoramento e Cristal dourado. As pedras e os cristais são recompensas de batalha associadas ao nível e à categoria do inimigo. O fragmento conserva o registro anterior dos goblins. Cada material ocupa uma pilha. O mercador compra uma unidade ou a pilha inteira e protege os favoritos. O ferreiro usa cristais em aprimoramentos e as sete pedras nos encaixes.
 
 Os símbolos fornecidos acompanham as cores de raridade na mochila, no Campeão, na loja, na comparação e nas recompensas. O sorteio padrão continua com 60% Comum, 25% Incomum, 10% Raro, 4% Épico e 1% Lendário, condicionado à obtenção de equipamento. As tabelas regionais, chances dos chefões e recompensas anteriores mantêm suas regras. Acessórios, pedras e cristais têm sorteios adicionais e vão para a caixa de recuperação quando falta espaço.
 
@@ -823,22 +823,13 @@ Recompensas que excedem a capacidade vão para uma caixa de recuperação persis
 
 ## 23. FERREIRO E APRIMORAMENTO
 
-Criar NPC ferreiro.
+Dorian atende na Vila do Freixo. O campeão caminha até a forja e abre o atendimento ao chegar. Dorian e os ferreiros regionais oferecem aprimoramento, encaixe de pedra e comércio de equipamentos pelo catálogo existente.
 
-Permitir aprimoramento de equipamentos de +1 até +10.
+Armas, escudos, grimórios, armaduras e vestimentas podem ser aprimorados de +1 a +5 com ouro e materiais. O nível acrescenta de 10% a 50% ao valor original do atributo principal registrado na peça. Os bônus dos antigos aprimoramentos regionais são preservados como mínimo para as peças que já os receberam. A mochila e o painel Campeão exibem o nível e abrem uma ficha com o atributo original, a melhoria, a pedra e o total.
 
-O aprimoramento deverá consumir:
+Armas principais, peitorais, anéis e amuletos aceitam uma pedra cada. O encaixe custa 100 ouro. A troca exige confirmação e devolve a pedra anterior à mochila. A operação fica indisponível quando a mochila não pode receber a pedra anterior, considerando o espaço que o consumo da nova pedra pode liberar.
 
-- Ouro.
-- Materiais obtidos em batalhas.
-
-Na versão inicial, o aprimoramento deverá possuir 100% de sucesso, com aumento progressivo do custo.
-
-Cada nível de aprimoramento acrescentará inicialmente 5% sobre os atributos originais aprimoráveis do equipamento.
-
-Não destruir equipamentos por falha.
-
-Não exigir pagamentos reais para aprimoramentos.
+As melhorias têm sucesso garantido. O servidor grava os custos e o resultado em uma única revisão do personagem. A forja usa os fragmentos dos goblins e os cristais já encontrados em batalha.
 
 ## 24. SISTEMA DE SKINS
 
@@ -1453,13 +1444,13 @@ O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma es
 
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento. Quando a mochila está cheia, a peça vai para a caixa de recuperação. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
 
-A Fúria começa vazia a cada batalha e ganha 25 pontos por turno ofensivo que acerta. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Os três especiais miram todos os inimigos vivos. O servidor calcula acerto e crítico para cada alvo.
+A Fúria é gravada no personagem e ganha 25 pontos por turno ofensivo que acerta. O saldo acompanha o personagem entre batalhas, inclusive após vitória, derrota, fuga, a cada etapa da masmorra, durante viagens, no descanso e ao voltar ao jogo. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Os três especiais miram todos os inimigos vivos. O servidor calcula acerto e crítico para cada alvo.
 
 - Guerreiro e Guerreira usam **Espada da Justiça**. Uma espada cai sobre a formação, e o impacto explode no chão.
 - Arqueiro e Arqueira usam **Chuva Mortal**. Uma chuva de flechas cai sobre os adversários.
 - Mago e Maga usam **Ira dos Deuses**. Uma bola de fogo cai do céu e explode no chão. Cada inimigo atingido que sobreviver tem 35% de chance de sofrer queimadura pelos três turnos seguintes.
 
-Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. Forjas aprimoram um equipamento até três vezes, com +2 ao atributo original em cada aplicação, usando dois recursos e ouro. A loja apresenta a ficha completa do item antes de confirmar a venda.
+Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. As forjas regionais aplicam a mesma tabela de aprimoramentos e encaixes usada por Dorian. A loja apresenta a ficha completa do item antes de confirmar a venda.
 
 ## Equipamentos e consumíveis na loja
 
@@ -1474,6 +1465,14 @@ Na batalha, **Itens** mostra os consumíveis carregados e o motivo de cada bloqu
 Força, defesa e poder mágico duram três turnos de ação em batalha. A defesa conta ações dos inimigos, incluindo as reações ao uso da poção. Força e poder mágico contam as três ações seguintes do campeão. Efeitos ativos da mesma poção impedem outra dose. Quando uma técnica e uma poção alteram o mesmo atributo, vale o maior bônus, com contagens independentes. Os três bônus por turnos saem ao encerrar o combate.
 
 As pilhas antigas de vida e mana passam a corresponder às poções pequenas. As quantidades anteriores de força e defesa também são mantidas. Um efeito legado de força ou defesa ainda ativo em um combate salvo recebe três turnos no carregamento. O Elixir de Experiência continua disponível.
+
+### Prompt 09/24 · Correções de jogabilidade
+
+As barras do campeão seguem Vida, Mana e Escudo. O valor do escudo indica a duração restante da proteção sobre a capacidade de dois turnos. Escudo Mágico e Postura Defensiva mantêm suas porcentagens de absorção e descontam a reação do turno de ativação.
+
+O jogador pode clicar no acampamento do Vale do Freixo ou em uma hospedaria regional para caminhar até o atendimento. Ao chegar, o menu de descanso abre automaticamente. Um descanso gratuito restaura toda a vida e a mana em uma ação salva pelo servidor, fora de batalhas e masmorras.
+
+As poções de vida pequena, média e grande continuam com 40, 120 e 300 HP. As três podem ser compradas no nível indicado e usadas no mapa ou em combate, agrupadas nas pilhas do Prompt 08. Durante a batalha uma poção de vida válida gasta um turno.
 
 ### Chances de combate e cajados lendários
 

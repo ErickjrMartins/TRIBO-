@@ -13,7 +13,8 @@ function fighter(role:Class,female=false){
   p.mp=0;
   const [leader,...companions]=encounterParty(spawn).map(id=>({spawn:id,hp:1500,poison:0}));
   assert.equal(companions.length,3);
-  p.battle={...leader,companions,fury:75};
+  p.battle={...leader,companions};
+  p.fury=75;
   return p;
 }
 
@@ -29,13 +30,13 @@ test('os três especiais exigem Fúria cheia, acertam a formação inteira e gas
       const before=structuredClone(p);
       assert.throws(()=>apply(p,action,()=>.5),/Fúria/);
       assert.deepEqual(p,before);
-      battle.fury=maxFury;
+      p.fury=maxFury;
       const result=apply(p,{...action,target:units[1].spawn},()=>.5);
       const hits=result.feedback.filter(event=>event.target==='foe');
       assert.deepEqual(hits.map(event=>event.enemy),units.filter(unit=>unit.hp>0).map(unit=>unit.spawn));
       assert.ok(hits.every(event=>event.kind==='hit'&&event.amount>0));
       assert.equal(p.mp,0);
-      assert.equal(battle.fury,0);
+      assert.equal(p.fury,0);
       assert.throws(()=>apply(p,action,()=>.5),/Fúria/);
     }
   }
@@ -43,7 +44,7 @@ test('os três especiais exigem Fúria cheia, acertam a formação inteira e gas
 
 test('Ira dos Deuses rola a queimadura por inimigo atingido e aplica três turnos a partir da próxima ação',()=>{
   let p=fighter('mago',true);
-  p.battle!.fury=maxFury;
+  p.fury=maxFury;
   const rolls=[
     .1,.5,.5,.34,
     .1,.5,.5,.35,

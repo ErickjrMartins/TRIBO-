@@ -213,12 +213,12 @@ test('Fúria cresce uma vez por ataque e Arcana só gasta a carga cheia, atingin
   assert.throws(()=>apply(p,{action:'special'},()=>.5),/Fúria/);
   assert.throws(()=>apply(p,{action:'skill',skill:2},()=>.5),/Fúria/);
   apply(p,{action:'defend'},()=>.5);
-  assert.equal(battle.fury??0,0);
+  assert.equal(p.fury??0,0);
   let normalHit=0;
   for(let turn=1;turn<=4;turn++){
     const attack=apply(p,{action:'skill',skill:0},()=>.5);
     normalHit=attack.feedback.find(event=>event.target==='foe')!.amount;
-    assert.equal(battle.fury,turn*25);
+    assert.equal(p.fury,turn*25);
   }
   const mana=p.mp;
   const arcana=apply(p,{action:'special'},()=>.5);
@@ -226,7 +226,7 @@ test('Fúria cresce uma vez por ataque e Arcana só gasta a carga cheia, atingin
   assert.deepEqual(hits.map(hit=>hit.enemy),units.map(unit=>unit.spawn));
   assert.ok(hits.every(hit=>hit.amount>normalHit));
   assert.equal(p.mp,mana);
-  assert.equal(battle.fury,0);
+  assert.equal(p.fury,0);
   assert.throws(()=>apply(p,{action:'special'},()=>.5),/Fúria/);
 });
 
@@ -241,10 +241,10 @@ test('herói e monstro podem errar e acertar crítico, com chance crescente por 
   assert.deepEqual(failed.feedback.map(hit=>[hit.target,hit.kind]),[['foe','miss'],['hero','miss']]);
   assert.equal(p.hp,oldHp);
   assert.equal(p.battle!.hp,200);
-  assert.equal(p.battle!.fury??0,0);
+  assert.equal(p.fury??0,0);
   const critical=apply(p,{action:'attack'},()=>.01);
   assert.ok(critical.feedback.every(hit=>hit.kind==='hit'&&hit.critical));
-  assert.equal(p.battle!.fury,25);
+  assert.equal(p.fury,25);
   const oddsAtOne=strikeChances(playerCombat(p),enemyCombat(encounter(mob)));
   p.level=30;
   assert.ok(playerCombat(p).critical>oddsAtOne.critical);

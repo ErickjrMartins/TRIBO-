@@ -46,3 +46,24 @@ Cada vitória rende um material ligado ao inimigo. Os valores de XP e ouro dos i
 A revenda arredonda para baixo 40% da compra. A chance adicional de um consumível elegível em `shared/consumables.ts` é de 12% em monstros comuns, 22% em elites, 35% em chefões e 50% na conclusão da masmorra. Expedições e baús com itens elegíveis garantem um consumível. O nível da fonte filtra a tabela antes do sorteio. A entrega da missão de Lia e o sorteio antigo de 12% da poção de vida pequena mantêm suas regras. O catálogo registra as fontes futuras do Alquimista.
 
 A Cobra Monstro pode aplicar veneno em 25% das mordidas que acertam um campeão sem veneno. O efeito tira 5% do ATQ do inimigo por três turnos, com mínimo de 1 de dano por turno. A reação de um inimigo conta uma ação de defesa mesmo quando o golpe erra. Um inimigo incapacitado não gasta uma ação de defesa.
+
+
+## Ferreiro · Prompt 09/24
+
+| Nível final | Bônus total sobre o atributo principal original | Ouro | Materiais |
+| ---: | ---: | ---: | --- |
+| +1 | 10% | 100 | 2 fragmentos de ferro |
+| +2 | 20% | 250 | 4 fragmentos de ferro |
+| +3 | 30% | 500 | 6 fragmentos de ferro |
+| +4 | 40% | 1.000 | 2 cristais de aprimoramento |
+| +5 | 50% | 2.000 | 2 cristais dourados |
+
+A forja arredonda o bônus ao inteiro mais próximo. O catálogo define o atributo principal e os demais atributos somam seus valores próprios. Peças da forja regional antiga mantêm como mínimo o ganho anterior de +2 por nível já adquirido. Para essas peças, a parte percentual só supera esse mínimo quando produzir um ganho maior. O encaixe é somado depois.
+
+Cada encaixe custa 100 ouro. Rubi concede +5 ATQ, Safira +5 MAG, Esmeralda +3 AGI, Ametista +5 RES, Topázio +2 pontos percentuais de crítico, Diamante +5 DEF e Ônix +30 HP máximo. Os dados configuráveis ficam em `shared/enhancements.ts`. As fontes de fragmentos, pedras e cristais continuam nas tabelas existentes.
+
+## Escudo, descanso e Fúria · Prompt 09/24
+
+O escudo mostra a duração atual e máxima da proteção, em turnos. A Postura Defensiva reduz 30% do dano recebido e o Escudo Mágico reduz 50% durante duas reações, contando a reação da ativação. Cada grau aumenta a potência em 10% do valor da habilidade e a redução tem teto de 65%.
+
+O descanso é gratuito e recupera 100% de HP e MP em uma ação. O saldo de Fúria persiste em todas as transições, inclusive derrota e fuga. O ganho continua em 25 por turno ofensivo com acerto, com consumo de 100 ao usar um especial.
