@@ -12,6 +12,8 @@ O mapa usa novos sprites originais de freixo, acampamento, barraca e entrada da 
 
 Na arena, Mago e Maga usam os sprites do ZIP de ataques para Bola de Fogo e Lança de Gelo. Os projéteis partem do cajado e a explosão é gerada sobre o alvo. Slime, Goblin e Guardião usam poses laterais dos ZIPs de inimigos. A animação lateral do Guardião movimenta os tentáculos e alterna piscadas dos quatro olhos menores e do olho central. O Lobo usa a orientação de sua arte original.
 
+As poses da Arqueira e da Guerreira foram extraídas de `ARQUEIRA.mp4` e `GUERREIRA.mp4`, do ZIP de posição durante a batalha. A remoção do fundo azul e verde gerou WebPs transparentes de 264 × 264, com os pés alinhados nos quadros de guarda, preparo e golpe. As versões masculinas usam poses novas baseadas nos clipes e nos desenhos oficiais de cada personagem. As flechas e o arco de corte são efeitos renderizados na arena.
+
 O Esqueleto usa na arena uma releitura de perfil baseada no sprite original enviado. A ficha da Cripta usa o sprite original.
 
 ## Cinco regiões

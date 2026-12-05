@@ -13,7 +13,7 @@ export function preloadSpells(){
   for(const spell of spells) new Image().src=spell.sprite;
 }
 
-function visiblePoint(image:HTMLImageElement,x:number,y:number,stage:DOMRect){
+export function visiblePoint(image:HTMLImageElement,x:number,y:number,stage:DOMRect){
   const imageBox=image.getBoundingClientRect();
   const ratio=image.naturalWidth/image.naturalHeight||1;
   const height=Math.min(imageBox.height,imageBox.width/ratio);

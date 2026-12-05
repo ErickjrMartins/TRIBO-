@@ -1273,3 +1273,98 @@ test('hospedarias abrem ao chegar, Dorian melhora e encaixa pedras e o escudo fi
       await browser.close();
     }
 });
+
+test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e voltam à guarda',
+  {skip:!base,timeout:55_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      for(const role of ['arqueiro','guerreiro'] as const){
+        for(const female of [true,false]){
+          const viewport=female?{width:390,height:844}:{width:844,height:390};
+          const context=await browser.newContext({viewport,hasTouch:female,isMobile:female,reducedMotion:'no-preference'});
+          try{
+            const page=await context.newPage();
+            page.setDefaultTimeout(7000);
+            const registration=await page.request.post(base+'/api/auth/register',{data:{
+              email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026',
+            }});
+            assert.ok(registration.ok());
+            const {token}=await registration.json();
+            const state=newPlayer('Iara',role,female);
+            state.level=12;
+            [state.hp,state.mp]=stats(state);
+            state.battle={spawn:6,hp:1600,poison:0};
+            let revision=0;
+            await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+            await page.route('**/api/player/action',route=>{
+              const result=apply(state,route.request().postDataJSON(),()=>.5);
+              return route.fulfill({json:{save:{revision:++revision,state},result}});
+            });
+            await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
+            await page.goto(base!);
+            const arena=page.getByRole('main',{name:'Batalha'});
+            const sprite=arena.locator('.hero .fighter-art');
+            await sprite.evaluate((image:HTMLImageElement)=>image.decode());
+            const key=role+(female?'-f':'');
+            const basePose=female?'guarda':role==='arqueiro'?'(guarda|mira)':'(guarda|preparo)';
+            const still=new RegExp('/'+key+'-'+basePose+'-');
+            const expected=female?new RegExp('/'+key+'-guarda-animada-'):still;
+            assert.match(await sprite.evaluate((image:HTMLImageElement)=>image.currentSrc),expected);
+            const stage=arena.locator('.battle-stage');
+            const effects=await stage.evaluateHandle(container=>{
+              const report={poses:[] as string[],arrow:0,slash:0,baseline:0,attackBottom:0};
+              const hero=container.querySelector('.hero .fighter-body')!;
+              report.baseline=hero.querySelector('.fighter-art')!.getBoundingClientRect().bottom;
+              const observer=new MutationObserver(records=>{
+                for(const record of records){
+                  if(record.type==='attributes'&&record.target instanceof HTMLImageElement&&record.target.matches('.physical-action-art')){
+                    report.poses.push(record.target.src);
+                  }
+                  for(const node of record.addedNodes){
+                    if(!(node instanceof HTMLElement)) continue;
+                    if(node instanceof HTMLImageElement&&node.matches('.physical-action-art')){
+                      report.poses.push(node.src);
+                      report.attackBottom=node.getBoundingClientRect().bottom;
+                    }
+                    if(node.matches('.physical-arrow')) report.arrow++;
+                    if(node.matches('.physical-slash')) report.slash++;
+                  }
+                }
+              });
+              observer.observe(container,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+              return report;
+            });
+            const attack=arena.getByRole('button',{name:'Atacar',exact:true});
+            await (female?attack.tap():attack.click());
+            await arena.locator('.battle-log').filter({hasText:'Ataque atingiu Guardião do Freixo'}).waitFor();
+            const seen=await effects.jsonValue();
+            await effects.dispose();
+            const prep=!female&&role==='guerreiro'?still:new RegExp('/'+key+'-preparo-');
+            const aim=!female&&role==='arqueiro'?still:new RegExp('/'+key+'-mira-');
+            assert.ok(seen.poses.some(url=>prep.test(url)));
+            assert.ok(seen.poses.some(url=>aim.test(url)));
+            assert.ok(seen.poses.some(url=>url.includes(key+'-golpe-')));
+            assert.ok(Math.abs(seen.baseline-seen.attackBottom)<1);
+            assert.equal(seen.arrow,role==='arqueiro'?1:0);
+            assert.equal(seen.slash,role==='guerreiro'?1:0);
+            assert.equal(await arena.locator('.physical-action-art').count(),0);
+            assert.match(await sprite.evaluate((image:HTMLImageElement)=>image.currentSrc),expected);
+
+            await page.emulateMedia({reducedMotion:'reduce'});
+            await page.waitForFunction(pattern=>{
+              const url=document.querySelector<HTMLImageElement>('.hero .fighter-art')?.currentSrc??'';
+              return new RegExp(pattern).test(url)&&!url.includes('guarda-animada');
+            },still.source);
+            const hp=state.battle!.hp;
+            await attack.click();
+            await page.waitForFunction(value=>Number(document.querySelector('#battle .boss-health progress')?.getAttribute('value'))<value,hp);
+            assert.equal(await arena.locator('.physical-action-art,.physical-arrow,.physical-slash').count(),0);
+          }finally{
+            await context.close();
+          }
+        }
+      }
+    }finally{
+      await browser.close();
+    }
+  });

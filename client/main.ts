@@ -1,3 +1,4 @@
+import {animatePhysicalAttack} from './physical-attacks.js';
 import {canSocket,canUpgrade,itemName,socketBonus,socketKeys,socketPrice,upgradeLevel,upgradeNumbers,type SocketGem} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
 import {atEquipmentTrader,atForge,innAt,localInn} from '../shared/services.js';
@@ -1069,19 +1070,22 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   if(!stage) return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animations:Promise<unknown>[]=[];
-  const role=save?.state.class;
+  const player=save?.state;
+  const role=player?.class;
   const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
   const struck=feedback.find(event=>event.target==='foe')?.enemy;
+  const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
+  const hitEvents=feedback.filter(event=>event.target==='foe'&&!event.effect&&event.enemy!==undefined);
+  const physical=!reduced&&!rage&&offensive&&player&&player.class!=='mago'
+    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>event.enemy!))
+    :undefined;
+  if(physical) animations.push(physical.finished);
   if(!reduced&&rage&&role){
     const targets=feedback.flatMap(event=>event.target==='foe'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
     await animateFury(stage,role,[...new Set(targets)]);
-  }else if(!reduced&&(action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0)){
-    const sprite=stage.querySelector('.hero .fighter-art');
-    if(role==='guerreiro'&&sprite) animations.push(sprite.animate([
-      {translate:'0'},{translate:'22px -5px',offset:.45},{translate:'0'}
-    ],{duration:230}).finished.catch(()=>{}));
-    else if(!(role==='mago'&&action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck))){
+  }else if(!reduced&&offensive&&role==='mago'){
+    if(!(action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck))){
       const projectile=text('span','','combat-projectile '+role);
       const area=stage.getBoundingClientRect();
       const from=stage.querySelector('.hero .fighter-art')?.getBoundingClientRect();
@@ -1097,16 +1101,22 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   }
   const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect);
   const strikes=feedback.length-retaliation.length;
+  const retaliationDelay=physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
     if(attacker) animations.push(attacker.animate([
       {translate:'0'},{translate:'-17px 0',offset:.42},{translate:'0'},
-    ],{duration:200,delay:(index+Math.min(strikes,2))*125,easing:'ease-in-out'}).finished.catch(()=>{}));
+    ],{duration:200,delay:retaliationDelay+index*125,easing:'ease-in-out'}).finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
     const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
     if(!target) continue;
-    const delay=rage&&event.target==='foe'?(event.effect?140:20):index*115;
+    const hitIndex=hitEvents.indexOf(event);
+    const counterIndex=retaliation.indexOf(event);
+    const delay=physical&&hitIndex>=0?physical.impacts[hitIndex]:
+      physical&&counterIndex>=0?retaliationDelay+counterIndex*125:
+      physical?retaliationDelay:
+      rage&&event.target==='foe'?(event.effect?140:20):index*115;
     const label=event.kind==='miss'?'Errou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR');
     const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
       (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:''));

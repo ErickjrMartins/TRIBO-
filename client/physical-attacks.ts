@@ -1,0 +1,128 @@
+import type {Player} from '../shared/game.js';
+import {visiblePoint} from './spell-effects.js';
+
+type Pose='preparo'|'mira'|'golpe'|'guarda';
+type AttackFrame={src:string;at:number};
+
+const artwork=import.meta.glob<string>('./attack-art/*.webp',{eager:true,query:'?url',import:'default'});
+const preloaded=new Map<string,HTMLImageElement>();
+const attackInterval=155;
+
+const attackMotion={
+  arqueiro:{release:230,flight:215,recover:140},
+  guerreiro:{release:185,flight:48,recover:175},
+} as const;
+
+function frame(player:Pick<Player,'class'|'female'>,pose:Pose|'guarda-animada'){
+  return artwork['./attack-art/'+player.class+(player.female?'-f':'')+'-'+pose+'.webp'];
+}
+
+export function physicalBattleArt(player:Player){
+  const still=frame(player,'guarda');
+  const idle=player.female?frame(player,'guarda-animada'):undefined;
+  for(const pose of ['preparo','mira','golpe','guarda'] as const){
+    const src=frame(player,pose);
+    if(!src||preloaded.has(src)) continue;
+    const image=new Image();
+    image.src=src;
+    void image.decode().catch(()=>{});
+    preloaded.set(src,image);
+  }
+  return {still,idle};
+}
+
+function poseTimeline(player:Player,releases:readonly number[],recover:number):AttackFrame[]{
+  const prep=frame(player,'preparo');
+  const aim=frame(player,'mira');
+  const hit=frame(player,'golpe');
+  const ready=frame(player,'guarda');
+  return [
+    {src:prep,at:0},
+    {src:aim,at:releases[0]-110},
+    ...releases.flatMap((at,index)=>[
+      {src:hit,at},
+      index<releases.length-1?{src:aim,at:at+75}:{src:ready,at:at+recover-40},
+    ]),
+  ];
+}
+
+function playPoses(image:HTMLImageElement,frames:readonly AttackFrame[],duration:number){
+  const start=performance.now();
+  let index=0;
+  image.src=frames[0].src;
+  return new Promise<void>(resolve=>{
+    const draw=(now:number)=>{
+      const elapsed=now-start;
+      if(!image.isConnected||elapsed>=duration){resolve();return;}
+      const previous=index;
+      while(index+1<frames.length&&frames[index+1].at<=elapsed) index++;
+      if(previous!==index) image.src=frames[index].src;
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  });
+}
+
+function arrow(stage:Element,shooter:HTMLImageElement,target:HTMLImageElement,delay:number,duration:number){
+  const area=stage.getBoundingClientRect();
+  const start=visiblePoint(shooter,.84,.30,area);
+  const end=visiblePoint(target,.49,.49,area);
+  const angle=Math.atan2(end.y-start.y,end.x-start.x);
+  const projectile=document.createElement('span');
+  projectile.className='physical-arrow';
+  projectile.setAttribute('aria-hidden','true');
+  stage.append(projectile);
+  const position=(point:{x:number;y:number})=>
+    'translate('+point.x+'px,'+point.y+'px) translate(-50%,-50%) rotate('+angle+'rad)';
+  return projectile.animate([
+    {transform:position(start),opacity:0},
+    {opacity:1,offset:.08},
+    {transform:position(end),opacity:1},
+  ],{delay,duration,fill:'both',easing:'linear'}).finished.catch(()=>{}).finally(()=>projectile.remove());
+}
+
+function swing(body:HTMLElement,image:HTMLImageElement,delay:number){
+  const trail=document.createElement('span');
+  trail.className='physical-slash';
+  trail.setAttribute('aria-hidden','true');
+  body.append(trail);
+  const advance=Math.min(20,image.getBoundingClientRect().height*.16);
+  const motion=image.animate([
+    {translate:'0'},{translate:advance+'px',offset:.28},{translate:advance*.76+'px',offset:.55},{translate:'0'},
+  ],{delay:Math.max(0,delay-44),duration:175,easing:'ease-out'});
+  const impact=trail.animate([
+    {rotate:'-40deg',scale:.72,opacity:0},
+    {rotate:'10deg',scale:1.05,opacity:1,offset:.24},
+    {rotate:'53deg',scale:1.16,opacity:0},
+  ],{delay,duration:156,fill:'both',easing:'ease-out'});
+  return Promise.all([motion.finished.catch(()=>{}),impact.finished.catch(()=>{})]).finally(()=>trail.remove());
+}
+
+export function animatePhysicalAttack(stage:Element,player:Player,targets:readonly number[]){
+  const role=player.class;
+  if(role==='mago') return;
+  const body=stage.querySelector<HTMLElement>('.hero .fighter-body');
+  const shooter=body?.querySelector<HTMLImageElement>('.fighter-art');
+  if(!body||!shooter||!targets.length||!frame(player,'golpe')) return;
+  const {release,flight,recover}=attackMotion[role];
+  const releases=targets.map((_,index)=>release+index*attackInterval);
+  const impacts=releases.map(at=>at+flight);
+  const image=new Image();
+  image.alt='';
+  image.className='physical-action-art';
+  image.setAttribute('aria-hidden','true');
+  body.dataset.attacking='true';
+  body.append(image);
+
+  const effects=targets.flatMap<Promise<unknown>>((spawn,index)=>{
+    if(role==='guerreiro') return [swing(body,image,releases[index])];
+    const target=stage.querySelector<HTMLImageElement>(`.foe[data-enemy="${spawn}"] .fighter-art`);
+    return target?[arrow(stage,shooter,target,releases[index],flight)]:[];
+  });
+  const duration=Math.max(releases[releases.length-1]+recover,impacts[impacts.length-1]+25);
+  const finished=Promise.all([playPoses(image,poseTimeline(player,releases,recover),duration),...effects]).finally(()=>{
+    delete body.dataset.attacking;
+    image.remove();
+  });
+  return {impacts,finished};
+}

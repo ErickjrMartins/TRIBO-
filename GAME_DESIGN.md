@@ -504,6 +504,8 @@ Enquanto não houver spritesheets completas, utilizar movimentos, partículas e 
 
 Separar as animações dos cálculos de combate.
 
+Na arena, Arqueiro e Arqueira levantam o arco, fazem a mira e soltam a flecha na direção do alvo escolhido. Guerreiro e Guerreira passam da guarda ao preparo e ao golpe de espada, com os pés alinhados à arena. Cada personagem volta à guarda ao terminar a ação. Os ataques físicos de vários golpes repetem a soltura ou o movimento de ataque de acordo com os resultados recebidos. O modo de movimento reduzido usa o quadro de guarda e a indicação de dano.
+
 ## 15. MAPA E EXPLORAÇÃO
 
 O mundo deverá ser virtual, sem necessidade de GPS.

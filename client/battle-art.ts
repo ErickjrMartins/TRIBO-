@@ -1,3 +1,4 @@
+import {physicalBattleArt} from './physical-attacks.js';
 import {staffStyle} from '../shared/shop.js';
 import mageIdle from './battle-art/mago-masculino-espera.webp';
 import mageStill from './battle-art/mago-masculino-espera-quadro.webp';
@@ -36,7 +37,13 @@ function art(src:string){
 }
 
 export function heroBattleArt(player:Player){
-  if(player.class!=='mago') return figure(player.class,player.female,'-side');
+  if(player.class!=='mago'){
+    const {idle,still}=physicalBattleArt(player);
+    if(idle) return animatedArt(idle,still);
+    const stillArt=art(still);
+    stillArt.dataset.guard='true';
+    return stillArt;
+  }
   preloadSpells();
   const style=staffStyle(player);
   if(style){

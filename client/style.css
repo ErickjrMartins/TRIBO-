@@ -81,7 +81,7 @@ body.in-battle .shell{visibility:hidden}
   filter:drop-shadow(0 2px 1px #15150e81)
 }
 .hero .fighter-art{height:calc(var(--sprite-cap)*.96)}
-.hero.guerreiro .fighter-art{transform:scaleX(-1)}
+
 .foe.boss .fighter-art{height:var(--sprite-cap);filter:drop-shadow(0 2px 1px #081313) drop-shadow(0 0 10px #a1503280)}
 .fighter .meter{width:min(100%,8rem)}
 #battle .meter{position:relative;margin-top:1px;color:#fff;font-weight:650;text-shadow:0 1px 2px #080d11}
@@ -497,4 +497,26 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
 #battle .shield span{display:flex;align-items:center;justify-content:center;gap:3px}
 #battle .shield span::before{
   content:"";width:12px;height:12px;background:url('./forge-art/escudo.png') center / contain no-repeat;image-rendering:pixelated;
+}
+
+
+.hero .fighter-body[data-attacking] > :is(picture,.fighter-art){visibility:hidden}
+.physical-action-art{
+  position:absolute;inset:auto 0 0;pointer-events:none;width:100%;height:calc(var(--sprite-cap)*.96);
+  object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 1px #15150e81);
+}
+.physical-arrow{
+  position:absolute;left:0;top:0;z-index:3;width:25px;height:7px;pointer-events:none;
+  background:linear-gradient(90deg,#d0ad71 22%,#794c2b 24%,#cb9660 72%,#f2edcc 76%);
+  clip-path:polygon(0 0,24% 33%,76% 33%,74% 0,100% 50%,74% 100%,76% 67%,24% 67%,0 100%,9% 50%);
+}
+.physical-slash{
+  position:absolute;left:48%;top:19%;z-index:2;width:53%;height:57%;pointer-events:none;
+  transform-origin:15% 65%;border-radius:50%;border-right:3px solid #ffe4a4;
+  filter:drop-shadow(1px 0 4px #eb9f5a);
+}
+
+@media (prefers-reduced-motion: no-preference){
+  .hero .fighter-art[data-guard=true]{transform-origin:center bottom;animation:guard-breath 2.8s ease-in-out infinite}
+  @keyframes guard-breath{0%,100%{scale:1}50%{scale:1 1.012}}
 }
