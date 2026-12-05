@@ -921,15 +921,12 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
             }
           });
           observer.observe(stage,{childList:true,subtree:true});
-          return {trace,stop:()=>observer.disconnect()};
+          return trace;
         },visual);
         if(hasTouch) await orb.tap();
         else await orb.click();
         await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
-        const {drops,landings,feet,outgoing,defeatedHits}=await effects.evaluate(record=>{
-          record.stop();
-          return record.trace;
-        });
+        const {drops,landings,feet,outgoing,defeatedHits}=await effects.jsonValue();
         await effects.dispose();
         assert.ok(drops>=(visual==='arrow'?14:1));
         assert.equal(landings.length,3);
