@@ -5,3 +5,16 @@
 3. Multiplayer em tempo real, grupos, chat e guildas.
 4. Expansão das regiões e atividades.
 5. Empacotamento e publicação mobile.
+
+## Prompts de implementação
+
+- [x] **01/24 · Mochila e inventário**. Grade, filtros, ordenação, fichas, favoritos, expansão em ouro e caixa de recuperação, com migração dos saves anteriores.
+- [x] **02/24 · Equipamentos do Campeão**. Painel com 12 espaços, mochila filtrada, comparação de atributos, dois anéis e troca validada no servidor.
+- [x] **03/24 · Armas das três classes**. Catálogo com 45 peças e ícones, compras com requisitos de classe e nível, recompensas de elites e chefões e compatibilidade com os cajados preexistentes.
+- [x] **04/24 · Armaduras e vestimentas**. 80 peças em 15 conjuntos, atributos individuais, contagem de peças equipadas e obtenção pelo mercador, encontros e masmorras.
+- [x] **05/24 · Acessórios, pedras preciosas e raridades**. 30 acessórios, dez materiais empilháveis, venda com proteção de favoritos e cinco símbolos de raridade. A primeira etapa reúne os Prompts 01 a 05.
+- [x] **06/24 · Especiais de Fúria**. Escopo definido nesta entrega. Espada da Justiça, Chuva Mortal e Ira dos Deuses, com efeitos em área e queimadura para magos.
+- [x] **07/24 · Livros de habilidades**. 15 livros empilháveis, aprendizado permanente, fontes garantidas e seleção de até quatro habilidades ativas. As técnicas avançadas vinculadas aos livros completam o catálogo de 24.
+- [x] **08/24 · Poções e consumíveis**. 12 itens com arte individual, efeitos por turnos, antídoto, retorno seguro, compra em quantidade e fontes de recompensa, com preservação das pilhas existentes.
+- [x] **09/24 · Ferreiro, aprimoramentos e jogabilidade**. Dorian, melhorias até +5, sete pedras com substituição, escudo sob a mana, hospedarias com caminhada automática, três poções de vida verificadas e Fúria persistente.
+- [x] **10/24 · Expansão dos mapas e ferreiros**. Pântano Sombrio e Cemitério das Almas com conexões a pé, serviços e locais reservados. A Vila e os sete povoados regionais compartilham a arte da forja.

@@ -450,15 +450,15 @@ Lança de Gelo:
 - Multiplicador: 1,8.
 - Custo: 18 MP.
 
-Explosão Arcana:
+Ira dos Deuses é o especial de Fúria de Mago e Maga. A árvore permite aprimorar esse especial a partir do nível 10. Para usá-lo em batalha, basta ter 100% de Fúria.
 
-- Nível 10.
-- Multiplicador: 2,2.
-- Custo: 28 MP.
+### Prompt 07/24 · Livros de habilidades
 
-Criar habilidades adicionais até o nível 50 em etapas futuras.
+Cada classe tem oito técnicas no catálogo. As três iniciais são disponibilizadas nos níveis 1, 5 e 10. O orbe de Fúria continua como comando próprio. As outras cinco técnicas de cada classe exigem o livro correspondente e nível 15, 20, 25, 35 ou 45. Os livros aparecem empilhados na categoria Livros de habilidades. Grimórios equipáveis continuam na mão secundária.
 
-Inicialmente permitir até quatro habilidades equipadas simultaneamente.
+A ficha do livro informa classe, nível, poder, custo de mana, raridade e fontes. Após confirmação fora do combate, o servidor grava o aprendizado e consome uma unidade na mesma atualização. Livros repetidos podem ser guardados ou vendidos. O aprendizado libera a seleção e o aprimoramento por pontos. A seleção aceita até quatro habilidades e é salva após cada alteração. Habilidades recém-aprendidas ficam disponíveis para seleção manual.
+
+O mercador vende os livros dos níveis 15, 20 e 25 da classe. Monstros compatíveis podem deixar livros em batalha. As expedições nas regiões recomendadas para os níveis 20, 30, 40 e 50 garantem, respectivamente, os livros que ensinam as técnicas de nível 20, 25, 35 e 45. Recompensas sem espaço na mochila ficam na caixa de recuperação. O Mestre das Habilidades fica indisponível até sua implementação.
 
 ## 13. EFEITOS DE STATUS
 
@@ -503,6 +503,8 @@ Preparar configurações para reduzir partículas e desativar tremores de câmer
 Enquanto não houver spritesheets completas, utilizar movimentos, partículas e efeitos programáticos que não deformem os sprites fornecidos.
 
 Separar as animações dos cálculos de combate.
+
+Na arena, Arqueiro e Arqueira levantam o arco, fazem a mira e soltam a flecha na direção do alvo escolhido. Guerreiro e Guerreira passam da guarda ao preparo e ao golpe de espada, com os pés alinhados à arena. Cada personagem volta à guarda ao terminar a ação. Os ataques físicos de vários golpes repetem a soltura ou o movimento de ataque de acordo com os resultados recebidos. O modo de movimento reduzido usa o quadro de guarda e a indicação de dano.
 
 ## 15. MAPA E EXPLORAÇÃO
 
@@ -711,10 +713,13 @@ Todo sorteio deverá acontecer no servidor.
 
 ## 21. SISTEMA DE EQUIPAMENTOS
 
-Criar os seguintes espaços:
+O painel **Campeão** mostra nome, classe, nível, experiência, sprite original de corpo inteiro e atributos com equipamento.
+
+Espaços:
 
 - Cabeça.
 - Peitoral.
+- Braços.
 - Pernas.
 - Luvas.
 - Botas.
@@ -768,51 +773,65 @@ Impedir equipamentos incompatíveis com a classe.
 
 Armas de duas mãos deverão ocupar os espaços correspondentes.
 
-Os bônus dos equipamentos serão somados aos atributos base do personagem.
+Os bônus dos equipamentos são somados aos atributos naturais do personagem. Cada peça pode combinar o bônus principal com modificadores adicionais. O painel compara os valores totais antes e depois da troca, destacando ganhos, perdas e valores iguais.
+
+Um anel pode ocupar qualquer um dos dois espaços. Cada instância de equipamento tem um único vínculo de equipagem. A seleção de um espaço vazio ou a opção Trocar equipamento abre a mochila filtrada por espaço, classe, nível e restrições de mão secundária. O servidor valida a troca completa antes de gravar, inclusive quando uma arma de duas mãos devolve o item secundário à mochila. Durante a batalha, a equipagem fica travada.
+
+### Prompt 03/24 · Armas das três classes
+
+O catálogo em `shared/weapons.ts` contém 45 definições, 15 por classe. IDs de definição e ícones são comuns a todas as cópias da mesma arma. Cada cópia recebe um ID de instância próprio e mantém seus atributos, raridade, origem e aprimoramentos no salvamento. Os cajados e as demais peças anteriores conservam seus IDs e atributos.
+
+| Classe | Equipamentos | Atributos e encaixes |
+| --- | --- | --- |
+| Guerreiro | 5 espadas, 3 flails, 2 Morning Stars, 1 machado, 1 martelo, 3 escudos | Espadas equilibram força e defesa. Flails usam corrente e favorecem a força. Morning Stars têm cabo rígido e bônus de crítico. Martelos ocupam as duas mãos. Escudos usam a mão secundária. |
+| Mago | 10 cajados, 5 grimórios | Cajados acrescentam poder mágico na mão principal. Grimórios equipáveis usam a mão secundária e acrescentam poder mágico, mana e resistência. As afinidades elementais ficam registradas para uso futuro. |
+| Arqueiro | 10 arcos, 5 bestas de mão | Arcos ocupam as duas mãos e acrescentam força, agilidade ou crítico. Bestas ocupam a mão principal e usam o bônus de precisão existente. O ataque básico dispensa munição. |
+
+O mercador vende as opções básicas e intermediárias do catálogo. É possível consultar o nível exigido antes de comprar. As opções avançadas vêm de elites e chefões existentes, com nível do inimigo igual ou superior ao da peça. Há uma faixa de até dez níveis acima da exigência, com exceção das peças de nível 50, disponíveis no chefão de nível 75. Nas fontes compatíveis, 25% dos equipamentos sorteados vêm do catálogo novo. Uma em cada dez dessas peças pode subir uma raridade e ganhar +2 no atributo principal, usando o mesmo ícone. A chance de 3% dos cajados lendários anteriores tem prioridade no chefão de nível 75.
+
+As fichas de compra mostram preço, nível, atributos e comparação com a peça em uso quando compatível. Preços de venda do novo catálogo equivalem à metade do valor de compra de referência, arredondada para baixo. A tela de vitória indica o requisito se uma peça ainda estiver acima do nível do jogador. Se faltar espaço, a caixa de recuperação recebe a peça.
+
+### Prompt 04/24 · Armaduras e vestimentas
+
+O catálogo compartilhado inclui 80 peças de vestimenta em 15 conjuntos. Os níveis mínimos são 1, 5, 10, 20 e 40. Cada peça concede dois atributos e ocupa Cabeça, Peitoral, Braços, Luvas, Pernas, Botas ou Capa. Os ornamentos de cabeça usam o mesmo espaço do capacete, chapéu ou capuz.
+
+| Classe | Conjuntos | Atributos |
+| --- | --- | --- |
+| Guerreiro · 28 peças | Couro, Bronze, Ferro, Aço e Dourado | Defesa física, vida máxima e força |
+| Mago · 28 peças | Aprendiz, Floresta, Fogo, Gelo e Arcano | Resistência mágica, mana máxima e poder mágico |
+| Arqueiro · 24 peças | Aprendiz, Caçador, Patrulheiro, Sombras e Real | Agilidade, força, chance de crítico e defesa leve |
+
+O identificador do conjunto fica na definição da peça. A ficha indica quantas peças desse conjunto estão equipadas. Cada peça aplica seus bônus individuais, inclusive quando combinada com outros conjuntos. Bônus por quantidade de peças ficam para uma etapa futura. Equipamentos anteriores preservam seus atributos, vínculos e IDs.
+
+O mercador vende todas as peças de nível 1 e 5 e parte das de nível 10 e 20. As outras peças vêm de monstros comuns, elites, chefões ou da conclusão da masmorra, conforme a fonte cadastrada. A fonte exige inimigo do nível da peça até dez níveis acima. As chances iniciais de armadura são 8% em encontros comuns, 16% em elites, 22% em chefões e 40% ao concluir uma masmorra que tenha peças elegíveis. Em grupo, a vitória concede até uma armadura do novo catálogo. O sorteio ocorre depois das recompensas anteriores e usa a mesma caixa de recuperação quando falta espaço. Fontes futuras de nível 40+ ficam marcadas como indisponíveis.
+
+### Prompt 05/24 · Acessórios, pedras preciosas e raridades
+
+O catálogo acrescenta 15 anéis, 15 colares e amuletos e seus níveis mínimos de 1 a 50. Todas as classes podem usar essas peças. Dois anéis de instâncias distintas podem ocupar Anel 1 e Anel 2, e os acessórios de pescoço ocupam Amuleto. Os bônus individuais usam o cálculo de atributos do campeão. O mercador vende as opções básicas e parte das intermediárias. As outras peças vêm dos encontros comuns, elites, chefões e masmorras existentes.
+
+Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topázio, Diamante, Ônix, Fragmento de ferro, Cristal de aprimoramento e Cristal dourado. As pedras e os cristais são recompensas de batalha associadas ao nível e à categoria do inimigo. O fragmento conserva o registro anterior dos goblins. Cada material ocupa uma pilha. O mercador compra uma unidade ou a pilha inteira e protege os favoritos. O ferreiro usa cristais em aprimoramentos e as sete pedras nos encaixes.
+
+Os símbolos fornecidos acompanham as cores de raridade na mochila, no Campeão, na loja, na comparação e nas recompensas. O sorteio padrão continua com 60% Comum, 25% Incomum, 10% Raro, 4% Épico e 1% Lendário, condicionado à obtenção de equipamento. As tabelas regionais, chances dos chefões e recompensas anteriores mantêm suas regras. Acessórios, pedras e cristais têm sorteios adicionais e vão para a caixa de recuperação quando falta espaço.
 
 ## 22. INVENTÁRIO
 
-Criar inventário inicial com 40 espaços.
+A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.
 
-Permitir:
+Cada equipamento na mochila ocupa um espaço. Equipamentos em uso ficam no painel Campeão. Cada tipo de consumível ou material ocupa um espaço, independentemente da quantidade empilhada. O contador exibe os espaços ocupados e disponíveis.
 
-- Visualizar itens.
-- Equipar.
-- Desequipar.
-- Consumir.
-- Vender.
-- Comparar equipamentos.
-- Organizar por raridade.
-- Organizar por nível.
-- Organizar por tipo.
-- Visualizar a descrição e os atributos.
+A grade oferece filtros Todos, Armas, Armaduras e vestimentas, Acessórios, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
 
-Destacar em verde atributos superiores ao equipamento atual e em vermelho os inferiores.
-
-Permitir empilhamento de poções e materiais.
-
-Se o inventário estiver cheio, encaminhar recompensas para uma caixa de recuperação temporária.
-
-Não apagar recompensas silenciosamente.
+Recompensas que excedem a capacidade vão para uma caixa de recuperação persistente, acessível pela mochila e pela tela de vitória quando aplicável. A caixa não expira. O jogador recolhe uma entrada quando há espaço ou uma pilha compatível. Saves anteriores mantêm equipamentos, vínculos de equipagem, poções, materiais e progresso.
 
 ## 23. FERREIRO E APRIMORAMENTO
 
-Criar NPC ferreiro.
+Dorian atende na Vila do Freixo. O campeão caminha até a forja e abre o atendimento ao chegar. Dorian e os ferreiros regionais oferecem aprimoramento, encaixe de pedra e comércio de equipamentos pelo catálogo existente.
 
-Permitir aprimoramento de equipamentos de +1 até +10.
+Armas, escudos, grimórios, armaduras e vestimentas podem ser aprimorados de +1 a +5 com ouro e materiais. O nível acrescenta de 10% a 50% ao valor original do atributo principal registrado na peça. Os bônus dos antigos aprimoramentos regionais são preservados como mínimo para as peças que já os receberam. A mochila e o painel Campeão exibem o nível e abrem uma ficha com o atributo original, a melhoria, a pedra e o total.
 
-O aprimoramento deverá consumir:
+Armas principais, peitorais, anéis e amuletos aceitam uma pedra cada. O encaixe custa 100 ouro. A troca exige confirmação e devolve a pedra anterior à mochila. A operação fica indisponível quando a mochila não pode receber a pedra anterior, considerando o espaço que o consumo da nova pedra pode liberar.
 
-- Ouro.
-- Materiais obtidos em batalhas.
-
-Na versão inicial, o aprimoramento deverá possuir 100% de sucesso, com aumento progressivo do custo.
-
-Cada nível de aprimoramento acrescentará inicialmente 5% sobre os atributos originais aprimoráveis do equipamento.
-
-Não destruir equipamentos por falha.
-
-Não exigir pagamentos reais para aprimoramentos.
+As melhorias têm sucesso garantido. O servidor grava os custos e o resultado em uma única revisão do personagem. A forja usa os fragmentos dos goblins e os cristais já encontrados em batalha.
 
 ## 24. SISTEMA DE SKINS
 
@@ -959,7 +978,6 @@ Moeda premium utilizada para:
 
 - Comprar skins.
 - Comprar efeitos cosméticos.
-- Expandir inventário.
 - Adquirir personalizações.
 
 Permitir obtenção limitada de cristais em eventos e conquistas.
@@ -1422,3 +1440,71 @@ Ao finalizar a primeira etapa, informar:
 Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes durante todas as futuras etapas de desenvolvimento.
 
 INICIE O DESENVOLVIMENTO.
+## Expansão do mapa-múndi
+
+O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
+
+Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento. Quando a mochila está cheia, a peça vai para a caixa de recuperação. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
+
+A Fúria é gravada no personagem e ganha 25 pontos por turno ofensivo que acerta. O saldo acompanha o personagem entre batalhas, inclusive após vitória, derrota, fuga, a cada etapa da masmorra, durante viagens, no descanso e ao voltar ao jogo. Ao chegar a 100, o especial da classe gasta a carga inteira e tem multiplicador de dano 4,5 antes dos bônus. Os três especiais miram todos os inimigos vivos. O servidor calcula acerto e crítico para cada alvo.
+
+- Guerreiro e Guerreira usam **Espada da Justiça**. Uma espada cai sobre a formação, e o impacto explode no chão.
+- Arqueiro e Arqueira usam **Chuva Mortal**. Uma chuva de flechas cai sobre os adversários.
+- Mago e Maga usam **Ira dos Deuses**. Uma bola de fogo cai do céu e explode no chão. Cada inimigo atingido que sobreviver tem 35% de chance de sofrer queimadura pelos três turnos seguintes.
+
+Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. As forjas regionais aplicam a mesma tabela de aprimoramentos e encaixes usada por Dorian. A loja apresenta a ficha completa do item antes de confirmar a venda.
+
+### Prompt 10/24 · Pântano Sombrio e Cemitério das Almas
+
+O Vale do Freixo, a Vila do Freixo, o Bosque Ocidental e as Ruínas do Freixo já pertenciam à área inicial. A Floresta Esmeralda e o Reino das Sombras continuam no mundo. A Floresta do Esquecimento é o território arenoso já cadastrado como `deserto` e corresponde ao Deserto dos Esquecidos. As Montanhas do Gelo Eterno correspondem às Montanhas Congeladas, e as Terras da Cinza correspondem às Terras Vulcânicas. Os níveis efetivos, as coordenadas e os encontros desses mapas foram preservados.
+
+| Região nova | Nível recomendado | Conexão a pé | Terreno |
+| --- | --- | --- | --- |
+| Pântano Sombrio | 15 a 20 | Duas entradas ao sul dos campos da Floresta Esmeralda | Canal de água profunda, duas pontes de madeira, caminhos de terra e ruínas |
+| Cemitério das Almas | 30 a 40 | Duas entradas ao sul dos campos das Montanhas do Gelo Eterno | Caminhos de pedra, cercas, sepulturas, árvores mortas e cripta fechada |
+
+As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a entrada** nas novas regiões. O nível recomendado é exibido nas placas, no mapa-múndi e ao chegar. A viagem rápida segue a liberação por nível ou descoberta do portal. Cada povoado tem um ponto de chegada junto ao portal, mercador, hospedaria e ferreiro.
+
+O descanso e as caminhadas mantêm o saldo de Fúria. Os locais para missões, monstros, chefões e masmorras ficam identificados e reservados. A construção e o NPC do ferreiro usam o visual de Dorian em todos os povoados. Os sete ferreiros regionais ficam em suas estações, com o mesmo atendimento de comércio, aprimoramento e encaixe.
+
+
+## Equipamentos e consumíveis na loja
+
+É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
+
+### Prompt 08/24 · Poções e consumíveis
+
+A mochila reúne os consumíveis em pilhas por tipo. A ficha mostra efeito, raridade, nível, quantidade e valor de venda. O mercador desbloqueia compras por nível e informa o total antes da confirmação. Recompensas de combate, masmorra, missão e baú usam a caixa de recuperação quando uma nova pilha excede a capacidade.
+
+Na batalha, **Itens** mostra os consumíveis carregados e o motivo de cada bloqueio. Uma utilização bem-sucedida gasta o turno do campeão. Vida e mana respeitam seus máximos. O antídoto remove só o veneno. O elixir completo recupera HP e MP de campeões vivos. O pergaminho exige confirmação e leva ao Acampamento do Freixo fora de batalhas e masmorras.
+
+Força, defesa e poder mágico duram três turnos de ação em batalha. A defesa conta ações dos inimigos, incluindo as reações ao uso da poção. Força e poder mágico contam as três ações seguintes do campeão. Efeitos ativos da mesma poção impedem outra dose. Quando uma técnica e uma poção alteram o mesmo atributo, vale o maior bônus, com contagens independentes. Os três bônus por turnos saem ao encerrar o combate.
+
+As pilhas antigas de vida e mana passam a corresponder às poções pequenas. As quantidades anteriores de força e defesa também são mantidas. Um efeito legado de força ou defesa ainda ativo em um combate salvo recebe três turnos no carregamento. O Elixir de Experiência continua disponível.
+
+### Prompt 09/24 · Correções de jogabilidade
+
+As barras do campeão seguem Vida, Mana e Escudo. O valor do escudo indica a duração restante da proteção sobre a capacidade de dois turnos. Escudo Mágico e Postura Defensiva mantêm suas porcentagens de absorção e descontam a reação do turno de ativação.
+
+O jogador pode clicar no acampamento do Vale do Freixo ou em uma hospedaria regional para caminhar até o atendimento. Ao chegar, o menu de descanso abre automaticamente. Um descanso gratuito restaura toda a vida e a mana em uma ação salva pelo servidor, fora de batalhas e masmorras.
+
+As poções de vida pequena, média e grande continuam com 40, 120 e 300 HP. As três podem ser compradas no nível indicado e usadas no mapa ou em combate, agrupadas nas pilhas do Prompt 08. Durante a batalha uma poção de vida válida gasta um turno.
+
+### Chances de combate e cajados lendários
+
+Cada golpe calcula acerto a partir da precisão do atacante e da esquiva do alvo. O acerto tem piso de 65% e teto de 99%. A chance de crítico de um golpe que acertou cresce com o nível e o equipamento, até 55%. Um crítico causa 50% mais dano. As poções legadas de crítico e poder arcano mantêm seus efeitos de três minutos.
+
+Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% o dano de habilidades mágicas, incluindo Ira dos Deuses. A loja cobra de 8.500 a 15.000 ouro. Chefões acima do nível 70 têm 3% de chance de deixar um dos quatro cajados, com a mesma probabilidade para cada modelo.
+
+### Monstros por região
+
+| Área | Encontros comuns e de elite |
+| --- | --- |
+| Vale e Ruínas do Freixo | Goblin, Slime, Lobo Cinzento e Barata Gigante |
+| Floresta Esmeralda | Rato Monstro, Goblin Vermelho, Árvore Monstro, Macaco de Um Olho e Barata Gigante |
+| Floresta do Esquecimento | Águia Vermelha, Cobra Monstro, Verme Gigante, Inseto Monstro e Aranha Gigante |
+| Montanhas do Gelo Eterno | Corvo de Três Olhos, Goblin Azul, Hipogrifo, Macaco Branco e Lobo Branco de Duas Cabeças |
+| Terras da Cinza | Águia Negra, Javali-Caveira, Urso-Caveira, Homem de Pedra e Elfo Monstro |
+| Reino das Sombras | Ciclope, Cervo Zumbi, Mago Esqueleto, Corvo de Três Olhos, Aranha Gigante e Cobra Monstro |
+
+O Esqueleto aparece na Cripta do Freixo. Na arena, o campeão usa um sprite 20% mais alto, com os pés na mesma linha de chão.
