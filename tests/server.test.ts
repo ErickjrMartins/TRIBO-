@@ -1,3 +1,5 @@
+import {mapEntrance,spot} from '../shared/regions.js';
+import {expansionRegions} from '../shared/expansion-regions.js';
 import assert from 'node:assert/strict';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {once} from 'node:events';
@@ -256,6 +258,23 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(enhanced.upgrade,1);
     assert.equal(enhanced.socket,'rubi');
 
+    const swamp=expansionRegions[0];
+    let continued=final.revision;
+    const arrived=await act({action:'move',...mapEntrance(swamp),revision:continued++});
+    assert.equal(arrived.status,200);
+    assert.ok(arrived.data.result.events.some((event:string)=>event.includes('Pântano Sombrio')));
+    const inn=spot(swamp,'inn');
+    const walked=await act({action:'move',...inn,revision:continued++});
+    assert.equal(walked.status,200);
+    assert.equal((await act({action:'rest',revision:continued++})).status,200);
+    await stop();
+    await start();
+    const expanded=(await call('/player')).data.save;
+    assert.equal(expanded.revision,continued);
+    assert.deepEqual(expanded.state.pos,inn);
+    assert.equal(expanded.state.fury,50);
+    assert.equal(expanded.state.gold,final.state.gold);
+    assert.deepEqual(expanded.state.equipped,final.state.equipped);
 
   }finally{
     await stop();

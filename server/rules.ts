@@ -20,7 +20,7 @@ import {battleUnits, enemyCombat, playerCombat, strikeChances, magicSkillStat, e
 
 import {dungeonReward,dungeonStages,landmarks,materials,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
-import {arrival,canUsePortal,migrateWorldPosition,worldMapVersion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
+import {arrival,canUsePortal,isExpansion,mapRegions,recommendedRange,migrateWorldPosition,worldMapVersion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
 
 export function insist(condition:unknown,message:string): asserts condition {
   if(!condition) throw new Error(message);
@@ -58,7 +58,7 @@ export function gainXp(p:Player,amount:number) {
   if(p.level===50) p.xp=0;
   if(p.level>previous){
     [p.hp,p.mp]=stats(p);
-    const unlocked=regions.filter(region=>p.level>=region.level).map(region=>region.id);
+    const unlocked=mapRegions.filter(region=>p.level>=region.level).map(region=>region.id);
     if(unlocked.length) (p.world??={}).unlocked=unlocked;
   }
   return p.level-previous;
@@ -136,21 +136,22 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
   const notifyUnlocks=(before:number)=>{
-    for(const unlocked of regions.filter(r=>r.level>before&&p.level>=r.level)) result.events.push('Portal liberado · '+unlocked.name);
+    for(const unlocked of mapRegions.filter(r=>r.level>before&&p.level>=r.level)) result.events.push('Portal liberado · '+unlocked.name);
   };
   if(input.action==='travel'){
     insist(!p.battle&&!p.dungeon&&near(region?spot(region,'portal'):worldPortal),'Aproxime-se de um portal de viagem.');
     if(input.region==='vale') p.pos={...worldPortal};
     else{
-      const destination=regions.find(r=>r.id===input.region);
+      const destination=mapRegions.find(r=>r.id===input.region);
       insist(destination,'Região desconhecida.');
       insist(canUsePortal(destination,p.level,p.world?.portals),destination.name+' exige nível '+destination.level+' ou descoberta a pé.');
       p.pos=arrival(destination);
       const world=p.world??={};
-      world.unlocked=regions.filter(r=>r.level<=p.level).map(r=>r.id);
+      world.unlocked=mapRegions.filter(r=>r.level<=p.level).map(r=>r.id);
       const portals=world.portals??=[];
       if(!portals.includes(destination.id)) portals.push(destination.id);
-      result.events.push('Você chegou a '+destination.name+'.');
+      const recommendation=isExpansion(destination)?' · Nível recomendado '+recommendedRange(destination):'';
+      result.events.push('Você chegou a '+destination.name+recommendation+'.');
     }
     return result;
   }
@@ -196,7 +197,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   }
   const regionalAction=input.action;
   if(regionalAction==='collectRegion'||regionalAction==='openChest'||regionalAction==='openSecret'||regionalAction==='regionQuest'||regionalAction==='regionClaim'){
-    insist(region&&!p.battle&&!p.dungeon,'Serviço regional indisponível.');
+    insist(region&&!isExpansion(region)&&!p.battle&&!p.dungeon,'Serviço regional indisponível.');
     const service={collectRegion:'collect',openChest:'chest',openSecret:'secret',regionQuest:'quest',regionClaim:'quest'} as const;
     insist(near(spot(region,service[regionalAction])),'Aproxime-se para interagir.');
     const world=p.world??={};
@@ -251,6 +252,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.path=route(p.pos,{x:input.x,y:input.y});
     insist(result.path.length,'Escolha um destino livre.');
     p.pos=result.path[result.path.length-1];
+    const entered=regionAt(p.pos);
+    if(entered&&entered!==region) result.events.push(entered.name+' · Nível recomendado '+recommendedRange(entered)+'.');
     for(const step of result.path){
       const destination=regionAt(step);
       if(!destination||distance(step,spot(destination,'portal'))>1) continue;
@@ -527,6 +530,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     return result;
   }
   if(input.action==='dungeon'){
+    insist(!region||!isExpansion(region),'A entrada desta masmorra está reservada.');
     insist(!p.battle&&near(region?spot(region,'dungeon'):landmarks.dungeon),'Aproxime-se da entrada da cripta.');
     p.dungeon??={stage:0,region:region?.id};
     insist(p.dungeon.region===region?.id,'Masmorra inválida.');

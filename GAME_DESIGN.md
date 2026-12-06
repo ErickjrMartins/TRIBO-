@@ -1454,6 +1454,20 @@ A Fúria é gravada no personagem e ganha 25 pontos por turno ofensivo que acert
 
 Coletas têm 30 segundos de recarga. Baús, santuários e expedições podem ser resgatados uma vez por personagem. As forjas regionais aplicam a mesma tabela de aprimoramentos e encaixes usada por Dorian. A loja apresenta a ficha completa do item antes de confirmar a venda.
 
+### Prompt 10/24 · Pântano Sombrio e Cemitério das Almas
+
+O Vale do Freixo, a Vila do Freixo, o Bosque Ocidental e as Ruínas do Freixo já pertenciam à área inicial. A Floresta Esmeralda e o Reino das Sombras continuam no mundo. A Floresta do Esquecimento é o território arenoso já cadastrado como `deserto` e corresponde ao Deserto dos Esquecidos. As Montanhas do Gelo Eterno correspondem às Montanhas Congeladas, e as Terras da Cinza correspondem às Terras Vulcânicas. Os níveis efetivos, as coordenadas e os encontros desses mapas foram preservados.
+
+| Região nova | Nível recomendado | Conexão a pé | Terreno |
+| --- | --- | --- | --- |
+| Pântano Sombrio | 15 a 20 | Duas entradas ao sul dos campos da Floresta Esmeralda | Canal de água profunda, duas pontes de madeira, caminhos de terra e ruínas |
+| Cemitério das Almas | 30 a 40 | Duas entradas ao sul dos campos das Montanhas do Gelo Eterno | Caminhos de pedra, cercas, sepulturas, árvores mortas e cripta fechada |
+
+As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a entrada** nas novas regiões. O nível recomendado é exibido nas placas, no mapa-múndi e ao chegar. A viagem rápida segue a liberação por nível ou descoberta do portal. Cada povoado tem um ponto de chegada junto ao portal, mercador, hospedaria e ferreiro.
+
+O descanso e as caminhadas mantêm o saldo de Fúria. Os locais para missões, monstros, chefões e masmorras ficam identificados e reservados. A construção e o NPC do ferreiro usam o visual de Dorian em todos os povoados. Os sete ferreiros regionais ficam em suas estações, com o mesmo atendimento de comércio, aprimoramento e encaixe.
+
+
 ## Equipamentos e consumíveis na loja
 
 É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.

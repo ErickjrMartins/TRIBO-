@@ -1,3 +1,4 @@
+import {containsExpansion,expansionArrival,expansionGate,expansionRegions,expansionSites,expansionTerrainAt} from './expansion-regions.js';
 import {creatures as c} from './creatures.js';
 import type {Point} from './game.js';
 
@@ -12,13 +13,20 @@ export type RegionId=typeof definitions[number][0];
 export const regions=definitions.map(([id,name,level,boss,material,roster],index)=>({
   id,name,level,boss,material,roster,x:11+index*52,y:0,width:52,height:52,power:[110,300,500,680,850][index],
 }));
-export type Region=typeof regions[number];
-export const canUsePortal=(region:Region,level:number,visited?:RegionId[])=>level>=region.level||Boolean(visited?.includes(region.id));
+export type EncounterRegion=typeof regions[number];
+export type Region=EncounterRegion|typeof expansionRegions[number];
+export type MapRegionId=Region['id'];
+export const isExpansion=(region:Region):region is typeof expansionRegions[number]=>'assetDirectory' in region;
+export const mapRegions:readonly Region[]=[...regions,...expansionRegions].sort((a,b)=>a.level-b.level);
+export const recommendedRange=(region:Region)=>isExpansion(region)?region.levelRange:String(region.level);
+export const mapEntrance=(region:Region)=>isExpansion(region)?expansionGate(region):arrival(region);
+export const canUsePortal=(region:Region,level:number,visited?:MapRegionId[])=>level>=region.level||Boolean(visited?.includes(region.id));
 export const worldMapVersion=2;
 export const coastMargin=3;
 const seam=(y:number)=>Math.round(2*Math.sin(y/7)+Math.sin(y/3));
 const roadY=(x:number)=>9+Math.round(2*Math.sin((x-11)/9)+Math.sin((x-11)/4));
 export function containsRegion(r:Region,x:number,y:number){
+  if(isExpansion(r)) return containsExpansion(r,x,y);
   if(x<r.x-coastMargin||x>=r.x+r.width+coastMargin||y<0||y>=r.height) return false;
   const west=r===regions[0]?r.x:r.x+seam(y);
   const east=r.x+r.width+seam(y);
@@ -35,8 +43,9 @@ export function migrateWorldPosition(pos:Point):Point{
   return containsRegion(region,x,pos.y)?{x,y:pos.y}:arrival(region);
 }
 export const worldPortal={x:4,y:14};
-export const arrival=(r:Region):Point=>({x:r.x+5,y:6});
-export const regionAt=(p:Point)=>regions.find(r=>containsRegion(r,p.x,p.y));
+export const arrival=(r:Region):Point=>isExpansion(r)
+  ?{x:r.x+expansionArrival.x,y:r.y+expansionArrival.y}:{x:r.x+5,y:6};
+export const regionAt=(p:Point)=>mapRegions.find(r=>containsRegion(r,p.x,p.y));
 export const services={
   portal:{x:4,y:6,label:'Portal'},
   shop:{x:8,y:4,label:'Loja'},
@@ -50,10 +59,15 @@ export const services={
   boss:{x:45,y:45,label:'Chefe'},
 } as const;
 export type Service=keyof typeof services;
-export const spot=(r:Region,id:Service):Point=>({x:r.x+services[id].x,y:services[id].y});
+export function spot(r:Region,id:Service):Point{
+  const point=isExpansion(r)&&id in expansionSites?expansionSites[id as keyof typeof expansionSites]:services[id];
+  return {x:r.x+point.x,y:r.y+point.y};
+}
+export const regionServices=(r:Region)=>(isExpansion(r)?Object.keys(expansionSites):Object.keys(services)) as Service[];
 
 export function landscapeAt(r:Region,x:number,y:number){
   const lx=x-r.x;
+  if(isExpansion(r)) return expansionTerrainAt(r,lx,y-r.y);
   if(Object.values(services).some(p=>p.x===lx&&p.y===y)||encounterPoints.some(p=>p.x===lx&&p.y===y)) return 'ground';
   if(y===roadY(x)||Math.abs(y-roadY(x))===1) return 'path';
   const nearTown=lx>=4&&lx<=18&&y>=4&&y<=8;
@@ -100,5 +114,5 @@ export const creatureSpawns=[
     pack:(zone+1)+'-'+group,level:region.level+group*2,groupSize:cells.length,
   })))),
 ];
-export const regionalDungeon=(r:Region)=>[0,1,2,4,5].map(i=>10+regions.indexOf(r)*6+i);
-export type RegionProgress={unlocked?:RegionId[];portals?:RegionId[];mapVersion?:number;bosses?:RegionId[];chests?:string[];resources?:Partial<Record<RegionId,number>>;gathered?:Partial<Record<RegionId,number>>;quests?:Partial<Record<RegionId,{kills:number;claimed:boolean}>>};
+export const regionalDungeon=(r:EncounterRegion)=>[0,1,2,4,5].map(i=>10+regions.indexOf(r)*6+i);
+export type RegionProgress={unlocked?:MapRegionId[];portals?:MapRegionId[];mapVersion?:number;bosses?:RegionId[];chests?:string[];resources?:Partial<Record<RegionId,number>>;gathered?:Partial<Record<RegionId,number>>;quests?:Partial<Record<RegionId,{kills:number;claimed:boolean}>>};

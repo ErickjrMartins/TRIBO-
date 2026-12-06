@@ -1,10 +1,10 @@
-import forgeArt from './forge-art/estabelecimento_ferreiro.png';
-import smithArt from './forge-art/npc_ferreiro.png';
+import {drawMapForge,preloadMapForge} from './map-forge.js';
+import {expansionApproaches,expansionRegions} from '../shared/expansion-regions.js';
 import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
-import {preloadRegions,RegionalMap} from './region-scene.js';
-import {regionAt,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
+import {preloadRegionCreatures,RegionalMap} from './region-scene.js';
+import {isExpansion,mapRegions,regionAt,regionServices,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import treeArt from './map-art/freixo.webp';
 import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
@@ -62,7 +62,7 @@ export class World extends Phaser.Scene {
   enemies:Phaser.GameObjects.GameObject[]=[];
   private position?:Point;
   private staff?:string;
-  private regional=regions.map(region=>new RegionalMap(this,region));
+  private regional=mapRegions.map(region=>new RegionalMap(this,region));
   private zoomBeforePreview?:number;
   private angle=0;
   private yaw=0;
@@ -86,14 +86,13 @@ export class World extends Phaser.Scene {
   onWalk=(moving:boolean)=>{};
   preload(){
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
-    preloadRegions(this.load);
+    preloadRegionCreatures(this.load);
+    preloadMapForge(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
     this.load.image('freixo-tree',treeArt);
     this.load.image('freixo-camp',campArt);
-    this.load.image('freixo-forge',forgeArt);
-    this.load.image('freixo-smith',smithArt);
     this.load.image('freixo-shop',shopArt);
     this.load.image('freixo-crypt',cryptArt);
   }
@@ -173,10 +172,7 @@ export class World extends Phaser.Scene {
         art.fillStyle(0xb8894d).fillRect(x-8,y-13,16,4);
         art.fillStyle(0x735435).fillRect(x+6,y-5,2,12);
       }else if(id==='forge'){
-        const building=this.add.image(x,y-5,'freixo-forge').setOrigin(.5,.78).setDepth(y-3);
-        fitSprite(building,48,46);
-        const smith=this.add.image(x+19,y+10,'freixo-smith').setOrigin(.5,.86).setDepth(y+5);
-        fitSprite(smith,26,32);
+        drawMapForge(this,x,y);
       }else{
         const art=this.add.image(x,y+5,id==='merchant'?'freixo-shop':'freixo-crypt').setOrigin(.5,.8).setDepth(y);
         fitSprite(art,42,44);
@@ -198,7 +194,15 @@ export class World extends Phaser.Scene {
       this.applyCamera();
       camera.centerOn(x,y);
     });
-    for(const region of this.regional) region.create();
+    for(const region of expansionRegions){
+      for(const approach of expansionApproaches(region)){
+        const {x,y}=center(approach);
+        ground.fillStyle(0x787457,.92).fillRect(x-10,y,20,region.y*tile-y);
+        const gate=center({x:approach.x,y:region.y});
+        this.add.text(gate.x,gate.y-48,region.name+' ↓\nNível '+region.levelRange, {fontSize:'11px',color:'#ffe0a0',
+          stroke:'#171915',strokeThickness:3}).setOrigin(.5,1).setDepth(3500);
+      }
+    }
     this.registerGestures();
     this.onReady();
   }
@@ -341,12 +345,12 @@ export class World extends Phaser.Scene {
     const tilePoint={x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)};
     const region=regionAt(tilePoint);
     if(region){
-      for(const id of Object.keys(services) as Service[]){
+      for(const id of regionServices(region)){
         const anchor=center(spot(region,id));
         const building=id==='inn'||id==='forge'||id==='shop';
         const hit=building?Math.abs(point.x-anchor.x)<=24&&point.y>=anchor.y-36&&point.y<=anchor.y+16:
           separation(point,anchor)<=15;
-        if(id!=='boss'&&hit){this.onRegionService(id,region);return;}
+        if((id!=='boss'||isExpansion(region))&&hit){this.onRegionService(id,region);return;}
       }
     }else if(separation(point,center(worldPortal))<=15){
       this.onRegionService('portal');

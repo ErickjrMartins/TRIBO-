@@ -26,7 +26,7 @@ import {accessoryImage,equipmentIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
-import {canUsePortal,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
+import {canUsePortal,isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -775,18 +775,28 @@ function worldMap(){
   const p=save!.state;
   const current=regionAt(p.pos);
   const cards=text('div','','world-list');
-  for(const region of regions){
+  for(const region of mapRegions){
     const card=text('article','','world-card map-overview-card');
     card.append(regionMiniMap(region),text('strong',region.name),
-      text('small',region===current?'Região atual':'Nível recomendado '+region.level));
+      text('small',region===current?'Região atual · Nível '+recommendedRange(region):'Nível recomendado '+recommendedRange(region)));
     const preview=button('Ver no mapa',()=>{
       if(!ready) return;
       modal.close();
       scene?.previewRegion(region);
-      inform(region.name+' · Nível recomendado '+region.level+'.');
+      inform(region.name+' · Nível recomendado '+recommendedRange(region)+'.');
     },'secondary');
     preview.setAttribute('aria-label','Ver '+region.name+' no mapa');
     card.append(preview);
+    if(isExpansion(region)&&region!==current){
+      const enter=button('Caminhar até a entrada',()=>{
+        const entrance=mapEntrance(region);
+        if(distance(save!.state.pos,entrance)===0) return;
+        modal.close();
+        void act('move',entrance);
+      },'secondary');
+      enter.setAttribute('aria-label','Caminhar até '+region.name);
+      card.append(enter);
+    }
     cards.append(card);
   }
   show('Mapa-múndi',[cards,button('Portal de viagem',travelPortal,'secondary')]);
@@ -797,7 +807,7 @@ function travelPortal(){
   const current=regionAt(p.pos);
   const origin=current?spot(current,'portal'):worldPortal;
   const close=distance(p.pos,origin)<=1;
-  const destinations=regions.filter(region=>region!==current&&canUsePortal(region,p.level,p.world?.portals));
+  const destinations=mapRegions.filter(region=>region!==current&&canUsePortal(region,p.level,p.world?.portals));
   const cards=text('div','','world-list');
   if(!current&&!destinations.length) cards.append(text('p','Descubra um portal a pé ou alcance o nível recomendado.'));
   else if(!close) cards.append(button('Ir ao portal de viagem',()=>{
@@ -840,6 +850,11 @@ function regionalService(id:Service,destination?:Region){
   if(id==='inn'){openInn(title,target);return;}
   if(id==='forge'){walkToService(target,()=>openForge(title));return;}
   if(id==='shop'){walkToService(target,()=>shop(title));return;}
+  if(isExpansion(region)){
+    const messages={quest:'Local reservado para futuras missões.',dungeon:'A entrada permanece fechada.',boss:'Local reservado para um futuro chefão.'};
+    if(id==='quest'||id==='dungeon'||id==='boss') walkToService(target,()=>show(title,[text('p',messages[id])]));
+    return;
+  }
   if(distance(p.pos,target)>1){
     show(title,[text('p','Aproxime-se para interagir.'),button('Aproximar-se',()=>{
       modal.close();void act('move',target,()=>regionalService(id));

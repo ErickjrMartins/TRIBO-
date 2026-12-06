@@ -1,3 +1,4 @@
+import {expansionRegions} from '../shared/expansion-regions.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
@@ -12,7 +13,7 @@ import {books} from '../shared/books.js';
 import {accessoryCatalog} from '../shared/accessories.js';
 import {gemKeys} from '../shared/gems.js';
 import {encounterParty,home,spawns,stats} from "../shared/game.js";
-import {regionAt,regions,spot} from "../shared/regions.js";
+import {mapEntrance,mapRegions,regionAt,regions,spot} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
 test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
@@ -377,7 +378,7 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     await page.getByRole('button',{name:'Menu',exact:true}).tap();
     const dialog=page.locator('dialog');
     await dialog.getByRole('button',{name:'Mapa-múndi',exact:true}).tap();
-    assert.equal(await dialog.locator('.region-mini-map').count(),5);
+    assert.equal(await dialog.locator('.region-mini-map').count(),7);
     await dialog.getByText('Nível recomendado 10',{exact:true}).waitFor();
     await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
     const crossing=steps();
@@ -1363,6 +1364,155 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
             await context.close();
           }
         }
+      }
+    }finally{
+      await browser.close();
+    }
+  });
+
+test('o mapa desenha a forja compartilhada em todos os povoados e mantém o atendimento',
+  {skip:!base,timeout:60_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();
+        page.setDefaultTimeout(7500);
+        const token='mapa-ferreiro-teste';
+        const state=newPlayer('Iara','mago',true);
+        let revision=0;
+        const requests=new Set<string>();
+        page.on('response',response=>{
+          if(response.ok()) requests.add(new URL(response.url()).pathname);
+        });
+        await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+        await page.route('**/api/player/action',route=>{
+          const result=apply(state,route.request().postDataJSON(),()=>.5);
+          return route.fulfill({json:{save:{revision:++revision,state},result}});
+        });
+        await page.addInitScript({content:`
+          sessionStorage.setItem('tribo.session',${JSON.stringify(token)});
+          window.drawnMapAssets = new Set();
+          const responsePaths = new WeakMap();
+          const objectPaths = new Map();
+          const originalResponse = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'response');
+          Object.defineProperty(XMLHttpRequest.prototype, 'response', {
+            ...originalResponse,
+            get() {
+              const data = originalResponse.get.call(this);
+              if (data instanceof Blob && this.responseURL) responsePaths.set(data, this.responseURL);
+              return data;
+            },
+          });
+          const createURL = URL.createObjectURL;
+          URL.createObjectURL = function (value) {
+            const url = createURL.call(URL, value);
+            const path = responsePaths.get(value);
+            if (path) objectPaths.set(url, path);
+            return url;
+          };
+          const originalDraw = CanvasRenderingContext2D.prototype.drawImage;
+          CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+            if (this.canvas.parentElement?.id === 'world' && source instanceof HTMLImageElement) {
+              const url = source.currentSrc || source.src;
+              window.drawnMapAssets.add(objectPaths.get(url) || url);
+            }
+            return originalDraw.call(this, source, ...args);
+          };
+        `});
+        for(const region of [undefined,...mapRegions]){
+          const target=region?spot(region,'forge'):landmarks.forge;
+          state.pos={x:target.x-3,y:target.y+1};
+          if(!region) state.pos={x:target.x,y:target.y+2};
+          await page.goto(base!);
+          const canvas=page.locator('#world[aria-busy=false] canvas');
+          await canvas.waitFor();
+          await page.waitForFunction(()=>[...((window as Window & {drawnMapAssets?:Set<string>}).drawnMapAssets??[])]
+            .some(path=>path.includes('/estabelecimento_ferreiro-')));
+          await page.waitForFunction(()=>[...((window as Window & {drawnMapAssets?:Set<string>}).drawnMapAssets??[])]
+            .some(path=>path.includes('/npc_ferreiro-')));
+          if(!region){
+            assert.ok(![...requests].some(path=>/\/arvore_musgo-|\/arvore_morta-|\/rocha_musgo-/.test(path)));
+          }
+          const button=page.getByRole('button',{name:'Centralizar no personagem'});
+          await button.tap();
+          const bounds=await canvas.boundingBox();
+          assert.ok(bounds);
+          await page.touchscreen.tap(bounds.x+bounds.width/2+(target.x-state.pos.x)*32*1.05,
+            bounds.y+bounds.height/2+(target.y-state.pos.y)*32*1.05);
+          const dialog=page.locator('dialog');
+          await dialog.getByRole('heading',{name:region?'Ferreiro · '+region.name:landmarks.forge.name}).waitFor();
+          await dialog.getByRole('button',{name:'Aprimorar equipamentos'}).waitFor();
+          await dialog.getByRole('button',{name:'Inserir pedras preciosas'}).waitFor();
+          await dialog.getByRole('button',{name:'Comprar e vender equipamentos'}).waitFor();
+          assert.equal(await page.locator('#world').getAttribute('data-walking'),'false');
+          assert.deepEqual(state.pos,{x:target.x,y:target.y});
+        }
+        const expected=['arco_ruinas','arvore_musgo','arvore_retorcida','cabana','cogumelos','juncos','ponte_madeira','rocha_musgo',
+          'arvore_morta','cerca_ferro','cruz_pedra','entrada_cripta','estatua_ruinas','lampiao_cemiterio','lapide','pilha_cranios'];
+        assert.ok(expected.every(name=>[...requests].some(path=>path.includes('/'+name+'-'))));
+        assert.ok(![...requests].some(path=>/\/forge-[^/]+\.png$/.test(path)));
+      }finally{
+        await context.close();
+      }
+    }finally{
+      await browser.close();
+    }
+  });
+
+test('o mapa-múndi conduz a pé às regiões novas e suas hospedarias funcionam em paisagem',
+  {skip:!base,timeout:60_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      const page=await browser.newPage({viewport:{width:844,height:390},reducedMotion:'reduce'});
+      page.setDefaultTimeout(9500);
+      const token='mapa-hospedaria-teste';
+      const state=newPlayer('Nilo','mago',false);
+      state.fury=50;
+      let revision=0;
+      await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+      await page.route('**/api/player/action',route=>{
+        const result=apply(state,route.request().postDataJSON(),()=>.5);
+        return route.fulfill({json:{save:{revision:++revision,state},result}});
+      });
+      await page.addInitScript(value=>{
+        sessionStorage.setItem('tribo.session',value);
+        sessionStorage.setItem('tribo.layout','landscape');
+      },token);
+      const board=page.locator('#world');
+      const dialog=page.locator('dialog');
+      for(const region of expansionRegions){
+        const entrance=mapEntrance(region);
+        state.pos={x:entrance.x,y:entrance.y-4};
+        await page.goto(base!);
+        await board.locator('canvas').waitFor();
+        await page.getByRole('button',{name:'Menu',exact:true}).click();
+        await dialog.getByRole('button',{name:'Mapa-múndi'}).click();
+        const card=dialog.locator('.map-overview-card').filter({hasText:region.name});
+        await card.getByText('Nível recomendado '+region.levelRange).waitFor();
+        await card.getByRole('button',{name:'Caminhar até '+region.name}).click();
+        await board.locator('xpath=self::*[@data-walking="true"]').waitFor();
+        await board.locator('xpath=self::*[@data-walking="false"]').waitFor();
+        assert.deepEqual(state.pos,entrance);
+        await page.getByText(region.name+' · Nível recomendado '+region.levelRange+'.',{exact:true}).waitFor();
+        assert.equal(state.fury,50);
+
+        const inn=spot(region,'inn');
+        state.pos={x:inn.x-3,y:inn.y+1};
+        state.hp=8;
+        state.mp=9;
+        await page.reload();
+        const canvas=page.locator('#world[aria-busy=false] canvas');
+        await canvas.waitFor();
+        await page.getByRole('button',{name:'Centralizar no personagem'}).click();
+        const bounds=await canvas.boundingBox();
+        assert.ok(bounds);
+        await page.mouse.click(bounds.x+bounds.width/2+3*32*1.05,bounds.y+bounds.height/2-32*1.05);
+        await dialog.getByRole('heading',{name:'Hospedaria · '+region.name}).waitFor();
+        await dialog.getByRole('button',{name:'Descansar'}).click();
+        await dialog.getByText('Vida e mana restauradas.').waitFor();
+        assert.deepEqual([state.hp,state.mp],stats(state).slice(0,2));
+        assert.equal(state.fury,50);
       }
     }finally{
       await browser.close();

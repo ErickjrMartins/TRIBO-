@@ -17,3 +17,4 @@
 - [x] **07/24 · Livros de habilidades**. 15 livros empilháveis, aprendizado permanente, fontes garantidas e seleção de até quatro habilidades ativas. As técnicas avançadas vinculadas aos livros completam o catálogo de 24.
 - [x] **08/24 · Poções e consumíveis**. 12 itens com arte individual, efeitos por turnos, antídoto, retorno seguro, compra em quantidade e fontes de recompensa, com preservação das pilhas existentes.
 - [x] **09/24 · Ferreiro, aprimoramentos e jogabilidade**. Dorian, melhorias até +5, sete pedras com substituição, escudo sob a mana, hospedarias com caminhada automática, três poções de vida verificadas e Fúria persistente.
+- [x] **10/24 · Expansão dos mapas e ferreiros**. Pântano Sombrio e Cemitério das Almas com conexões a pé, serviços e locais reservados. A Vila e os sete povoados regionais compartilham a arte da forja.

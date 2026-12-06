@@ -67,3 +67,10 @@ Os 12 PNGs transparentes de `TRIBO_Prompt_08_Assets.zip` estão em `client/consu
 ## Ferreiro · Prompt 09/24
 
 Os oito PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_09_Assets.zip` estão em `client/forge-art`. A Vila usa o sprite de Dorian e o estabelecimento. A interface da forja usa a bigorna, o martelo, o aprimoramento e o encaixe. Os PNGs de escudo e Fúria identificam seus indicadores de combate. Os ícones de pedras e poções usam os arquivos dos Prompts 05 e 08.
+
+
+## Expansão dos mapas · Prompt 10/24
+
+O ZIP `TRIBO_Prompt_10_Assets.zip` fornece os 16 PNGs transparentes preservados em `client/expansion-art/pantano_sombrio` e `client/expansion-art/cemiterio_almas`. O Pântano usa arcos em ruínas, árvores com musgo ou retorcidas, cabana, cogumelos, juncos, pontes e rochas com musgo. O Cemitério usa árvores mortas, cercas, cruzes, entradas de cripta, estátuas, lampiões, lápides e pilhas de crânios.
+
+Deserto, Montanhas e Terras da Cinza conservam os assets de seus biomas anteriores. `client/map-forge.ts` reutiliza `client/forge-art/estabelecimento_ferreiro.png` e `client/forge-art/npc_ferreiro.png` na Vila do Freixo e em todos os ferreiros regionais.
