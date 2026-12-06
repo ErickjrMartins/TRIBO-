@@ -20,7 +20,8 @@ test('a expansão acrescenta somente dois biomas, fora dos mapas e encontros ant
   assert.deepEqual(expansionRegions.map(({name,levelRange})=>[name,levelRange]),[
     ['Pântano Sombrio','15 a 20'],['Cemitério das Almas','30 a 40'],
   ]);
-  const original=spawns.filter(spawn=>!spawn.regional);
+  const original=spawns.slice(0,101);
+  assert.ok(original.every(spawn=>spawn.copyOf===undefined&&!spawn.regional));
   assert.equal(original.length,101);
   for(const spawn of original){
     assert.equal(expansionRegions.some(region=>containsRegion(region,spawn.x,spawn.y)),false);

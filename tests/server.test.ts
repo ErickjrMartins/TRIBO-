@@ -315,6 +315,38 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(savedVictory.state.battle,null);
     assert.equal(savedVictory.state.gold,experienced.gold+expected.gold);
     assert.ok(savedVictory.state.respawn[spawn]>0);
+    assert.ok(savedVictory.state.spawnSites[spawn]);
+
+    const boss=spawns.findIndex(entry=>entry.challenge?.id==='rei-floresta');
+    const base=spawns[boss];
+    const bossReady=savedVictory.state as Player;
+    bossReady.fury=100;
+    [bossReady.hp,bossReady.mp]=stats(bossReady);
+    await stop();
+    const readyBoss=new DatabaseSync(join(dir,'character.sqlite'));
+    readyBoss.prepare('UPDATE characters SET state=?').run(JSON.stringify(bossReady));
+    readyBoss.close();
+    await start();
+    assert.equal((await act({action:'move',x:base.x,y:base.y,revision:continued++})).status,200);
+    assert.equal((await act({action:'fight',spawn:boss,revision:continued++})).status,200);
+    let bossReward;
+    for(let attempt=0;attempt<8&&!bossReward;attempt++){
+      const action={action:attempt===0?'special':'attack',revision:continued++};
+      const duplicate=await Promise.all([act(action),act(action)]);
+      assert.deepEqual(duplicate.map(reply=>reply.status).sort(),[200,409]);
+      bossReward=duplicate.find(reply=>reply.status===200)!.data.result.reward;
+    }
+    assert.equal(bossReward?.firstBossVictory,true);
+    await stop();
+    await start();
+    const persisted=(await call('/player')).data.save.state;
+    const record=persisted.challengeLog['rei-floresta'];
+    assert.equal(record.wins,1);
+    assert.equal(record.firstVictory,record.lastDefeated);
+    assert.equal(record.availableAt-record.lastDefeated,30*60_000);
+    assert.equal(persisted.respawn[boss],record.availableAt);
+    assert.equal((await act({action:'fight',spawn:boss,revision:continued})).status,400);
+
 
   }finally{
     await stop();

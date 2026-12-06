@@ -1594,3 +1594,73 @@ test('monstros regionais mostram categoria e arte no mapa e a espera dos magos c
       await browser.close();
     }
   });
+
+test('chefão pede confirmação, sinaliza a fúria e conserva a arena nos dois formatos',{skip:!base,timeout:35_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    page.setDefaultTimeout(8_000);
+    const id=spawns.findIndex(entry=>entry.challenge?.id==='rei-floresta');
+    const boss=spawns[id];
+    const player=newPlayer('Lume','guerreiro',false);
+    player.pos={x:boss.x-1,y:boss.y};
+    player.fury=50;
+    let revision=0;
+    const errors:string[]=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error') errors.push(message.text());});
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state:player}}}));
+    await page.route('**/api/player/action',route=>{
+      const action=route.request().postDataJSON();
+      const result=apply(player,action,()=>.5);
+      return route.fulfill({json:{save:{revision:++revision,state:player},result}});
+    });
+    await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p12-confirmacao'));
+    await page.goto(base!);
+    const canvas=page.locator('#world[aria-busy=false] canvas');
+    const openBoss=async()=>{
+      await canvas.waitFor();
+      const bounds=await canvas.boundingBox();
+      assert.ok(bounds);
+      await page.touchscreen.tap(bounds.x+bounds.width/2+32*1.05,bounds.y+bounds.height/2);
+    };
+    const modal=page.locator('dialog');
+    await openBoss();
+    await modal.getByRole('heading',{name:'Rei da Floresta · Nv. 8'}).waitFor();
+    await modal.getByText(/Atenção! Este inimigo é mais poderoso/).waitFor();
+    const portrait=modal.locator('.encounter-art');
+    await portrait.evaluate((image:HTMLImageElement)=>image.decode());
+    assert.match(await portrait.getAttribute('src')??'',/rei_floresta-/);
+    await modal.getByRole('button',{name:'Voltar'}).tap();
+    assert.equal(player.battle,null);
+    assert.equal(revision,0);
+
+    player.level=15;
+    [player.hp,player.mp]=stats(player);
+    await page.reload();
+    await openBoss();
+    await modal.getByRole('button',{name:'Enfrentar'}).tap();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    await arena.getByRole('heading',{name:'Rei da Floresta'}).waitFor();
+    const bossBar=arena.getByRole('progressbar',{name:'Vida do chefão'});
+    const max=Number(await bossBar.getAttribute('max'));
+    player.battle!.hp=Math.floor(max*.3);
+    await arena.getByRole('button',{name:'Defender',exact:true}).tap();
+    await arena.getByText('Chefão · Nv. 8 · Enfurecido',{exact:true}).waitFor();
+    await arena.getByRole('button',{name:'Espada da Justiça · Fúria 50%'}).waitFor();
+    await arena.locator('.foe img').evaluate((image:HTMLImageElement)=>image.decode());
+    await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
+    const bar=await bossBar.boundingBox();
+    const foe=await arena.locator('.foe .fighter-art').boundingBox();
+    const actions=await arena.getByRole('navigation').boundingBox();
+    assert.ok(bar&&foe&&actions&&bar.y+bar.height<foe.y&&foe.y+foe.height<actions.y);
+    await arena.getByRole('button',{name:'Fugir',exact:true}).click();
+    await modal.getByRole('heading',{name:'Retirada'}).waitFor();
+    assert.equal(player.battle,null);
+    assert.equal(player.fury,50);
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser.close();
+  }
+});

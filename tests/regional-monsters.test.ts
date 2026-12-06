@@ -5,9 +5,10 @@ import {apply,loot,newPlayer} from '../server/rules.js';
 import {creatures} from '../shared/creatures.js';
 import {battleEncounter,classes,distance,encounter,route,spawnRank,spawns,stats,walkable} from '../shared/game.js';
 import {regionalRank,regionalRankRules,regionalSkills,regionalStatus} from '../shared/regional-monsters.js';
+import {spawnPosition} from '../shared/spawn-locations.js';
 import {arrival,regionAt,regionServices,spot} from '../shared/regions.js';
 
-const regional=spawns.flatMap((spawn,id)=>spawn.regional?[{id,spawn,monster:spawn.regional}]:[]);
+const regional=spawns.flatMap((spawn,id)=>spawn.regional&&spawn.copyOf===undefined?[{id,spawn,monster:spawn.regional}]:[]);
 const idFor=(monster:string)=>regional.find(entry=>entry.monster.id===monster)!.id;
 
 test('os vinte encontros regionais têm arte em PNG, acesso a pé e espaço longe de serviços e monstros',async()=>{
@@ -19,7 +20,7 @@ test('os vinte encontros regionais têm arte em PNG, acesso a pé e espaço long
     assert.equal(walkable(spawn),true);
     assert.ok(route(arrival(region),spawn).length,monster.id);
     assert.ok(regionServices(region).every(service=>distance(spot(region,service),spawn)>3));
-    assert.ok(spawns.every((other,index)=>index===id||distance(other,spawn)>3));
+    assert.ok(spawns.every((other,index)=>index===id||other.copyOf!==undefined||other.challenge||distance(other,spawn)>3));
     assert.equal(encounter(id).tier,'common');
     assert.ok(encounter(id,'elite').level<=region.level+7);
     const png=await readFile(new URL('../client/regional-monster-art/'+monster.image,import.meta.url));
@@ -73,6 +74,7 @@ test('a categoria anunciada é estável e aumenta atributos, recompensas e recar
     assert.equal(p.respawn[id],now+regionalRankRules[rank].respawn);
     assert.throws(()=>apply(p,{action:'attack'}),/Nenhuma batalha/);
     assert.throws(()=>apply(p,{action:'fight',spawn:id},()=>.5,now+1),/disponível/);
+    p.pos=spawnPosition(p,id);
     apply(p,{action:'fight',spawn:id},()=>.5,p.respawn[id]);
     assert.equal(p.battle?.rank,spawnRank(p,id));
   }

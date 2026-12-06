@@ -89,3 +89,11 @@ As quatro poses vêm dos vídeos correspondentes em `ANIMAÇÃO DE POSIÇÃO DE 
 | Maga | 272 × 300 | 30 | 12 fps |
 
 Os vídeos de Mago e Maga mostram o cajado padrão. Quando um dos cajados com arte de batalha própria está equipado, o jogo usa a animação correspondente ao equipamento.
+
+## Chefões e minibosses · Prompt 12/24
+
+Os 12 sprites oficiais vieram de `TRIBO_Prompt_12_Assets.zip`, em PNG transparente de 264 × 264. As imagens prontas para jogo em `client/challenge-art/` tiveram as margens transparentes recortadas. No Rei da Floresta, o recorte também retirou os fragmentos isolados na borda direita. O Dragão Glacial reaproveita seu cadastro e recebe o novo sprite.
+
+Na arena, os seis chefões do ZIP usam WebPs suaves de 20 quadros, com 110 ms por quadro e movimento localizado, por exemplo nas asas ou nos chifres. O modo de movimento reduzido usa o PNG. No mapa e na confirmação, o retrato também vem do PNG. Os campeões preservam as sequências do Prompt 11.
+
+Os seis materiais especiais reutilizam os ícones de fragmento de ferro, esmeralda, cristal dourado, safira, ônix e rubi do catálogo visual existente.

@@ -1,3 +1,4 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {battleUnits,damage,encounter,enemyCombat,playerCombat,strikeChances,route,skill,skillPoints,spawns,stats,walkable,xpRequired} from '../shared/game.js';
@@ -127,6 +128,7 @@ test('missão conta eliminações, paga uma vez e o mercador aplica o preço',()
   for(let i=0;i<5;i++){
     p.mp=120;
     const now=i*10_000;
+    p.pos=spawnPosition(p,0);
     apply(p,{action:'fight',spawn:0},()=>.5,now);
     const win=apply(p,{action:'skill',skill:0},()=>.5,now);
     assert.equal(win.reward?.questProgress,i+1);

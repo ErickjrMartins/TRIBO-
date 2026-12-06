@@ -1,3 +1,4 @@
+import {challengeImage} from './challenge-art.js';
 import archerIdle from './champion-idle/arqueiro-espera.webp';
 import archerStill from './champion-idle/arqueiro-espera-quadro.webp';
 import warriorIdle from './champion-idle/guerreiro-espera.webp';
@@ -19,6 +20,12 @@ import type {Player} from '../shared/game.js';
 
 const variants=import.meta.glob<string>('./staff-animation/*.webp',{eager:true,query:'?url',import:'default'});
 const bosses=import.meta.glob<string>('./region-art/*/creature*',{eager:true,query:'?url',import:'default'});
+
+export function challengeBattleArt(image:string){
+  const idle=challengeImage(image,'webp');
+  const poster=challengeImage(image);
+  return idle?animatedArt(idle,poster):art(poster);
+}
 
 export function regionalBossBattleArt(id:string){
   return animatedArt(bosses['./region-art/'+id+'/creature-idle.webp'],bosses['./region-art/'+id+'/creature.png']);

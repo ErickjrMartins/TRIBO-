@@ -1525,3 +1525,35 @@ Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% 
 | Reino das Sombras | Ciclope, Cervo Zumbi, Mago Esqueleto, Corvo de Três Olhos, Aranha Gigante e Cobra Monstro |
 
 O Esqueleto aparece na Cripta do Freixo. Na arena, o campeão usa um sprite 20% mais alto, com os pés na mesma linha de chão.
+
+## Prompt 12/24 · Chefões regionais e minibosses
+
+| Área | Chefão e nível | Miniboss e nível | Material do chefão |
+| --- | --- | --- | --- |
+| Vale do Freixo | Rei da Floresta · 8 | Javali Blindado · 5 | Fragmento Ancestral |
+| Pântano Sombrio | Hidra do Pântano · 19 | Cogumelo Venenoso Gigante · 16 | Escama da Hidra |
+| Floresta do Esquecimento | Faraó de Arenito · 27 | Escaravelho Imperial · 23 | Selo do Faraó |
+| Montanhas do Gelo Eterno | Dragão Glacial · 39 | Yeti Glacial · 34 | Cristal Glacial |
+| Cemitério das Almas | Rei dos Mortos · 36 | Cavaleiro Sem Cabeça · 33 | Essência Sombria |
+| Terras da Cinza | Dragão de Magma · 50 | Minotauro de Obsidiana · 43 | Escama de Magma |
+
+| Criatura | Técnicas |
+| --- | --- |
+| Rei da Floresta | Investida ancestral, Proteção da floresta, Fúria da natureza |
+| Javali Blindado | Investida brutal, Couro resistente |
+| Hidra do Pântano | Mordida venenosa, Ataque triplo, Regeneração |
+| Cogumelo Venenoso Gigante | Esporos tóxicos, Nuvem venenosa |
+| Faraó de Arenito | Maldição antiga, Armadura de pedra, Impacto do deserto |
+| Escaravelho Imperial | Mandíbulas de bronze, Carapaça reforçada |
+| Dragão Glacial | Sopro congelante, Ataque com garras, Barreira de gelo |
+| Yeti Glacial | Golpe congelante, Fúria das montanhas |
+| Rei dos Mortos | Explosão sombria, Drenagem de vida, Maldição espectral |
+| Cavaleiro Sem Cabeça | Espada espectral, Defesa sombria |
+| Dragão de Magma | Sopro de fogo, Erupção vulcânica, Fúria de magma |
+| Minotauro de Obsidiana | Machado flamejante, Investida de obsidiana |
+
+Chefões e minibosses têm bases fixas, com marca vermelha ou laranja, respectivamente. A ficha permite voltar ao mapa sem iniciar a luta e indica a dificuldade, as principais recompensas, as vitórias e o prazo de retorno. Chefões têm uma fase enfurecida independente da Fúria do campeão. As técnicas mais fortes dão oportunidade de reagir quando anunciadas. Níveis recomendados, portais, estruturas das regiões e pontos dos chefões anteriores permanecem válidos.
+
+No Pântano e no Cemitério, os chefões ocupam os locais preparados no Prompt 10. O Dragão Glacial reaproveita cadastro e base. Faraó e Dragão de Magma entram em novas bases nas mesmas regiões de Imperador Escorpião e Titã das Chamas. O Guardião do Freixo mantém sua base nas ruínas.
+
+A população passou de 114 para **228 inimigos móveis** em 11 áreas. Após derrotar um encontro, seus inimigos reaparecem juntos em outro ponto caminhável da mesma área, afastados de obstáculos e serviços. O servidor salva o ponto e o tempo restante por campeão. Os materiais do chefe são empilháveis na mochila e podem seguir para a caixa de recuperação. As receitas específicas continuam previstas. Os parâmetros e os atributos completos estão no [Balanceamento](BALANCING.md).

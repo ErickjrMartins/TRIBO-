@@ -1,3 +1,4 @@
+import {challengeSpawns,challengeStats,challengeEffects,glacialDragon,type BossMaterial,type ChallengeRecord} from './challenges.js';
 import {socketBonus,upgradeNumbers,type SocketGem} from './enhancements.js';
 import {battleBoosts,legacyBoosts,returnPoints,type BattleBoost,type Supply} from './consumables.js';
 import {equippedSlot,type EquipmentSlot} from './equipment.js';
@@ -26,18 +27,25 @@ export const monsters = {
   guardian:{name:'Guardião do Freixo',level:10,hp:240,atk:32,def:20,res:15,agi:12,xp:200,gold:80,boss:true},
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
-export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean;regional?:RegionalMonsterDefinition}> = [
+export type Spawn=Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean;regional?:RegionalMonsterDefinition;challenge?:typeof glacialDragon;copyOf?:number};
+const originalSpawns:readonly Spawn[] = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',creature:creatures.grayWolf,x:3,y:3},{kind:'skeleton',x:6,y:1,dungeonOnly:true},{kind:'guardian',x:5,y:1},
   {kind:'wolf',creature:creatures.grayWolf,x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
-  ...regionalSpawns,
+  ...regionalSpawns.map(entry=>entry.region==='gelo'&&entry.index===5?{...entry,challenge:glacialDragon}:entry),
   ...creatureSpawns,
   {kind:'goblin',creature:creatures.cockroach,level:8,x:6,y:1},
   // Battle saves and respawn timestamps refer to array indices. Append only.
   ...regionalMonsterSpawns,
 ];
+const mobileCopies:Spawn[]=originalSpawns.flatMap((spawn,id)=>spawn.kind==='guardian'||spawn.dungeonOnly?[]:[
+  {...spawn,copyOf:id,pack:spawn.pack?'extra-'+spawn.pack:undefined},
+]);
+export const spawns:readonly Spawn[]=[...originalSpawns,...challengeSpawns,...mobileCopies];
+
 export function encounter(id:number,rank:RegionalRank='common'){
   const spawn=spawns[id];
+  if(spawn.challenge&&spawn.challenge!==glacialDragon) return challengeStats(spawn.challenge);
   if(spawn.regional) return regionalEncounter(spawn.regional,rank);
   const region=regions.find(r=>r.id===spawn.region);
   const base=monsters[spawn.kind];
@@ -84,15 +92,15 @@ export {boostDuration} from './consumables.js';
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
-export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number};
-export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;heroChill?:number;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
+export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number;enraged?:boolean;skillStep?:number;skillReady?:number;pendingSkill?:number;restorations?:number;furyTechnique?:boolean};
+export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;heroChill?:number;heroCurse?:number;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
   const leader=spawns[id];
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'forgeBase'|'socket'>){
   const values={...item.modifiers};
@@ -118,6 +126,10 @@ export function stats(p:Player,now=Date.now()) {
     effective[boost.stat]+=boost.bonus;
   }
   const battle=p.battle;
+  if(battle?.heroCurse){
+    effective[2]*=challengeEffects.curseRatio;
+    effective[3]*=challengeEffects.curseRatio;
+  }
   if(battle?.heroChill) effective[6]*=regionalStatus.chill.agility;
   for(const key of ['strength','defense','magic'] as const){
     const potion=battle?.potionEffects?.[key]?.ratio??0;

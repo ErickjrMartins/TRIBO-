@@ -9,7 +9,6 @@ export const regionalRankRules={
   elite:{weight:5,stats:1.45,reward:2,equipment:.36,respawn:45_000,skillInterval:2},
 } as const;
 export type RegionalRank=keyof typeof regionalRankRules;
-export const regionalRankLabel:Record<RegionalRank,string>={common:'Comum',rare:'Raro',elite:'Elite'};
 
 export const regionalStatus={
   venom:{turns:2},

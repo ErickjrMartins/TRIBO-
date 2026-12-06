@@ -1,3 +1,7 @@
+import {challengeBalance,challengeEffects,legacyBossKey} from '../shared/challenges.js';
+import {relocateEncounter,spawnPosition} from '../shared/spawn-locations.js';
+import {challengeMove,enrageBoss,restoreBoss} from './challenge-combat.js';
+import {challengeEquipment} from './challenge-loot.js';
 import {regionalRankRules,regionalStatus,regionalSkills,type RegionalRank} from '../shared/regional-monsters.js';
 import {isSocketGem,itemName,socketPrice,upgradeLevel,upgradeNumbers} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
@@ -65,11 +69,12 @@ export function gainXp(p:Player,amount:number) {
   return p.level-previous;
 }
 
-export function loot(c:Class,spawn:number,random:()=>number,rank?:RegionalRank):Item|undefined {
+export function loot(c:Class,spawn:number,random:()=>number,rank?:RegionalRank,world=false):Item|undefined {
   const definition=spawns[spawn];
   const source=definition.kind;
   const region=regions.find(r=>r.id===definition.region);
   const monster=encounter(spawn,rank);
+  if(definition.challenge&&world) return challengeEquipment(c,monster.level,definition.challenge.category,monster.name,random);
   if(definition.regional){
     const category=rank??'common';
     if(random()>=regionalRankRules[category].equipment) return;
@@ -515,6 +520,23 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       }
       delete unit.mustRespond;
       const entry=spawns[unit.spawn];
+      const move=challengeMove(unit,result.events,opening,Boolean(p.dungeon));
+      if(move===null) continue;
+      const healFoe=(amount:number)=>{
+        if(!amount) return;
+        result.events.push(m.name+' recuperou '+amount+' HP.');
+        result.feedback.push({target:'foe',enemy:unit.spawn,kind:'heal',amount});
+      };
+      if(move?.kind==='guard'){
+        unit.hardened=challengeEffects.persistentTurns;
+        result.events.push(m.name+' usou '+move.name+' e aumentou a proteção.');
+        continue;
+      }
+      if(move?.kind==='heal'){
+        result.events.push(m.name+' usou '+move.name+'.');
+        healFoe(restoreBoss(unit,challengeEffects.healRatio));
+        continue;
+      }
       const skillId=entry.regional?.skill;
       const rule=regionalRankRules[unit.rank??'common'];
       const actions=skillId&&!opening?(unit.actions=(unit.actions??0)+1):0;
@@ -525,32 +547,49 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         continue;
       }
       const enemyPhaseStats=stats(p,now);
-      const magic=technique?.magic&&'magic' in m;
+      const arcane=move&&['magic','chill','curse','drain'].includes(move.kind);
+      const magic=arcane||technique?.magic;
+      const power=magic&&'magic' in m?m.magic:m.atk;
       const mitigation=enemyPhaseStats[magic?5:4]+(entry.region?p.level*12:0);
-      const strike=rollStrike(magic?m.magic:m.atk,technique?.power??1,mitigation,strikeChances(enemyCombat(m),playerCombat(p,enemyPhaseStats)),random,guard);
-      if(strike.kind==='hit'&&battle.guard) strike.amount=Math.max(1,Math.round(strike.amount*(1-battle.guard.ratio)));
-      p.hp=Math.max(0,p.hp-strike.amount);
-      const attacker=technique?m.name+' · '+technique.name:m.name;
-      result.events.push(strike.kind==='miss'?attacker+' errou o ataque.':
-        attacker+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
-      result.feedback.push({target:'hero',enemy:unit.spawn,...strike});
+      const chances=strikeChances(enemyCombat(m),playerCombat(p,enemyPhaseStats));
+      const multiplier=(move?.power??technique?.power??1)*(unit.enraged?challengeEffects.furyAttack:1);
+      const label=move?.name??technique?.name;
+      const attacker=label?m.name+' · '+label:m.name;
+      let landed=false;
+      let dealt=0;
+      for(let hit=0;hit<(move?.hits??1)&&p.hp>0;hit++){
+        const strike=rollStrike(power,multiplier,mitigation,chances,random,guard);
+        if(strike.kind==='hit'&&battle.guard) strike.amount=Math.max(1,Math.round(strike.amount*(1-battle.guard.ratio)));
+        dealt+=Math.min(p.hp,strike.amount);
+        p.hp=Math.max(0,p.hp-strike.amount);
+        landed||=strike.kind==='hit';
+        result.events.push(strike.kind==='miss'?attacker+' errou o ataque.':
+          attacker+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
+        result.feedback.push({target:'hero',enemy:unit.spawn,...strike});
+      }
       const defense=battle.potionEffects?.defense;
       if(defense&&--defense.turns===0) delete battle.potionEffects!.defense;
       if(p.hp===0){
         defeat();
         break;
       }
-      if(strike.kind!=='hit') continue;
-      const newVenom=technique&&skillId==='venom';
+      if(!landed) continue;
+      const newVenom=move?.kind==='poison'||technique&&skillId==='venom';
       const legacyVenom=entry.creature===creatures.monsterSnake&&!battle.heroPoison&&random()<poisonBite.chance;
       if(!battle.heroPoison&&(newVenom||legacyVenom)){
         battle.heroPoison={turns:newVenom?regionalStatus.venom.turns:poisonBite.turns,damage:Math.max(1,Math.round(m.atk*poisonBite.damageRatio))};
         result.events.push((newVenom?m.name:'A mordida da Cobra Monstro')+' envenenou o campeão.');
       }
-      if(technique&&skillId==='chill'){
+      if(move?.kind==='chill'||technique&&skillId==='chill'){
         battle.heroChill=regionalStatus.chill.turns;
         result.events.push('O frio reduziu a agilidade do campeão por dois turnos.');
       }
+      if(move?.kind==='curse'){
+        battle.heroCurse=challengeEffects.persistentTurns;
+        result.events.push('A maldição reduziu o poder do campeão por dois turnos.');
+      }
+      if(move?.kind==='drain') healFoe(restoreBoss(unit,challengeEffects.drainRatio,dealt));
+
     }
     if(battle.guard&&--battle.guard.turns===0) delete battle.guard;
   };
@@ -558,7 +597,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const id=input.spawn;
     insist(typeof id==='number'&&Number.isInteger(id)&&spawns[id],'Encontro inválido.');
     const spawn=spawns[id];
-    insist(!spawn.dungeonOnly&&!p.battle&&!p.dungeon&&distance(p.pos,spawn)<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
+    insist(!spawn.dungeonOnly&&!p.battle&&!p.dungeon&&distance(p.pos,spawnPosition(p,id))<=1&&(p.respawn[id]??0)<=now,'O monstro precisa estar disponível e ao alcance.');
     const party=encounterParty(id);
     insist(party.every(member=>(p.respawn[member]??0)<=now),'O grupo ainda está se reagrupando.');
     const [leader,...companions]=party.map((member):BattleEnemy=>{
@@ -584,7 +623,9 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   insist(battle,'Nenhuma batalha ativa.');
   const m=battleEncounter(battle);
   const lead=spawns[battle.spawn];
-  const battleRegion=regions.find(entry=>entry.id===(lead.regional?.region??lead.region));
+  const inDungeon=Boolean(p.dungeon);
+  const challenge=inDungeon?undefined:lead.challenge;
+  const battleRegion=regions.find(entry=>entry.id===(lead.challenge?.region??lead.regional?.region??lead.region));
   const units=battleUnits(battle);
   const newlyPeriodic=new Set<string>();
   let powerApplied=false;
@@ -655,7 +696,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       let dealt=0;
       for(const victim of victims){
         const enemy=battleEncounter(victim);
-        const mitigation=magic?enemy.res:enemy.def*(victim.hardened?regionalStatus.harden.defense:1)*(effect?.kind==='pierce'?1-effect.ratio:1);
+        const armor=victim.hardened?spawns[victim.spawn].challenge?challengeEffects.defense:regionalStatus.harden.defense:1;
+        const mitigation=magic?enemy.res*(spawns[victim.spawn].challenge?armor:1):enemy.def*armor*(effect?.kind==='pierce'?1-effect.ratio:1);
         const chances=strikeChances(playerCombat(p,a),enemyCombat(enemy));
         if(effect?.kind==='critical') chances.critical=Math.min(55,chances.critical+effect.ratio);
         for(let i=0;i<spell.hits&&victim.hp>0;i++){
@@ -695,6 +737,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     default: throw new Error('Ação inválida.');
   }
+  if(battle.heroCurse&&--battle.heroCurse===0) delete battle.heroCurse;
   if(battle.heroChill&&--battle.heroChill===0) delete battle.heroChill;
   for(const unit of units) if(unit.hardened&&--unit.hardened===0) delete unit.hardened;
   if(!powerApplied&&battle.power&&--battle.power.turns===0) delete battle.power;
@@ -724,7 +767,21 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(units.every(unit=>unit.hp===0)){
     migrateFury(p);
     p.battle=null;
-    if(!p.dungeon) for(const unit of units) p.respawn[unit.spawn]=now+(unit.rank?regionalRankRules[unit.rank].respawn:8_000);
+    const worldBoss=!inDungeon&&m.tier==='boss';
+    const specialCategory=challenge?.category??(worldBoss?'boss':undefined);
+    let firstBossVictory=false;
+    if(!inDungeon){
+      for(const unit of units){
+        p.respawn[unit.spawn]=now+(specialCategory?challengeBalance[specialCategory].respawn:unit.rank?regionalRankRules[unit.rank].respawn:8_000);
+      }
+      if(specialCategory){
+        const log=p.challengeLog??={};
+        const key=challenge?.id??legacyBossKey(lead.region);
+        const previous=log[key];
+        log[key]={wins:(previous?.wins??0)+1,firstVictory:previous?.firstVictory??now,lastDefeated:now,availableAt:p.respawn[battle.spawn]};
+        firstBossVictory=Boolean(worldBoss&&!previous);
+      }
+    }
     const kind=spawns[battle.spawn].kind;
     if(battleRegion) award({kind:'stack',id:`region:${battleRegion.id}`,quantity:units.length});
     else for(const unit of units){
@@ -734,11 +791,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const world=p.world??={};
       const progress=world.quests?.[battleRegion.id];
       if(progress&&!progress.claimed) progress.kills=Math.min(progress.kills+units.length,3);
-      if(m.tier==='boss'){
+      if(m.tier==='boss'&&lead.region){
         const bosses=world.bosses??=[];
         if(!bosses.includes(battleRegion.id)) bosses.push(battleRegion.id);
       }
     }
+    const specialMaterial=challenge?.material?`boss:${challenge.material}` as const:undefined;
+    const bossMaterial=specialMaterial&&award({kind:'stack',id:specialMaterial,quantity:1})?specialMaterial:undefined;
     const dungeonStage=p.dungeon?++p.dungeon.stage:undefined;
     const dungeonComplete=dungeonStage===dungeonStages.length;
     if(dungeonComplete) delete p.dungeon;
@@ -749,13 +808,17 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       p.xpVictories!--;
       result.events.push('Bônus de experiência · '+p.xpVictories+' vitórias restantes.');
     }
-    const gold=units.reduce((total,unit)=>total+battleEncounter(unit).gold,0)+(dungeonComplete?dungeonReward.gold+(battleRegion?.level??0)*5:0);
+    let gold=units.reduce((total,unit)=>total+battleEncounter(unit).gold,0)+(dungeonComplete?dungeonReward.gold+(battleRegion?.level??0)*5:0);
+    if(firstBossVictory){
+      xp+=Math.floor(xp*challengeEffects.firstVictory);
+      gold+=Math.floor(gold*challengeEffects.firstVictory);
+    }
     p.gold+=gold;
     const before=p.level;
     const levels=gainXp(p,xp);
     notifyUnlocks(before);
     const drops=units.flatMap(unit=>{
-      const item=loot(p.class,unit.spawn,random,unit.rank);
+      const item=loot(p.class,unit.spawn,random,unit.rank,!inDungeon);
       return item?[item]:[];
     });
     const received=drops.filter(item=>award({kind:'equipment',item}));
@@ -784,12 +847,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const consumable=bonusSupply&&award({kind:'stack',id:supplyId(bonusSupply),quantity:1})?supplyId(bonusSupply):undefined;
     let questProgress:number|undefined;
     if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
-      const kills=units.filter(unit=>!spawns[unit.spawn].regional&&spawns[unit.spawn].kind===quest.target).length;
+      const kills=units.filter(unit=>!spawns[unit.spawn].challenge&&!spawns[unit.spawn].regional&&spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
     result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
-      material:battleRegion?.material??materials[kind],materialId,gem,book,consumable,item:received[0],items:received,recovery:overflow,
+      material:battleRegion?.material??materials[kind],materialId,bossMaterial,firstBossVictory,gem,book,consumable,item:received[0],items:received,recovery:overflow,
       potions,levels,questProgress,dungeonStage,dungeonComplete};
+    if(!inDungeon&&!specialCategory) relocateEncounter(p,battle.spawn,random);
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
@@ -809,6 +873,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     const stunnedUnit=units.find(unit=>unit.spawn===stunned);
     if(stunnedUnit) result.events.push(battleEncounter(stunnedUnit).name+' ficou '+statusName+'.');
+    if(!inDungeon) for(const unit of units) enrageBoss(unit,result.events);
     enemyTurn(input.action==='defend',false,stunned);
   }
   return result;
