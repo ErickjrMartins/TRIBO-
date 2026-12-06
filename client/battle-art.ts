@@ -1,9 +1,13 @@
+import archerIdle from './champion-idle/arqueiro-espera.webp';
+import archerStill from './champion-idle/arqueiro-espera-quadro.webp';
+import warriorIdle from './champion-idle/guerreiro-espera.webp';
+import warriorStill from './champion-idle/guerreiro-espera-quadro.webp';
 import {physicalBattleArt} from './physical-attacks.js';
 import {staffStyle} from '../shared/shop.js';
-import mageIdle from './battle-art/mago-masculino-espera.webp';
-import mageStill from './battle-art/mago-masculino-espera-quadro.webp';
-import sorceressIdle from './battle-art/maga-feminina-espera.webp';
-import sorceressStill from './battle-art/maga-feminina-espera-quadro.webp';
+import mageIdle from './champion-idle/mago-masculino-espera.webp';
+import mageStill from './champion-idle/mago-masculino-espera-quadro.webp';
+import sorceressIdle from './champion-idle/maga-feminina-espera.webp';
+import sorceressStill from './champion-idle/maga-feminina-espera-quadro.webp';
 import bossIdle from './battle-art/guardiao-espera.webp';
 import bossStill from './battle-art/guardiao-esquerda.webp';
 import goblinLeft from './battle-art/goblin-esquerda.webp';
@@ -36,21 +40,36 @@ function art(src:string){
   return image;
 }
 
-export function heroBattleArt(player:Player){
+function heroWaitImages(player:Player):readonly [idle:string|undefined,poster:string]{
   if(player.class!=='mago'){
     const {idle,still}=physicalBattleArt(player);
-    if(idle) return animatedArt(idle,still);
-    const stillArt=art(still);
-    stillArt.dataset.guard='true';
-    return stillArt;
+    if(player.female) return [idle,still];
+    return player.class==='arqueiro'?[archerIdle,archerStill]:[warriorIdle,warriorStill];
   }
   preloadSpells();
   const style=staffStyle(player);
   if(style){
     const path='./staff-animation/'+(player.female?'maga-feminina':'mago-masculino')+'-espera-'+style;
-    if(variants[path+'.webp']) return animatedArt(variants[path+'.webp'],variants[path+'-quadro.webp']);
+    if(variants[path+'.webp']) return [variants[path+'.webp'],variants[path+'-quadro.webp']];
   }
-  return player.female?animatedArt(sorceressIdle,sorceressStill):animatedArt(mageIdle,mageStill);
+  return player.female?[sorceressIdle,sorceressStill]:[mageIdle,mageStill];
+}
+
+const preloaded=new Map<string,Promise<void>>();
+export function preloadHeroBattleArt(player:Player){
+  const [idle,poster]=heroWaitImages(player);
+  const chosen=matchMedia('(prefers-reduced-motion: reduce)').matches?poster:idle??poster;
+  let ready=preloaded.get(chosen);
+  if(!ready){
+    ready=art(chosen).decode().catch(()=>{preloaded.delete(chosen);});
+    preloaded.set(chosen,ready);
+  }
+  return ready;
+}
+
+export function heroBattleArt(player:Player){
+  const [idle,poster]=heroWaitImages(player);
+  return idle?animatedArt(idle,poster):art(poster);
 }
 
 export function foeBattleArt(kind:FigureKind){

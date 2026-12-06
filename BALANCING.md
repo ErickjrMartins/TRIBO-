@@ -67,3 +67,15 @@ Cada encaixe custa 100 ouro. Rubi concede +5 ATQ, Safira +5 MAG, Esmeralda +3 AG
 O escudo mostra a duração atual e máxima da proteção, em turnos. A Postura Defensiva reduz 30% do dano recebido e o Escudo Mágico reduz 50% durante duas reações, contando a reação da ativação. Cada grau aumenta a potência em 10% do valor da habilidade e a redução tem teto de 65%.
 
 O descanso é gratuito e recupera 100% de HP e MP em uma ação. O saldo de Fúria persiste em todas as transições, inclusive derrota e fuga. O ganho continua em 25 por turno ofensivo com acerto, com consumo de 100 ao usar um especial.
+
+## Monstros regionais · Prompt 11/24
+
+| Categoria | Frequência | Multiplicador de atributos | Multiplicador de XP e ouro | Chance de arma | Reaparecimento |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Comum | 80% | 1,00 | 1,00 | 15% | 20 s |
+| Raro | 15% | 1,22 | 1,50 | 24% | 30 s |
+| Elite | 5% | 1,45 | 2,00 | 36% | 45 s |
+
+A configuração está em `shared/regional-monsters.ts`. Raros têm um nível a mais e elites têm dois. Vida, dano, defesa, resistência e agilidade crescem com o nível. Guardiões, golems, trolls e o demônio têm 15% a mais de vida e defesa. O ataque básico usa defesa física. Bola de Fogo, Ataque Congelante e Ataque Espectral usam resistência mágica. As habilidades são usadas a cada quatro respostas dos comuns, três dos raros e duas dos elites, quando previstas para a criatura. O veneno causa dano nos dois turnos seguintes. O gelo reduz a agilidade em 35% por dois turnos e o Endurecimento aumenta a defesa física em 50% por dois turnos.
+
+Armas vêm do catálogo da classe. Raros e elites podem usar as tabelas de armaduras, acessórios, gemas, livros e consumíveis para elites, respeitando o nível. Os materiais da região ou da família da criatura entram pelo sistema de mochila e recuperação. Os valores desta tabela aplicam-se aos 20 encontros acrescentados nesta etapa.

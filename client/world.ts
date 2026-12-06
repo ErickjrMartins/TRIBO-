@@ -1,3 +1,5 @@
+import {regionalRankLabel} from '../shared/regional-monsters.js';
+import {preloadRegionalMonsters,regionalMonsterTexture} from './regional-monster-art.js';
 import {drawMapForge,preloadMapForge} from './map-forge.js';
 import {expansionApproaches,expansionRegions} from '../shared/expansion-regions.js';
 import {creatureTexture} from '../shared/creatures.js';
@@ -9,7 +11,7 @@ import treeArt from './map-art/freixo.webp';
 import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
 import cryptArt from './map-art/cripta.webp';
-import {encounter, home, monsters, spawns, type Player, type Point} from '../shared/game.js';
+import {encounter,spawnRank, home, monsters, spawns, type Player, type Point} from '../shared/game.js';
 import {landmarks,questStatus,type Landmark,type Presence} from '../shared/adventure.js';
 import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js';
 
@@ -88,6 +90,7 @@ export class World extends Phaser.Scene {
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
     preloadRegionCreatures(this.load);
     preloadMapForge(this.load);
+    preloadRegionalMonsters(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
@@ -544,9 +547,10 @@ export class World extends Phaser.Scene {
       if(enemy.dungeonOnly||(p.respawn[id]??0)>Date.now()) return;
       this.visibleSpawns.push(id);
       const {x,y}=center(enemy);
-      const m=encounter(id);
+      const rank=spawnRank(p,id);
+      const m=encounter(id,rank);
       const shadow=this.add.ellipse(x,y+10,26,10,0x15201b,.72).setDepth(y-1);
-      const custom=enemy.creature?creatureTexture(enemy.creature):enemy.region&&enemy.index===5?enemy.region+'/creature':'';
+      const custom=enemy.regional?regionalMonsterTexture(enemy.regional):enemy.creature?creatureTexture(enemy.creature):enemy.region&&enemy.index===5?enemy.region+'/creature':'';
       const sprite=this.add.image(x,y,custom||enemy.kind).setDepth(y);
       fitSprite(sprite,m.tier==='boss'?43:30,m.tier==='boss'?43:33);
       if(m.tier!=='boss'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) this.tweens.add({
@@ -556,7 +560,8 @@ export class World extends Phaser.Scene {
       this.enemies.push(shadow,sprite);
       if(enemy.pack&&labeledPacks.has(enemy.pack)) return;
       if(enemy.pack) labeledPacks.add(enemy.pack);
-      const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level+(enemy.groupSize&&enemy.groupSize>1?' · '+enemy.groupSize+'×':''),{fontSize:'10px',fontStyle:'bold',color:'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
+      const category=rank&&rank!=='common'?' · '+regionalRankLabel[rank]:'';
+      const label=this.add.text(x,m.tier==='boss'?y-27:y+14,(m.tier==='boss'?'◆ ':m.tier==='elite'?'✦ ':'')+m.name+' · '+m.level+category+(enemy.groupSize&&enemy.groupSize>1?' · '+enemy.groupSize+'×':''),{fontSize:'10px',fontStyle:'bold',color:rank==='rare'?'#b1daff':'#f2d98a',stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
       this.enemies.push(label);
     });
   }

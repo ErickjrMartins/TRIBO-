@@ -1468,6 +1468,23 @@ As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a
 O descanso e as caminhadas mantêm o saldo de Fúria. Os locais para missões, monstros, chefões e masmorras ficam identificados e reservados. A construção e o NPC do ferreiro usam o visual de Dorian em todos os povoados. Os sete ferreiros regionais ficam em suas estações, com o mesmo atendimento de comércio, aprimoramento e encaixe.
 
 
+### Prompt 11/24 · Monstros regionais e espera em combate
+
+| Região do jogo | Nível base dos novos encontros | Criaturas |
+| --- | --- | --- |
+| Pântano Sombrio | 15 a 18 | Sanguessuga Gigante, Crocodilo do Musgo, Sapo Venenoso e Guardião do Pântano |
+| Floresta do Esquecimento | 20 a 23 | Escorpião Gigante, Víbora do Deserto, Saqueador Esquelético e Golem de Arenito |
+| Montanhas do Gelo Eterno | 30 a 33 | Lobo Branco, Aranha Glacial, Elemental de Gelo e Troll das Neves |
+| Cemitério das Almas | 30 a 35 | Espadachim Esqueleto, Espectro Sombrio, Cervo Zumbi e Mago Esqueleto |
+| Terras da Cinza | 40 a 43 | Gosma de Magma, Cão de Obsidiana, Morcego de Fogo e Demônio de Basalto |
+
+A ficha de encontro mostra nome, nível, categoria e dificuldade em relação ao campeão. Raros e elites têm indicação própria no mapa. Cada criatura fica acessível pela caminhada e inicia o combate pela ficha de aproximação. Os locais reservados para missões, masmorras e chefões no Pântano e no Cemitério continuam reservados. Cervo Zumbi e Mago Esqueleto reaproveitam os cadastros existentes. O Lobo Branco tem uma cabeça e é uma espécie distinta do Lobo Branco de Duas Cabeças.
+
+Guerreiro, Arqueiro, Mago e Maga usam os ciclos de espera dos vídeos oficiais na arena. As poses de ataque e os efeitos de habilidades continuam sendo executados pelo fluxo de turno. O modo de movimento reduzido carrega um quadro estático. Cajados com arte de batalha própria usam a animação do equipamento.
+
+Os novos encontros concedem XP, ouro e itens pela mesma operação de vitória dos encontros existentes. A categoria e o progresso da luta continuam no save ao recarregar. Os itens excedentes são encaminhados à recuperação da mochila. Veja [Balanceamento](BALANCING.md) e [Assets](ASSETS.md) para as tabelas.
+
+
 ## Equipamentos e consumíveis na loja
 
 É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
