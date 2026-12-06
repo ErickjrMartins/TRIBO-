@@ -14,3 +14,4 @@ ec7266b50c36a517df72438cd98ee58b787e006f0f885a3e316c7526f79aac36  TRIBO-Windows-
 b69e06b1efa4d01e4f77b6d452b838c7d492223cf152fe771b5df2c1caa3f011  TRIBO-Windows-Monstros-x64.zip
 72e63b89aacbe538d2a3cd473c239efadd2097bdea69667d44a6a110ea093354  TRIBO-Windows-Mochila-x64.zip
 d748762f035f3e3c784c4d6ccade22aab56cdc375d34325b2545b45f091558cd  TRIBO-Windows-Acessorios-x64.zip
+7a59c20d993109fa9d81b54b0a2fb7c486260c8065e0d1d78b6940dca608f63a  TRIBO-Windows-Expansao-Mapas-x64.zip
