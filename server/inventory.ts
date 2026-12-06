@@ -17,7 +17,9 @@ export function creditItem(p:Player,entry:RecoveryEntry,now:number){
 }
 
 export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
-  if(stack.kind==='region'){
+  if(stack.kind==='boss'){
+    (p.bossMaterials??={})[stack.key]=total;
+  }else if(stack.kind==='region'){
     const world=p.world??={};
     (world.resources??={})[stack.key]=total;
   }else if(stack.kind==='material'){

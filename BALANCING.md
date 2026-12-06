@@ -67,3 +67,39 @@ Cada encaixe custa 100 ouro. Rubi concede +5 ATQ, Safira +5 MAG, Esmeralda +3 AG
 O escudo mostra a duração atual e máxima da proteção, em turnos. A Postura Defensiva reduz 30% do dano recebido e o Escudo Mágico reduz 50% durante duas reações, contando a reação da ativação. Cada grau aumenta a potência em 10% do valor da habilidade e a redução tem teto de 65%.
 
 O descanso é gratuito e recupera 100% de HP e MP em uma ação. O saldo de Fúria persiste em todas as transições, inclusive derrota e fuga. O ganho continua em 25 por turno ofensivo com acerto, com consumo de 100 ao usar um especial.
+
+## Monstros regionais · Prompt 11/24
+
+| Categoria | Frequência | Multiplicador de atributos | Multiplicador de XP e ouro | Chance de arma | Reaparecimento |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Comum | 80% | 1,00 | 1,00 | 15% | 20 s |
+| Raro | 15% | 1,22 | 1,50 | 24% | 30 s |
+| Elite | 5% | 1,45 | 2,00 | 36% | 45 s |
+
+A configuração está em `shared/regional-monsters.ts`. Raros têm um nível a mais e elites têm dois. Vida, dano, defesa, resistência e agilidade crescem com o nível. Guardiões, golems, trolls e o demônio têm 15% a mais de vida e defesa. O ataque básico usa defesa física. Bola de Fogo, Ataque Congelante e Ataque Espectral usam resistência mágica. As habilidades são usadas a cada quatro respostas dos comuns, três dos raros e duas dos elites, quando previstas para a criatura. O veneno causa dano nos dois turnos seguintes. O gelo reduz a agilidade em 35% por dois turnos e o Endurecimento aumenta a defesa física em 50% por dois turnos.
+
+Armas vêm do catálogo da classe. Raros e elites podem usar as tabelas de armaduras, acessórios, gemas, livros e consumíveis para elites, respeitando o nível. Os materiais da região ou da família da criatura entram pelo sistema de mochila e recuperação. Os valores desta tabela aplicam-se aos 20 encontros acrescentados nesta etapa.
+
+## Desafios e recompensas · Prompt 12/24
+
+A tabela apresenta os valores base antes de efeitos, mitigação, acerto crítico e bônus da primeira vitória. Cada ataque segue as fórmulas de defesa ou resistência existentes. O Dragão Glacial mantém os atributos e a mitigação adicional do encontro regional anterior.
+
+| Criatura | Nível | HP | ATQ | MAG | DEF / RES | AGI | XP | Ouro |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rei da Floresta | 8 | 301 | 36 | 34 | 14 | 10 | 328 | 124 |
+| Javali Blindado | 5 | 136 | 23 | 23 | 10 | 8 | 116 | 44 |
+| Hidra do Pântano | 19 | 532 | 70 | 66 | 25 | 18 | 1.516 | 256 |
+| Cogumelo Venenoso Gigante | 16 | 268 | 54 | 51 | 19 | 16 | 644 | 110 |
+| Faraó de Arenito | 27 | 700 | 95 | 89 | 33 | 23 | 2.124 | 352 |
+| Escaravelho Imperial | 23 | 352 | 73 | 69 | 26 | 21 | 910 | 152 |
+| Dragão Glacial | 39 | 823 | 610 | 610 | 47 | 32 | 1.872 | 468 |
+| Yeti Glacial | 34 | 484 | 103 | 97 | 36 | 28 | 1.328 | 218 |
+| Rei dos Mortos | 36 | 889 | 123 | 115 | 42 | 30 | 2.808 | 460 |
+| Cavaleiro Sem Cabeça | 33 | 472 | 100 | 94 | 35 | 28 | 1.290 | 212 |
+| Dragão de Magma | 50 | 1.183 | 166 | 156 | 56 | 40 | 3.872 | 628 |
+| Minotauro de Obsidiana | 43 | 592 | 128 | 120 | 44 | 35 | 1.670 | 272 |
+
+- Minibosses voltam após **15 minutos**, com chance de equipamento especial de **40%** na faixa rara. Os chefões voltam após **30 minutos**. A rolagem de equipamento especial dos seis chefões tem **41% raro**, **20% épico** e **4% lendário**, totalizando **65%**. Quando o catálogo carece de uma peça válida na faixa sorteada, usa a melhor raridade compatível com o nível e a classe. O equipamento garantido dos chefões legados permanece conforme a tabela anterior.
+- Cada vitória sobre um dos seis chefões da tabela concede seu material especial. A primeira vitória registrada por chefão no mundo inclui **50% de XP e ouro adicionais**. Existe rolagem independente pelas tabelas existentes para armadura, acessórios, gemas, livros de poder e consumíveis. Para minibosses e chefões, respectivamente, as chances adicionais são 16% e 22% de armadura, 14% e 20% de acessório, 32% e 55% de gema, 22% e 30% de livro e 22% e 35% de consumível. A poção de vida pequena tem 12% de chance em ambos. Essas rolagens dependem da disponibilidade de itens da fonte, do nível e da classe. Matar um chefe dentro da masmorra continua usando as regras da etapa da masmorra.
+- Os chefões ganham **15% de ataque** ao atingir **30% de vida**. Seus especiais deixam um intervalo de dois turnos básicos, e os dos minibosses deixam três. Os golpes anunciados são executados na resposta seguinte disponível. Veneno, frio, maldição e proteção duram dois turnos. Frio reduz agilidade. A maldição reduz ataque físico e mágico em **18%**. Proteção de chefe multiplica defesa e resistência por **1,5**. A Hidra restaura até **10% de HP** por regeneração. A drenagem do Rei dos Mortos restaura até **7% de HP**, limitada ao dano causado. Cada um pode se curar até duas vezes por batalha.
+- Inimigos móveis conservam as recargas já definidas. A escolha de um novo ponto é feita pelo servidor no momento da vitória. O personagem continua decidindo quando abrir a ficha e quando iniciar o combate.

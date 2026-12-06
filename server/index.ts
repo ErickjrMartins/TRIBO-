@@ -113,7 +113,7 @@ api.use('/api/player',async(req,res,next)=>{
   if(!res.locals.owner){res.status(401).json({error:'Entre novamente para continuar.'});return;}
   next();
 });
-api.get('/api/player',async(_req,res)=>{res.json({save:await load(res.locals.owner)});});
+api.get('/api/player',async(_req,res)=>{res.json({save:await load(res.locals.owner),serverNow:Date.now()});});
 api.get('/api/player/nearby',async(_req,res)=>{
   const players:Presence[]=[];
   if(online){
@@ -153,7 +153,7 @@ api.post('/api/player',async(req,res)=>{
     (await postgres.query('INSERT INTO characters(owner,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[owner,raw])).rowCount:
     sqlite!.prepare('INSERT OR IGNORE INTO characters(owner,state) VALUES(?,?)').run(owner,raw).changes;
   if(!inserted){res.status(409).json({error:'A conta já tem um personagem.'});return;}
-  res.json({save:{revision:0,state:player}});
+  res.json({save:{revision:0,state:player},serverNow:Date.now()});
 });
 api.post('/api/player/action',async(req,res)=>{
   const owner=res.locals.owner;
@@ -169,7 +169,7 @@ api.post('/api/player/action',async(req,res)=>{
     (await postgres.query('UPDATE characters SET state=$1,revision=revision+1 WHERE owner=$2 AND revision=$3',[raw,owner,save.revision])).rowCount:
     sqlite!.prepare('UPDATE characters SET state=?,revision=revision+1 WHERE owner=? AND revision=?').run(raw,owner,save.revision).changes;
   if(!updated){res.status(409).json({error:'O progresso mudou. Atualizando personagem.',save:await load(owner)});return;}
-  res.json({save:{revision:save.revision+1,state:save.state},result});
+  res.json({save:{revision:save.revision+1,state:save.state},result,serverNow:Date.now()});
 });
 api.use('/api',(_req,res)=>{res.status(404).json({error:'Rota inexistente.'});});
 api.use(express.static(resolve('dist')));

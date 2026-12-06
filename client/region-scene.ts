@@ -108,12 +108,13 @@ export class RegionalMap{
           const sprite=this.scene.add.image(x,y+8,key).setOrigin(.5,.84).setDepth(y);
           const size=id==='boss'?72:id==='collect'||id==='chest'||id==='secret'?34:54;
           sprite.setScale(Math.min(size/sprite.width,size/sprite.height));
+          if(id==='boss'&&expansion) sprite.setY(y-20).setDepth(y-1);
           this.stations.push(sprite);
         }
       }
-      if(id!=='secret'){
-        const reserved=expansion&&(id==='quest'||id==='dungeon'||id==='boss');
-        const caption=reserved?(id==='boss'?'Local de chefão':id==='quest'?'Futuras missões':'Cripta fechada'):
+      if(id!=='secret'&&!(id==='boss'&&expansion)){
+        const reserved=expansion&&(id==='quest'||id==='dungeon');
+        const caption=reserved?(id==='quest'?'Futuras missões':'Cripta fechada'):
           (id==='quest'?'! ':'')+services[id].label;
         const label=this.scene.add.text(x,y+13,caption,
           {fontSize:'11px',color:reserved?'#dbdbc8':'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);

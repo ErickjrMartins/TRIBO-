@@ -149,13 +149,13 @@ test('espécies, ordem dos encontros e chefes correspondem às suas regiões',()
   ];
   const bosses=['Guardião Ancestral','Imperador Escorpião','Dragão Glacial','Titã das Chamas','Senhor do Abismo'];
   for(const [index,region] of regions.entries()){
-    const entries=spawns.flatMap((spawn,id)=>spawn.region===region.id?[{spawn,monster:encounter(id)}]:[]);
+    const entries=spawns.flatMap((spawn,id)=>spawn.region===region.id&&spawn.copyOf===undefined?[{spawn,monster:encounter(id)}]:[]);
     assert.deepEqual(entries.filter(({spawn})=>spawn.index!==undefined&&spawn.index<5).map(({monster})=>monster.name),rosters[index].slice(0,5));
     const common=entries.filter(({monster})=>monster.tier!=='boss');
     assert.ok(common.every(({spawn})=>Boolean(spawn.creature)));
     assert.deepEqual(new Set(common.map(({monster})=>monster.name)),new Set(rosters[index]));
     assert.deepEqual(entries.filter(({monster})=>monster.tier==='boss').map(({monster})=>monster.name),[bosses[index]]);
   }
-  const valley=spawns.flatMap((spawn,id)=>spawn.region||spawn.dungeonOnly?[]:[encounter(id).name]);
+  const valley=spawns.flatMap((spawn,id)=>spawn.region||spawn.regional||spawn.challenge||spawn.dungeonOnly||spawn.copyOf!==undefined?[]:[encounter(id).name]);
   assert.deepEqual(new Set(valley),new Set(['Goblin','Slime','Lobo Cinzento','Barata Gigante','Goblin de elite','Guardião do Freixo']));
 });

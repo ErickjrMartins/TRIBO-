@@ -516,7 +516,7 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
   filter:drop-shadow(1px 0 4px #eb9f5a);
 }
 
-@media (prefers-reduced-motion: no-preference){
-  .hero .fighter-art[data-guard=true]{transform-origin:center bottom;animation:guard-breath 2.8s ease-in-out infinite}
-  @keyframes guard-breath{0%,100%{scale:1}50%{scale:1 1.012}}
-}
+.enemy-category,.enemy-warning{font-weight:700}
+.enemy-warning,.battle-tag.enraged{color:#ffab8c}
+.foe.miniboss .fighter-art{filter:drop-shadow(0 3px 2px #172023) drop-shadow(0 0 10px #de803577)}
+.foe.boss.enraged .fighter-art{filter:drop-shadow(0 2px 1px #171312) drop-shadow(0 0 14px #e3624e99)}

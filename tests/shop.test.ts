@@ -1,3 +1,4 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {landmarks} from '../shared/adventure.js';
@@ -38,6 +39,7 @@ test('mana restaura até 30 MP e elixir dá XP por cinco vitórias sem empilhar'
   player.pos={x:5,y:9};
   for(let i=0;i<6;i++){
     const now=10000*i;
+    player.pos=spawnPosition(player,0);
     player.mp=stats(player)[1];
     apply(player,{action:'fight',spawn:0},()=>.5,now);
     const win=apply(player,{action:'skill',skill:0},()=>.5,now);
