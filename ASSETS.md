@@ -74,3 +74,18 @@ Os oito PNGs RGBA de 264 × 264 do ZIP `TRIBO_Prompt_09_Assets.zip` estão em `c
 O ZIP `TRIBO_Prompt_10_Assets.zip` fornece os 16 PNGs transparentes preservados em `client/expansion-art/pantano_sombrio` e `client/expansion-art/cemiterio_almas`. O Pântano usa arcos em ruínas, árvores com musgo ou retorcidas, cabana, cogumelos, juncos, pontes e rochas com musgo. O Cemitério usa árvores mortas, cercas, cruzes, entradas de cripta, estátuas, lampiões, lápides e pilhas de crânios.
 
 Deserto, Montanhas e Terras da Cinza conservam os assets de seus biomas anteriores. `client/map-forge.ts` reutiliza `client/forge-art/estabelecimento_ferreiro.png` e `client/forge-art/npc_ferreiro.png` na Vila do Freixo e em todos os ferreiros regionais.
+
+## Monstros regionais e espera em combate · Prompt 11/24
+
+Os 20 PNGs de 264 × 264 do ZIP foram conferidos individualmente. Os arquivos em `client/regional-monster-art/` têm somente a margem totalmente transparente recortada. São usados no mapa, na ficha e na batalha. O Cervo Zumbi e o Mago Esqueleto usam o mesmo cadastro das criaturas do Reino das Sombras. A arte do ZIP aparece nos encontros do Cemitério das Almas.
+
+As quatro poses vêm dos vídeos correspondentes em `ANIMAÇÃO DE POSIÇÃO DE BATALHA.zip`. O FFmpeg amostrou cada vídeo a 12 fps. Foram selecionados trechos após a entrada na postura, com remoção do fundo verde, uma escala por sequência e alinhamento vertical dos pés. Nos atlas transparentes de `art-source/battle-idle/`, cada célula corresponde a um quadro em ordem de leitura, com seis colunas e células finais vazias. O jogo utiliza o WebP animado de `client/champion-idle/` e o primeiro quadro para movimento reduzido.
+
+| Pose | Célula | Quadros | Taxa |
+| --- | --- | ---: | ---: |
+| Guerreiro | 287 × 300 | 22 | 12 fps |
+| Arqueiro | 230 × 300 | 26 | 12 fps |
+| Mago | 253 × 300 | 35 | 12 fps |
+| Maga | 272 × 300 | 30 | 12 fps |
+
+Os vídeos de Mago e Maga mostram o cajado padrão. Quando um dos cajados com arte de batalha própria está equipado, o jogo usa a animação correspondente ao equipamento.

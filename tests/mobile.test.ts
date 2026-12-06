@@ -1301,8 +1301,14 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
             const key=role+(female?'-f':'');
             const basePose=female?'guarda':role==='arqueiro'?'(guarda|mira)':'(guarda|preparo)';
             const still=new RegExp('/'+key+'-'+basePose+'-');
-            const expected=female?new RegExp('/'+key+'-guarda-animada-'):still;
+            const expected=new RegExp('/'+key+(female?'-guarda-animada-':'-espera-'));
+            const poster=female?still:new RegExp('/'+key+'-espera-quadro-');
             assert.match(await sprite.evaluate((image:HTMLImageElement)=>image.currentSrc),expected);
+            if(!female){
+              const waiting=await sprite.screenshot();
+              await page.waitForTimeout(240);
+              assert.notDeepEqual(await sprite.screenshot(),waiting);
+            }
             const stage=arena.locator('.battle-stage');
             const effects=await stage.evaluateHandle(container=>{
               const report={poses:[] as string[],arrow:0,slash:0,baseline:0,attackBottom:0};
@@ -1347,7 +1353,7 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
             await page.waitForFunction(pattern=>{
               const url=document.querySelector<HTMLImageElement>('.hero .fighter-art')?.currentSrc??'';
               return new RegExp(pattern).test(url)&&!url.includes('guarda-animada');
-            },still.source);
+            },poster.source);
             const hp=state.battle!.hp;
             await attack.click();
             await page.waitForFunction(value=>Number(document.querySelector('#battle .boss-health progress')?.getAttribute('value'))<value,hp);
@@ -1505,6 +1511,84 @@ test('o mapa-múndi conduz a pé às regiões novas e suas hospedarias funcionam
         await dialog.getByText('Vida e mana restauradas.').waitFor();
         assert.deepEqual([state.hp,state.mp],stats(state).slice(0,2));
         assert.equal(state.fury,50);
+      }
+    }finally{
+      await browser.close();
+    }
+  });
+
+test('monstros regionais mostram categoria e arte no mapa e a espera dos magos continua depois da magia',
+  {skip:!base,timeout:40_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      for(const female of [true,false]){
+        const viewport=female?{width:390,height:844}:{width:844,height:390};
+        const context=await browser.newContext({viewport,isMobile:female,hasTouch:female,reducedMotion:'no-preference'});
+        try{
+          const page=await context.newPage();
+          page.setDefaultTimeout(8000);
+          const id=spawns.findIndex(entry=>entry.regional?.id==='sanguessuga_gigante');
+          const {x,y}=spawns[id];
+          const state=newPlayer('Lume','mago',female);
+          state.level=12;
+          state.pos={x:x-1,y};
+          state.fury=50;
+          [state.hp,state.mp]=stats(state);
+          let revision=0;
+          const errors:string[]=[];
+          page.on('pageerror',error=>errors.push(error.message));
+          page.on('console',message=>{
+            if(message.type()==='error') errors.push(message.text());
+          });
+          await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+          await page.route('**/api/player/action',route=>{
+            const result=apply(state,route.request().postDataJSON(),()=>.5);
+            return route.fulfill({json:{save:{revision:++revision,state},result}});
+          });
+          await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p11-mapa-teste'));
+          await page.goto(base!);
+          const canvas=page.locator('#world[aria-busy=false] canvas');
+          await canvas.waitFor();
+          const bounds=await canvas.boundingBox();
+          assert.ok(bounds);
+          const tapX=bounds.x+bounds.width/2+32*1.05;
+          const tapY=bounds.y+bounds.height/2;
+          if(female) await page.touchscreen.tap(tapX,tapY);
+          else await page.mouse.click(tapX,tapY);
+          const dialog=page.locator('dialog');
+          await dialog.getByRole('heading',{name:/Sanguessuga Gigante/}).waitFor();
+          await dialog.getByText(/^(Comum|Raro|Elite) · (Fácil|Normal|Difícil|Perigoso)$/).waitFor();
+          const portrait=await dialog.locator('img.encounter-art').evaluate(async(image:HTMLImageElement)=>{
+            await image.decode();
+            return image.currentSrc;
+          });
+          assert.match(portrait,/sanguessuga_gigante-.*\.png/);
+          await dialog.getByRole('button',{name:'Enfrentar'}).click();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.locator('.foe img').evaluate(async(image:HTMLImageElement)=>image.decode());
+          assert.equal(await arena.locator('.foe img').evaluate((image:HTMLImageElement)=>image.currentSrc),portrait);
+          const hero=arena.locator('.hero .fighter-art');
+          const source=await hero.evaluate(async(image:HTMLImageElement)=>{
+            await image.decode();
+            return image.currentSrc;
+          });
+          assert.match(source,female?/maga-feminina-espera-/:/mago-masculino-espera-/);
+          const position=await hero.boundingBox();
+          const frame=await hero.screenshot();
+          await page.waitForTimeout(260);
+          assert.notDeepEqual(await hero.screenshot(),frame);
+          await arena.getByRole('button',{name:/Bola de Fogo/}).click();
+          await arena.locator('.battle-log').filter({hasText:'Bola de Fogo atingiu Sanguessuga Gigante'}).waitFor();
+          assert.equal(state.fury,75);
+          assert.equal(await hero.evaluate((image:HTMLImageElement)=>image.currentSrc),source);
+          assert.deepEqual(await hero.boundingBox(),position);
+          await arena.getByRole('button',{name:'Fugir',exact:true}).click();
+          await dialog.getByRole('heading',{name:'Retirada'}).waitFor();
+          assert.equal(state.fury,75);
+          assert.deepEqual(errors,[]);
+        }finally{
+          await context.close();
+        }
       }
     }finally{
       await browser.close();

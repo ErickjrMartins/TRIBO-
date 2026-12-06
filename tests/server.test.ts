@@ -8,7 +8,7 @@ import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {equipmentStats} from '../shared/game.js';
+import {battleEncounter,equipmentStats,spawns,stats,type Player} from '../shared/game.js';
 import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
 import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
@@ -275,6 +275,46 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(expanded.state.fury,50);
     assert.equal(expanded.state.gold,final.state.gold);
     assert.deepEqual(expanded.state.equipped,final.state.equipped);
+
+    const spawn=spawns.findIndex(entry=>entry.regional?.id==='sanguessuga_gigante');
+    const target=spawns[spawn];
+    const experienced=expanded.state as Player;
+    experienced.level=25;
+    experienced.fury=100;
+    [experienced.hp,experienced.mp]=stats(experienced);
+    await stop();
+    const regionalSave=new DatabaseSync(join(dir,'character.sqlite'));
+    regionalSave.prepare('UPDATE characters SET state=?').run(JSON.stringify(experienced));
+    regionalSave.close();
+    await start();
+    assert.equal((await act({action:'move',x:target.x-1,y:target.y,revision:continued++})).status,200);
+    const encounter=await act({action:'fight',spawn,revision:continued++});
+    assert.equal(encounter.status,200);
+    const unit=encounter.data.save.state.battle;
+    const expected=battleEncounter(unit);
+    await stop();
+    await start();
+    const visiting=(await call('/player')).data.save;
+    assert.deepEqual(visiting.state.battle,unit);
+
+    // The normal accuracy cap can produce a miss. Retry a missed special with basic attacks.
+    let victoryResult;
+    for(let attempt=0;attempt<9&&!victoryResult;attempt++){
+      const action={action:attempt===0?'special':'attack',revision:continued++};
+      const duplicate=await Promise.all([act(action),act(action)]);
+      assert.deepEqual(duplicate.map(reply=>reply.status).sort(),[200,409]);
+      victoryResult=duplicate.find(reply=>reply.status===200)!.data.result.reward;
+    }
+    assert.equal(victoryResult?.xp,expected.xp);
+    assert.equal(victoryResult?.gold,expected.gold);
+    assert.equal((await act({action:'attack',revision:continued})).status,400);
+    await stop();
+    await start();
+    const savedVictory=(await call('/player')).data.save;
+    assert.equal(savedVictory.revision,continued);
+    assert.equal(savedVictory.state.battle,null);
+    assert.equal(savedVictory.state.gold,experienced.gold+expected.gold);
+    assert.ok(savedVictory.state.respawn[spawn]>0);
 
   }finally{
     await stop();

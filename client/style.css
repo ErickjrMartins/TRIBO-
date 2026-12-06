@@ -515,8 +515,3 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
   transform-origin:15% 65%;border-radius:50%;border-right:3px solid #ffe4a4;
   filter:drop-shadow(1px 0 4px #eb9f5a);
 }
-
-@media (prefers-reduced-motion: no-preference){
-  .hero .fighter-art[data-guard=true]{transform-origin:center bottom;animation:guard-breath 2.8s ease-in-out infinite}
-  @keyframes guard-breath{0%,100%{scale:1}50%{scale:1 1.012}}
-}

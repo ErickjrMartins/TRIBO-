@@ -1,3 +1,5 @@
+import {regionalRankLabel} from '../shared/regional-monsters.js';
+import {regionalMonsterArt} from './regional-monster-art.js';
 import {animatePhysicalAttack} from './physical-attacks.js';
 import {canSocket,canUpgrade,itemName,socketBonus,socketKeys,socketPrice,upgradeLevel,upgradeNumbers,type SocketGem} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
@@ -17,11 +19,11 @@ import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook
 import {activeSkills,guardDuration,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleUnits,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleEncounter,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {animateFury} from './fury-effects.js';
-import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
+import {foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {accessoryImage,equipmentIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
@@ -152,11 +154,14 @@ let targetEnemy:number|undefined;
 async function act(action:string,data:object={},after?:()=>void){
   await run(async()=>{
     const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
+    const starting=action==='fight'||action==='dungeon';
+    const prepared=starting&&save?preloadHeroBattleArt(save.state):undefined;
     const reply=await api('/player/action','POST',{action,revision:save!.revision,target,...data});
     const result=reply.result!;
     const nextBattle=reply.save?.state.battle;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
     if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
+    await prepared;
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
     render(result.path);
@@ -1041,6 +1046,7 @@ function openSkillTree(){
 }
 function encounterArt(id:number){
   const spawn=spawns[id];
+  if(spawn.regional) return regionalMonsterArt(spawn.regional);
   if(spawn.creature) return creatureArt(spawn.creature);
   return spawn.region&&spawn.index===5?regionBossArt(spawn.region):figure(spawn.kind);
 }
@@ -1048,7 +1054,9 @@ function encounterArt(id:number){
 function inspect(id:number){
   if(!save||working) return;
   const spawn=spawns[id];
-  const m=encounter(id);
+  const player=save.state;
+  const rank=spawnRank(player,id);
+  const m=encounter(id,rank);
   const gap=distance(save.state.pos,spawn);
   const fight=button(gap<=1?'Enfrentar':'Aproximar-se',()=>{
     modal.close();
@@ -1056,9 +1064,10 @@ function inspect(id:number){
     else void act('move',{x:spawn.x,y:spawn.y}).then(()=>inspect(id));
   });
   const portrait=encounterArt(id);
+  void preloadHeroBattleArt(player);
   portrait.className='encounter-art';
   const boss=m.tier==='boss';
-  const party=encounterParty(id).map(encounter);
+  const party=encounterParty(id).map(member=>encounter(member,spawnRank(player,member)));
   const heroProfile=playerCombat(save.state);
   const enemyProfile=enemyCombat(m);
   const odds=text('p','Seus golpes: '+oddsLabel(strikeChances(heroProfile,enemyProfile))
@@ -1071,7 +1080,10 @@ function inspect(id:number){
       text('p',party.reduce((sum,member)=>sum+member.xp,0)+' XP · '+party.reduce((sum,member)=>sum+member.gold,0)+' ouro'),fight]);
     return;
   }
-  show(m.name+' · Nv. '+m.level,[portrait,text('p',(boss?'Chefão':m.tier==='elite'?'Elite':'Monstro comum')+' · '+(m.level>save.state.level+2?'Difícil':m.level+2<save.state.level?'Fácil':'Moderado')),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),odds,fight]);
+  const gapInLevels=m.level-player.level;
+  const difficulty=gapInLevels>=7?'Perigoso':gapInLevels>=3?'Difícil':gapInLevels<=-3?'Fácil':'Normal';
+  const category=rank?regionalRankLabel[rank]:boss?'Chefão':m.tier==='elite'?'Elite':'Monstro comum';
+  show(m.name+' · Nv. '+m.level,[portrait,text('p',category+' · '+difficulty),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),odds,fight]);
 }
 function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   const action=button(label,run,'battle-action'+(primary?' primary':''));
@@ -1155,7 +1167,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const spawn=spawns[battle.spawn];
   arena.dataset.terrain=terrainAt(spawn)??'forest';
   if(p.dungeon&&!regionAt(p.pos)) arena.dataset.terrain='ruins';
-  const foe=encounter(battle.spawn);
+  const foe=battleEncounter(battle);
   const boss=foe.tier==='boss';
   const a=stats(p);
   const content=text('div','','battle-content');
@@ -1192,10 +1204,11 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   heroArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
   heroBody.append(heroArt);
-  if(battle.power||battle.heroPoison||Object.values(battle.potionEffects??{}).some(Boolean)){
+  if(battle.power||battle.heroPoison||battle.heroChill||Object.values(battle.potionEffects??{}).some(Boolean)){
     const effects=text('small',[
       ...(battle.power?['Ataque ↑ '+battle.power.turns]:[]),
       ...(battle.heroPoison?['Envenenado '+battle.heroPoison.turns]:[]),
+      ...(battle.heroChill?['Agilidade ↓ '+battle.heroChill]:[]),
       ...(['strength','defense','magic'] as const).flatMap((key,index)=>{
         const effect=battle.potionEffects?.[key];
         return effect?[['ATQ','DEF','MAG'][index]+' ↑ '+effect.turns]:[];
@@ -1215,13 +1228,14 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const formation=group?text('div','','foe-stack'):stage;
   if(group) formation.dataset.count=String(units.length);
   for(const unit of units){
-    const enemy=encounter(unit.spawn);
+    const enemy=battleEncounter(unit);
     const entry=spawns[unit.spawn];
     const opponent=text('div','','fighter foe'+(boss?' boss':enemy.tier==='elite'?' elite':''));
     opponent.dataset.enemy=String(unit.spawn);
     const foeKey=entry.region&&entry.index===5?entry.region:entry.kind;
     let foeArt;
-    if(entry.creature) foeArt=creatureArt(entry.creature);
+    if(entry.regional) foeArt=regionalMonsterArt(entry.regional);
+    else if(entry.creature) foeArt=creatureArt(entry.creature);
     else if(group) foeArt=foeBattleArt(entry.kind);
     else{
       if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:entry.region&&entry.index===5?regionalBossBattleArt(entry.region):foeBattleArt(entry.kind)};
@@ -1238,9 +1252,10 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
       body.append(status);
     }
     if(unit.bleed&&unit.hp>0) body.append(text('small','Sangramento · '+unit.bleed.turns,'technique-status'));
+    if(unit.hardened&&unit.hp>0) body.append(text('small','Defesa ↑ '+unit.hardened,'technique-status'));
     opponent.append(body);
     if(!boss){
-      const name=enemy.name+' · Nv. '+enemy.level;
+      const name=enemy.name+' · Nv. '+enemy.level+(unit.rank&&unit.rank!=='common'?' · '+regionalRankLabel[unit.rank]:'');
       if(group){
         const select=button(name,()=>{
           if(working) return;

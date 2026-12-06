@@ -7,6 +7,7 @@ import type {BookId} from './books.js';
 import {furyMageName,knowsSkill,skillsFor} from './skills.js';
 import {creatureName,creatures} from './creatures.js';
 import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
+import {regionalEncounter,regionalMonsterSpawns,regionalStatus,regionalRank,type RegionalMonsterDefinition,type RegionalRank} from './regional-monsters.js';
 const furyNames={guerreiro:'Espada da Justiça',arqueiro:'Chuva Mortal',mago:furyMageName} as const;
 export const classes = {
   guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:skillsFor.guerreiro.slice(0,3).map(skill=>skill.name)},
@@ -25,16 +26,19 @@ export const monsters = {
   guardian:{name:'Guardião do Freixo',level:10,hp:240,atk:32,def:20,res:15,agi:12,xp:200,gold:80,boss:true},
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
-export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean}> = [
+export const spawns:ReadonlyArray<Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean;regional?:RegionalMonsterDefinition}> = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',creature:creatures.grayWolf,x:3,y:3},{kind:'skeleton',x:6,y:1,dungeonOnly:true},{kind:'guardian',x:5,y:1},
   {kind:'wolf',creature:creatures.grayWolf,x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
   ...regionalSpawns,
   ...creatureSpawns,
   {kind:'goblin',creature:creatures.cockroach,level:8,x:6,y:1},
+  // Battle saves and respawn timestamps refer to array indices. Append only.
+  ...regionalMonsterSpawns,
 ];
-export function encounter(id:number){
+export function encounter(id:number,rank:RegionalRank='common'){
   const spawn=spawns[id];
+  if(spawn.regional) return regionalEncounter(spawn.regional,rank);
   const region=regions.find(r=>r.id===spawn.region);
   const base=monsters[spawn.kind];
   const name=spawn.creature?creatureName(spawn.creature):base.name;
@@ -60,6 +64,17 @@ export function encounter(id:number){
   return {...base,name:name+' de elite',tier:'elite' as const,level:base.level+2,
     hp:Math.round(base.hp*1.35),atk:Math.round(base.atk*1.25),xp:Math.round(base.xp*1.35),gold:Math.round(base.gold*1.35)};
 }
+// Derive the visible rank from saved state. Refreshing or leaving a battle keeps the same opponent.
+export function spawnRank(p:Pick<Player,'name'|'respawn'>,id:number){
+  if(!spawns[id].regional) return;
+  const seed=p.name+':'+id+':'+(p.respawn[id]??0);
+  let hash=2166136261;
+  for(let i=0;i<seed.length;i++) hash=Math.imul(hash^seed.charCodeAt(i),16777619);
+  hash=Math.imul(hash^(hash>>>16),0x85ebca6b);
+  return regionalRank(((hash^(hash>>>13))>>>0)/0x100000000);
+}
+export const battleEncounter=(unit:BattleEnemy)=>encounter(unit.spawn,unit.rank);
+export const dropTier=(tier:ReturnType<typeof encounter>['tier'],rank?:RegionalRank)=>rank==='rare'?'elite':tier;
 export {slots} from './equipment.js';
 export const accuracyStat=8;
 export const evasionStat=9;
@@ -69,8 +84,8 @@ export {boostDuration} from './consumables.js';
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
-export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean};
-export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
+export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number};
+export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;heroChill?:number;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
   const leader=spawns[id];
@@ -103,6 +118,7 @@ export function stats(p:Player,now=Date.now()) {
     effective[boost.stat]+=boost.bonus;
   }
   const battle=p.battle;
+  if(battle?.heroChill) effective[6]*=regionalStatus.chill.agility;
   for(const key of ['strength','defense','magic'] as const){
     const potion=battle?.potionEffects?.[key]?.ratio??0;
     const technique=key==='strength'?battle?.power?.ratio??0:0;

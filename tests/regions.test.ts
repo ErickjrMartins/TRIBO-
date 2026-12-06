@@ -156,6 +156,6 @@ test('espécies, ordem dos encontros e chefes correspondem às suas regiões',()
     assert.deepEqual(new Set(common.map(({monster})=>monster.name)),new Set(rosters[index]));
     assert.deepEqual(entries.filter(({monster})=>monster.tier==='boss').map(({monster})=>monster.name),[bosses[index]]);
   }
-  const valley=spawns.flatMap((spawn,id)=>spawn.region||spawn.dungeonOnly?[]:[encounter(id).name]);
+  const valley=spawns.flatMap((spawn,id)=>spawn.region||spawn.regional||spawn.dungeonOnly?[]:[encounter(id).name]);
   assert.deepEqual(new Set(valley),new Set(['Goblin','Slime','Lobo Cinzento','Barata Gigante','Goblin de elite','Guardião do Freixo']));
 });
