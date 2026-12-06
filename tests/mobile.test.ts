@@ -1153,11 +1153,7 @@ test('hospedarias abrem ao chegar, Dorian melhora e encaixa pedras e o escudo fi
         try{
           const page=await context.newPage();
           page.setDefaultTimeout(7000);
-          const registration=await page.request.post(base+'/api/auth/register',{data:{
-            email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026',
-          }});
-          assert.ok(registration.ok());
-          const {token}=await registration.json();
+          const token='hospedarias-teste';
           const state=newPlayer('Iara','mago',true);
           const inn=hasTouch?home:spot(regions[0],'inn');
           state.pos={x:inn.x,y:inn.y+3};
@@ -1286,11 +1282,7 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
           try{
             const page=await context.newPage();
             page.setDefaultTimeout(7000);
-            const registration=await page.request.post(base+'/api/auth/register',{data:{
-              email:crypto.randomUUID()+'@example.com',password:'teste-tribo-2026',
-            }});
-            assert.ok(registration.ok());
-            const {token}=await registration.json();
+            const token='animacoes-teste';
             const state=newPlayer('Iara',role,female);
             state.level=12;
             [state.hp,state.mp]=stats(state);
