@@ -1,3 +1,6 @@
+import {debitIngredients,explorationAction,isGatherAction,recordExplorationRoute} from './exploration.js';
+import {gatheringForgeRecipes} from '../shared/exploration.js';
+import {combatBalance} from '../shared/combat-balance.js';
 import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedback.js';
 import {isNpcId,npcDefinition,type TradeStock} from '../shared/npcs.js';
 import {storyProgress} from '../shared/story.js';
@@ -162,7 +165,13 @@ function rollStrike(
   return {kind:'hit',amount:damage(power,multiplier,mitigation,factor,critical,guard),critical};
 }
 
-export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()) {
+export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()){
+  const result=applyAction(p,input,random,now);
+  if(p.exploration?.pending&&!isGatherAction(input.action)) delete p.exploration.pending;
+  return result;
+}
+
+function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number) {
   const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true}={path:[],events:[],outcome:'',feedback:[]};
   if(p.missions) syncMissionDay(p,now);
   const region=regionAt(p.pos);
@@ -186,6 +195,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       result.events.push('Você chegou a '+destination.name+recommendation+'.');
     }
     recordMissionRoute(p,[p.pos],now,result.events);
+    recordExplorationRoute(p,[p.pos],now,result,notifyUnlocks);
     return result;
   }
   const overflow:RecoveryEntry[]=[];
@@ -200,6 +210,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
     return false;
   };
+  if(explorationAction(p,input,now,random,result,award,notifyUnlocks)) return result;
   if(input.action==='npcTalk'){
     insist(isNpcId(input.id)&&!p.battle&&!p.dungeon&&near(npcDefinition(input.id).position),'Aproxime-se do personagem para conversar.');
     const met=p.npcsMet??=[];
@@ -305,6 +316,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     insist(result.path.length,'Escolha um destino livre.');
     p.pos=result.path[result.path.length-1];
     recordMissionRoute(p,result.path,now,result.events);
+    recordExplorationRoute(p,result.path,now,result,notifyUnlocks);
     const entered=regionAt(p.pos);
     if(entered&&entered!==region) result.events.push(entered.name+' · Nível recomendado '+recommendedRange(entered)+'.');
     for(const step of result.path){
@@ -352,10 +364,18 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const step=upgradeLevel(item);
       const plan=forgePlan(item);
       const material=plan&&stackDefinition(plan.material);
-      const reason=upgradeRestriction(p,item,material);
-      insist(!reason,reason);
-      insist(input.step===step,'O aprimoramento mudou. Consulte a ficha do item.');
-      debitStack(p,material!,plan!.count);
+      insist(input.method===undefined||input.method==='gathering','Receita inválida.');
+      if(input.method==='gathering'){
+        insist(plan,'Este equipamento não aceita mais aprimoramentos.');
+        insist(p.gold>=plan.gold,'Ouro insuficiente.');
+        insist(input.step===step,'O aprimoramento mudou. Consulte a ficha do item.');
+        debitIngredients(p,gatheringForgeRecipes[step]);
+      }else{
+        const reason=upgradeRestriction(p,item,material);
+        insist(!reason,reason);
+        insist(input.step===step,'O aprimoramento mudou. Consulte a ficha do item.');
+        debitStack(p,material!,plan!.count);
+      }
       p.gold-=plan!.gold;
       item.forgeBase=upgradeNumbers(item).base;
       item.upgrade=step+1;
@@ -561,7 +581,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       }
       delete unit.mustRespond;
       const entry=spawns[unit.spawn];
-      const move=challengeMove(unit,result.events,opening,Boolean(p.dungeon&&!expedition));
+      const warned=unit.pendingSkill!==undefined;
+      const move=challengeMove(unit,result.events,opening);
       if(move===null) continue;
       const healFoe=(amount:number)=>{
         if(!amount) return;
@@ -590,8 +611,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const enemyPhaseStats=stats(p,now);
       const arcane=move&&['magic','chill','curse','drain'].includes(move.kind);
       const magic=arcane||technique?.magic;
-      const power=magic&&'magic' in m?m.magic:m.atk;
-      const mitigation=enemyPhaseStats[magic?5:4]+(entry.region?p.level*12:0);
+      const power=magic?m.magic:m.atk;
+      const mitigation=enemyPhaseStats[magic?5:4];
       const chances=strikeChances(enemyCombat(m),playerCombat(p,enemyPhaseStats));
       const multiplier=(move?.power??technique?.power??1)*(unit.enraged?challengeEffects.furyAttack:1);
       const style=move?enemyTechniqueSound(move):technique&&skillId?regionalTechniqueSound(skillId):'physical';
@@ -613,6 +634,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
           ...(blocked&&strike.kind==='hit'?{blocked}:{}),
         });
       }
+      if(warned&&guard&&move?.charged&&m.tier==='boss'&&p.hp>0) unit.recovering=2;
       const defense=battle.potionEffects?.defense;
       if(defense&&--defense.turns===0) delete battle.potionEffects!.defense;
       if(p.hp===0){
@@ -671,8 +693,9 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     p.dungeon??={stage:0,region:region?.id};
     insist(p.dungeon.region===region?.id,'Masmorra inválida.');
     const spawn=(region?regionalDungeon(region):dungeonStages)[p.dungeon.stage];
-    const monster=encounter(spawn);
-    p.battle={spawn,hp:monster.hp,poison:0};
+    const legacyDepth=p.dungeon.stage;
+    const monster=encounter(spawn,undefined,legacyDepth);
+    p.battle={spawn,hp:monster.hp,poison:0,legacyDepth};
     if(monster.agi>a[6]) enemyTurn();
     return result;
   }
@@ -757,7 +780,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         const armor=victim.hardened?spawns[victim.spawn].challenge?challengeEffects.defense:regionalStatus.harden.defense:1;
         const mitigation=magic?enemy.res*(spawns[victim.spawn].challenge?armor:1):enemy.def*armor*(effect?.kind==='pierce'?1-effect.ratio:1);
         const chances=strikeChances(playerCombat(p,a),enemyCombat(enemy));
-        if(effect?.kind==='critical') chances.critical=Math.min(55,chances.critical+effect.ratio);
+        if(effect?.kind==='critical') chances.critical=Math.min(combatBalance.criticalCap,chances.critical+effect.ratio);
         for(let i=0;i<spell.hits&&victim.hp>0;i++){
           const strike=rollStrike(power,spell.multiplier*bonus,mitigation,chances,random);
           dealt+=Math.min(strike.amount,victim.hp);
@@ -965,7 +988,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     const stunnedUnit=units.find(unit=>unit.spawn===stunned);
     if(stunnedUnit) result.events.push(battleEncounter(stunnedUnit).name+' ficou '+statusName+'.');
-    if(!inDungeon||expedition) for(const unit of units) if(enrageBoss(unit,result.events)) result.bossEnraged=true;
+    for(const unit of units) if(enrageBoss(unit,result.events)) result.bossEnraged=true;
     enemyTurn(input.action==='defend',false,stunned);
   }
   return result;

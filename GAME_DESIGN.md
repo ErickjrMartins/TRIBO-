@@ -1620,3 +1620,11 @@ Os nomes das regiões seguem os mapas atuais. O menu do mapa dá acesso a **Hist
 Os diálogos abrem após a caminhada até o raio de interação. A introdução pode ser pulada e fica registrada por campeão. Falas de retorno indicam entregas pendentes, dão instruções de jogo ou reconhecem capítulos concluídos. Os postos novos têm ícones para missão disponível, em andamento e pronta para entrega.
 
 No menu do mapa, **Configurações de áudio** expõe volume geral, música e efeitos, iniciados em 70%, 35% e 65%, além de silenciamentos independentes. A preferência é salva no navegador. A trilha de exploração acompanha mapa, diálogos, lojas e masmorras fora de combate. Na batalha, ela pausa com uma transição suave. A faixa de exploração retoma do ponto anterior. A reprodução começa após interação e pausa quando a página fica oculta.
+
+## Prompt 16/24 · Balanceamento e exploração
+
+Monstros, chefões e masmorras seguem a curva configurada em `shared/combat-balance.ts`. O jogador pode examinar a dificuldade antes de entrar na batalha. Defender um ataque anunciado de um chefão abre duas respostas para agir enquanto ele se recompõe. A caverna inicial tem um perfil de entrada.
+
+Na exploração, toque em um recurso, caminhe até ele e selecione **Coletar**. As ervas levam dois segundos, a madeira leva três, e os minérios e cristais levam quatro. Cada recarga é salva por personagem. Baús únicos registram a abertura e baús renováveis exibem a próxima disponibilidade. Descobertas são registradas ao passar perto do local pela primeira vez e podem ser lidas pelo menu.
+
+Elara usa os materiais coletados em receitas de cinco poções já cadastradas. Dorian aceita uma receita alternativa de coleta em cada grau da forja. Lia, Aldren e Darius usam os registros da exploração no diário. Veja o [relatório do Prompt 16](PROMPT_16_RELATORIO.md) para a lista de áreas e a comparação de combate.

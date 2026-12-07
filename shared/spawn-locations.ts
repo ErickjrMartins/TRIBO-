@@ -1,3 +1,4 @@
+import {explorePoints} from './exploration.js';
 import {npcIds,npcDefinition} from './npcs.js';
 import {activeMissionObjects} from './missions.js';
 import {landmarks} from './adventure.js';
@@ -114,6 +115,7 @@ export function relocateEncounter(p:Player,id:number,random:()=>number){
   taken.add(key(p.pos));
   for(const object of activeMissionObjects(p)) taken.add(key(object.position));
   for(const id of npcIds) taken.add(key(npcDefinition(id).position));
+  for(const point of explorePoints) taken.add(key(point.position));
   const previous=new Set(group.members.map(member=>key(spawnPosition(p,member))));
   const disjoint=(anchor:Point)=>group.members.every(member=>!previous.has(key(bind(member,group,anchor))));
   const valid=group.sites.filter(anchor=>disjoint(anchor)&&isAvailable(group,anchor,taken,false)&&group.members.every(member=>{

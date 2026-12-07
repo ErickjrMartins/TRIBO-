@@ -65,7 +65,14 @@ function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award,n
   }
   for(const goal of mission.objectives){
     if('material' in goal) debitStack(p,stackDefinition(goal.material)!,goal.count);
-    if('item' in goal) record.items![goal.item]=(record.items![goal.item]??0)-goal.count;
+    if('item' in goal){
+      const items=record.items??={};
+      const held=items[goal.item]??0;
+      const fromMission=Math.min(held,goal.count);
+      items[goal.item]=held-fromMission;
+      if(goal.item==='erva_medicinal'&&fromMission<goal.count)
+        debitStack(p,stackDefinition('gather:erva_medicinal')!,goal.count-fromMission);
+    }
   }
   record.claimedAt=now;
   const before=p.level;

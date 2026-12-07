@@ -1,3 +1,4 @@
+import {resourcePoints} from '../shared/exploration.js';
 import {npcDefinition} from '../shared/npcs.js';
 import {missionNpc,missionObjects} from '../shared/missions.js';
 import {dungeonInfo} from '../shared/dungeons.js';
@@ -434,6 +435,23 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(met.revision,continued);
     assert.deepEqual(met.state.npcsMet,['aldren']);
     assert.ok(met.state.missions.records[mission].claimedAt);
+
+    const node=resourcePoints.find(entry=>entry.id==='vale-flor-norte')!;
+    assert.equal((await act({action:'move',...node.position,revision:continued++})).status,200);
+    assert.equal((await act({action:'gatherStart',id:node.id,revision:continued++})).status,200);
+    await stop();
+    await start();
+    const savedGather=(await call('/player')).data.save;
+    assert.equal(savedGather.state.exploration.pending.id,node.id);
+    const wait=Math.max(0,savedGather.state.exploration.pending.readyAt-Date.now()+20);
+    await new Promise<void>(resolve=>setTimeout(resolve,wait));
+    const finishGather={action:'gatherFinish',id:node.id,revision:continued++};
+    const collected=await Promise.all([act(finishGather),act(finishGather)]);
+    assert.deepEqual(collected.map(response=>response.status).sort(),[200,409]);
+    const afterGather=(await call('/player')).data.save;
+    assert.equal(afterGather.state.exploration.stock.flor_mana,node.quantity);
+    assert.ok(afterGather.state.exploration.resources[node.id]>Date.now());
+    assert.equal((await act({action:'gatherStart',id:node.id,revision:continued})).status,400);
 
 
 

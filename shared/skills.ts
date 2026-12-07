@@ -1,3 +1,4 @@
+import {combatBalance} from './combat-balance.js';
 import type {Class,Player} from './game.js';
 
 export const furyMageName='Ira dos Deuses';
@@ -40,7 +41,7 @@ const entries:Record<Class,readonly Spec[]>={
   mago:[
     ['bola_fogo','Bola de Fogo','Projétil de fogo que causa dano mágico.',12,1.6],
     ['lanca_gelo','Lança de Gelo','Projétil de gelo que causa dano mágico.',18,1.8],
-    ['explosao_arcana',furyMageName,'Usa o orbe de Fúria cheia e atinge todos os inimigos vivos.',0,4.5],
+    ['explosao_arcana',furyMageName,'Usa o orbe de Fúria cheia e atinge todos os inimigos vivos.',0,combatBalance.furyMultiplier],
     ['raio_eletrico','Raio Elétrico','Raio mágico com 20% de chance de atordoar.',30,1.9,1,{kind:'stun',chance:.20}],
     ['meteoro','Meteoro','Dano mágico e queimadura no alvo por três turnos.',35,2.2,1,{kind:'burn',turns:3}],
     ['escudo_magico','Escudo Mágico','Absorve 50% do dano recebido por dois turnos.',30,0,0,{kind:'guard',ratio:.50,turns:guardDuration}],

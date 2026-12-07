@@ -547,7 +547,7 @@ test('Campeão usa os seis retratos e troca peças pela mochila filtrada',{skip:
     await dialog.getByRole('heading',{name:'Campeão',exact:true}).waitFor();
     assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'16');
     const worn=dialog.getByRole('button',{name:'Braços · Braçadeiras do Batedor'});
-    assert.equal(await worn.locator('canvas').count(),1);
+    assert.equal(await worn.locator('img.item-icon').count(),1);
     await worn.tap();
     await dialog.getByRole('button',{name:'Trocar equipamento',exact:true}).tap();
     await dialog.getByText('Nenhum equipamento compatível para braços.').waitFor();
@@ -1557,7 +1557,7 @@ test('monstros regionais mostram categoria e arte no mapa e a espera dos magos c
           else await page.mouse.click(tapX,tapY);
           const dialog=page.locator('dialog');
           await dialog.getByRole('heading',{name:/Sanguessuga Gigante/}).waitFor();
-          await dialog.getByText(/^(Comum|Raro|Elite) · (Fácil|Normal|Difícil|Perigoso)$/).waitFor();
+          await dialog.locator('.enemy-category').filter({hasText:/(Comum|Raro|Elite) · (Muito fácil|Fácil|Normal|Desafiador|Difícil|Perigoso|Muito perigoso)$/}).waitFor();
           const portrait=await dialog.locator('img.encounter-art').evaluate(async(image:HTMLImageElement)=>{
             await image.decode();
             return image.currentSrc;
@@ -1758,7 +1758,16 @@ test('uma entrada leva a pé à confirmação e a sala usa mapa, baú, combate e
     const arena=page.getByRole('main',{name:'Batalha'});
     await arena.getByText('Caverna dos Ancestrais · Sala 1/3').waitFor();
     await arena.locator('.hero .fighter-art').evaluate((image:HTMLImageElement)=>image.decode());
-    await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+    let casts=0;
+    while(state.battle&&casts<4){
+      const reply=page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&response.request().postDataJSON().action==='skill');
+      await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+      await reply;
+      casts++;
+      if(state.battle){
+        await arena.locator(`progress[aria-label="HP do inimigo"][value="${state.battle.hp}"]`).waitFor();
+      }
+    }
     await modal.getByRole('heading',{name:'Vitória'}).waitFor();
     await modal.getByRole('button',{name:'Continuar aventura'}).tap();
     await tileTap(0,-3.5);
@@ -1766,7 +1775,8 @@ test('uma entrada leva a pé à confirmação e a sala usa mapa, baú, combate e
     await tileTap(0,-3.5);
     await modal.getByRole('button',{name:'Avançar'}).tap();
     await page.locator('.expedition-hud').getByText(/Sala 2\/3/).waitFor();
-    assert.equal(state.fury,75);
+    assert.ok(casts>1);
+    assert.equal(state.fury,100);
     const attempt=state.dungeon?.run?.attempt;
     await page.reload();
     await page.locator('.expedition-hud').getByText(/Sala 2\/3/).waitFor();
@@ -1830,7 +1840,8 @@ test('diário, indicador de Lia e objetivos funcionam com toque e mouse nos dois
         assert.equal(await dialog.locator('.quest-card').count(),1);
         await click(entry('Primeiros passos'));
         await heading('Primeiros passos').waitFor();
-        await dialog.getByText(/85 XP · 45 ouro/).waitFor();
+        await dialog.locator('.reward-grid').getByText('XP',{exact:true}).waitFor();
+        await dialog.locator('.reward-grid').getByText('Ouro',{exact:true}).waitFor();
         assert.equal(await dialog.getByRole('button',{name:'Aceitar missão',exact:true}).count(),0);
         await click(dialog.getByRole('button',{name:'Fechar',exact:true}));
         const box=await canvas.boundingBox();

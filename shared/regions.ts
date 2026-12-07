@@ -11,7 +11,7 @@ const definitions=[
 ] as const;
 export type RegionId=typeof definitions[number][0];
 export const regions=definitions.map(([id,name,level,boss,material,roster],index)=>({
-  id,name,level,boss,material,roster,x:11+index*52,y:0,width:52,height:52,power:[110,300,500,680,850][index],
+  id,name,level,boss,material,roster,x:11+index*52,y:0,width:52,height:52,
 }));
 export type EncounterRegion=typeof regions[number];
 export type Region=EncounterRegion|typeof expansionRegions[number];

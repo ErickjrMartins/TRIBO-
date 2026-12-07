@@ -3,8 +3,13 @@ import {battleEncounter,spawns,type BattleEnemy} from '../shared/game.js';
 
 const legacyMove:Technique={name:'Golpe devastador',kind:'physical',power:1.35};
 
-export function challengeMove(unit:BattleEnemy,events:string[],opening:boolean,inDungeon:boolean){
-  if(opening||inDungeon) return;
+export function challengeMove(unit:BattleEnemy,events:string[],opening:boolean){
+  if(opening) return;
+  if(unit.recovering){
+    if(--unit.recovering===0) delete unit.recovering;
+    events.push(battleEncounter(unit).name+' perdeu o equilíbrio e se recompõe.');
+    return null;
+  }
   const foe=battleEncounter(unit);
   const challenge=spawns[unit.spawn].challenge;
   if(!challenge&&foe.tier!=='boss') return;

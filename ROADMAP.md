@@ -23,3 +23,4 @@
 - [x] **13/24 · Masmorras e exploração**. Seis aventuras com 27 salas navegáveis, portões, alavancas, baús, chaves, santuários, chefões e progresso retomável. Janelas com fechamento no topo e saldo fixo nas lojas.
 - [x] **14/24 · Missões principais, secundárias e diárias**. 30 missões permanentes em oito áreas, três diárias por período, entrega a NPCs, objetos protegidos, diário e acompanhamento persistente no mapa. As missões anteriores conservam seus registros.
 - [x] **15/24 · NPCs, história e áudio**. Doze NPCs, seis capítulos de Eldrath vinculados às missões existentes, duas trilhas, efeitos por arma, habilidade e criatura, e ajustes de áudio persistentes.
+- [x] **16/24 · Balanceamento, ícones e exploração**. Curva comum com perfis de categoria e masmorra, dificuldade na ficha, arte atualizada de itens, 28 recursos com recarga, nove baús, sete descobertas e receitas alternativas.

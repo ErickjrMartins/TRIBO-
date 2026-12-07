@@ -4,9 +4,9 @@ import {mapRegions,type MapRegionId} from './regions.js';
 import type {Point} from './game.js';
 
 export const regionalRankRules={
-  common:{weight:80,stats:1,reward:1,equipment:.15,respawn:20_000,skillInterval:4},
-  rare:{weight:15,stats:1.22,reward:1.5,equipment:.24,respawn:30_000,skillInterval:3},
-  elite:{weight:5,stats:1.45,reward:2,equipment:.36,respawn:45_000,skillInterval:2},
+  common:{weight:80,reward:1,equipment:.15,respawn:20_000,skillInterval:4},
+  rare:{weight:15,reward:1.5,equipment:.24,respawn:30_000,skillInterval:3},
+  elite:{weight:5,reward:2,equipment:.36,respawn:45_000,skillInterval:2},
 } as const;
 export type RegionalRank=keyof typeof regionalRankRules;
 
@@ -37,7 +37,7 @@ const sites=[{x:37,y:23},{x:21,y:34},{x:43,y:38},{x:25,y:20}];
 const biomes:readonly Biome[]=[
   {region:'pantano',directory:'pantano_sombrio',points:expansionEncounters,monsters:{
     sanguessuga_gigante:{name:'Sanguessuga Gigante',offset:0,kind:'slime'},
-    crocodilo_musgo:{name:'Crocodilo do Musgo',offset:1,kind:'wolf',skill:'bite'},
+    crocodilo_musgo:{name:'Crocodilo do Musgo',offset:0,kind:'wolf',skill:'bite'},
     sapo_venenoso:{name:'Sapo Venenoso',offset:2,kind:'goblin',skill:'venom'},
     guardiao_pantano:{name:'Guardião do Pântano',offset:3,kind:'goblin',skill:'harden',sturdy:true},
   }},
@@ -85,18 +85,4 @@ export function regionalRank(roll:number):RegionalRank{
     if(threshold<0) return rank;
   }
   return 'elite';
-}
-
-export function regionalEncounter(foe:RegionalMonsterDefinition,rank:RegionalRank){
-  const rule=regionalRankRules[rank];
-  const level=foe.level+(rank==='common'?0:rank==='rare'?1:2);
-  const toughness=foe.sturdy?1.15:1;
-  const caster=foe.skill&&regionalSkills[foe.skill].magic;
-  return {name:foe.name,tier:rank==='elite'?'elite' as const:'common' as const,rank,level,
-    hp:Math.round((38+level*6)*rule.stats*toughness),
-    atk:Math.round((8+level*(caster?1.85:2.65))*rule.stats),
-    magic:caster?Math.round((8+level*2.55)*rule.stats):0,
-    def:Math.round((4+level*.72)*rule.stats*toughness),res:Math.round((4+level*.72)*rule.stats),
-    agi:Math.round((4+level*.72)*rule.stats/toughness),
-    xp:Math.round((18+level*19)*rule.reward),gold:Math.round((7+level*3)*rule.reward)};
 }

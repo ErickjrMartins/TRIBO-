@@ -1,3 +1,4 @@
+import {naturalMaterials,type NaturalMaterial} from './natural-materials.js';
 import {npcIds,npcDefinition,type TradeStock} from './npcs.js';
 import {dungeonKeys,type DungeonKey} from './dungeons.js';
 import {bossMaterials,type BossMaterial} from './challenges.js';
@@ -29,18 +30,20 @@ export const backpackCategories={
 } as const;
 export type BackpackCategory=keyof typeof backpackCategories;
 type Material=keyof typeof materials;
-export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|`boss:${BossMaterial}`|`key:${DungeonKey}`|BookId;
+export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|`boss:${BossMaterial}`|`key:${DungeonKey}`|BookId|`gather:${NaturalMaterial}`;
 type StackSource=
   | { kind:'supply'; key:Supply }
   | { kind:'material'; key:Material }
   | { kind:'gem'; key:Gem }
   | { kind:'book'; key:BookId; book:SkillBook }
   | { kind:'region'; key:RegionId }
+  | { kind:'gather'; key:NaturalMaterial }
   | { kind:'boss'; key:BossMaterial; icon:string }
   | { kind:'dungeonKey'; key:DungeonKey };
 export type StackDefinition=StackSource & { id:StackId; name:string; description:string; upgrade?:UpgradeMaterial };
 
 export const stacks:readonly StackDefinition[]=[
+  ...(Object.keys(naturalMaterials) as NaturalMaterial[]).map(key=>({kind:'gather' as const,key,id:`gather:${key}` as const,...naturalMaterials[key]})),
   ...(Object.keys(dungeonKeys) as DungeonKey[]).map(key=>({kind:'dungeonKey' as const,key,id:`key:${key}` as const,...dungeonKeys[key]})),
   ...(Object.keys(bossMaterials) as BossMaterial[]).map(key=>({kind:'boss' as const,key,id:`boss:${key}` as const,...bossMaterials[key],
     description:'Material especial de chefão. Reservado para futuras receitas do ferreiro.'})),
@@ -81,6 +84,7 @@ export const atMerchant=(p:Player,stock:TradeStock='gear')=>{
   }));
 };
 export function stackQuantity(p:Player,entry:StackDefinition){
+  if(entry.kind==='gather') return p.exploration?.stock?.[entry.key]??0;
   if(entry.kind==='material') return p.materials?.[entry.key]??0;
   if(entry.kind==='gem') return p.gems?.[entry.key]??0;
   if(entry.kind==='book') return p.books?.[entry.key]??0;

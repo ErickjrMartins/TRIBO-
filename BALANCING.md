@@ -137,3 +137,18 @@ O baú comum concede `8 + 2 × nível recomendado` em ouro, uma poção de vida 
 | Conclusão de masmorra | 55% do bônus-base, arredondado para cima | 60% do bônus-base, arredondado para cima | 1 chave do tipo da masmorra |
 
 As diárias do Vale variam de 42 a 130 XP e de 20 a 60 ouro. Visitas regionais concedem nível da área × 8 em XP e × 3 em ouro. Cada missão de coleta regional exige três coletas no ponto da região e concede nível da área × 12 em XP e × 4 em ouro. A rotação é diária às 00h UTC. A fórmula de nível do campeão permanece a do documento de design.
+
+## Prompt 16/24 · Curvas em uso
+
+Os números dos Prompts 11 e 12 neste documento registram o estado daquelas etapas. Os valores vigentes estão em `shared/combat-balance.ts` e no [relatório com a comparação ponto a ponto](PROMPT_16_RELATORIO.md).
+
+| Categoria | Vida | Ataque | Defesa |
+| --- | ---: | ---: | ---: |
+| Comum | 1,00× | 1,00× | 1,00× |
+| Raro | 1,25× | 1,10× | 1,05× |
+| Elite | 1,80× | 1,20× | 1,15× |
+| Miniboss | 2,50× | 1,35× | 1,25× |
+| Chefão regional | 4,00× | 1,60× | 1,35× |
+| Chefão final de masmorra avançada | 5,00× | 1,70× | 1,40× |
+
+No Vale, miniboss e chefão usam o perfil introdutório. Raros ganham um nível e elites dois, com a categoria aplicada uma vez. Os limites de acerto são 65% a 99%, crítico de 50%, e a Fúria usa 3,8× antes dos graus. Os tempos de reaparecimento de ervas, madeira, minérios comuns e cristais são, respectivamente, dois, três, cinco e oito minutos.

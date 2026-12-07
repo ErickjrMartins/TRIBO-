@@ -20,12 +20,12 @@ const magic=(name:string,power:number,charged?:true):Technique=>({name,kind:'mag
 const shield=(name:string):Technique=>({name,kind:'guard'});
 
 export const bossMaterials={
-  ancestral:{name:'Fragmento Ancestral',icon:'fragmento_ferro.png'},
-  hydra:{name:'Escama da Hidra',icon:'esmeralda.png'},
-  pharaoh:{name:'Selo do Faraó',icon:'cristal_dourado.png'},
-  glacier:{name:'Cristal Glacial',icon:'safira.png'},
-  dark:{name:'Essência Sombria',icon:'onix.png'},
-  magma:{name:'Escama de Magma',icon:'rubi.png'},
+  ancestral:{name:'Fragmento Ancestral',icon:'originais/fragmento_ancestral'},
+  hydra:{name:'Escama da Hidra',icon:'originais/escama_hidra'},
+  pharaoh:{name:'Selo do Faraó',icon:'originais/selo_farao'},
+  glacier:{name:'Cristal Glacial',icon:'materiais/cristal_glacial'},
+  dark:{name:'Essência Sombria',icon:'originais/essencia_sombria'},
+  magma:{name:'Escama de Magma',icon:'originais/escama_magma'},
 } as const;
 export type BossMaterial=keyof typeof bossMaterials;
 
@@ -67,24 +67,14 @@ export const challengeSpawns=challenges.filter(c=>c!==glacialDragon).map(challen
 }));
 
 export const challengeBalance={
-  miniboss:{hp:2,attack:1.22,defense:1.25,reward:2,respawn:15*60_000,interval:3,gear:.40,epic:0,legendary:0},
-  boss:{hp:3.5,attack:1.38,defense:1.4,reward:4,respawn:30*60_000,interval:2,gear:.65,epic:.20,legendary:.04},
+  miniboss:{reward:2,respawn:15*60_000,interval:3,gear:.40,epic:0,legendary:0},
+  boss:{reward:4,respawn:30*60_000,interval:2,gear:.65,epic:.20,legendary:.04},
 } as const;
 export const challengeEffects={
   furyThreshold:.30,furyAttack:1.15,firstVictory:.50,defense:1.5,
-  healRatio:.10,drainRatio:.07,restorations:2,curseRatio:.82,persistentTurns:2,
+  healRatio:.065,drainRatio:.07,restorations:2,curseRatio:.82,persistentTurns:2,
 } as const;
 
-export function challengeStats(challenge:Challenge){
-  const {level,name,category}=challenge;
-  const profile=challengeBalance[category];
-  return {name,level,tier:category==='boss'?'boss' as const:'elite' as const,
-    hp:Math.round((38+level*6)*profile.hp),atk:Math.round((8+level*2.25)*profile.attack),
-    magic:Math.round((8+level*2.1)*profile.attack),
-    def:Math.round((4+level*.72)*profile.defense),res:Math.round((4+level*.72)*profile.defense),
-    agi:Math.round(4+level*.72),
-    xp:Math.round((18+level*(challenge.region==='vale'?8:19))*profile.reward),gold:Math.round((7+level*3)*profile.reward)};
-}
 export type ChallengeRecord={wins:number;firstVictory:number;lastDefeated:number;availableAt:number};
 export function legacyBossKey(region?:typeof regions[number]['id']){
   return region?'legacy-'+region:'guardiao-freixo';

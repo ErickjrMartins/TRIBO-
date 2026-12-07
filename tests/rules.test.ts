@@ -1,3 +1,4 @@
+import {battleEncounter} from '../shared/game.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -102,9 +103,10 @@ test('árvore exige nível e pré-requisito e aplica o grau no servidor',()=>{
   assert.throws(()=>apply(p,{action:'upgradeSkill',skill:0}),/Termine a batalha/);
   const before=p.battle!.hp;
   const mp=p.mp;
+  const resistance=battleEncounter(p.battle!).res;
   apply(p,{action:'skill',skill:1},()=>.5);
   const spell=skill('mago',1,1);
-  assert.equal(before-p.battle!.hp,damage(stats(p)[3],spell.multiplier,8,.5));
+  assert.equal(before-p.battle!.hp,damage(stats(p)[3],spell.multiplier,resistance,.5));
   assert.equal(mp-p.mp,spell.cost);
 });
 
@@ -158,6 +160,7 @@ test('cripta só avança ao vencer e concede bônus na quinta etapa',()=>{
   for(let i=0;i<5;i++){
     apply(p,{action:'dungeon'},()=>.5);
     assert.throws(()=>apply(p,{action:'dungeon'}),/entrada/);
+    p.battle!.hp=1;
     const win=apply(p,{action:'skill',skill:1},()=>.5);
     assert.equal(win.reward?.dungeonStage,i+1);
     assert.equal(win.reward?.dungeonComplete,i===4);

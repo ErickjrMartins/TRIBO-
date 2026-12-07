@@ -1,3 +1,4 @@
+import {fightPrepared,prepareChampion} from './combat-fixtures.js';
 import {missionNpc,missionView} from '../shared/missions.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -214,26 +215,12 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
 
 test('as três classes percorrem uma masmorra sem recuperar atributos entre salas automaticamente',()=>{
   for(const role of Object.keys(classes) as (keyof typeof classes)[]){
-    const p=newPlayer('Lume',role,role!=='guerreiro');
-    p.level=7;
-    const gear=shopGear.map(entry=>entry.gear).filter(item=>item.slot==='Arma principal'&&
-      item.class===role&&item.level<=p.level).sort((a,b)=>b.bonus-a.bonus)[0];
-    if(gear){
-      p.items.push({...gear,id:'arma',origin:'Teste'});
-      p.equipped['Arma principal']='arma';
-    }
-    [p.hp,p.mp]=stats(p);
+    const p=prepareChampion(role,8,2);
     enter(p,'caverna_ancestrais');
     for(let room=0;room<3;room++){
       approach(p,roomPoints.enemy);
       apply(p,{action:'expeditionFight'},roll,start);
-      let outcome='';
-      for(let i=0;i<16&&p.battle;i++){
-        const action=p.hp<stats(p)[0]*.4&&p.potions?{action:'potion'}:
-          p.fury===100?{action:'special'}:p.mp>=14?{action:'skill',skill:0}:{action:'attack'};
-        outcome=apply(p,action,roll,start).outcome;
-      }
-      assert.equal(outcome,'Vitória',role+' sala '+room);
+      assert.equal(fightPrepared(p,roll,start),'Vitória',role+' sala '+room);
       const resources=[p.hp,p.mp,p.fury];
       if(room<2) advance(p);
       assert.deepEqual([p.hp,p.mp,p.fury],resources);

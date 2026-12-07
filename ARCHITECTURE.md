@@ -39,3 +39,9 @@ O campo opcional `missions` do personagem salva aceitação, objetivos, objetos 
 `client/audio.ts` usa Web Audio para separar os canais de música e efeitos, carregar recursos locais, respeitar bloqueio de reprodução automática e limitar a sobreposição. Salva o volume em `tribo.audio` no navegador. O contexto sonoro acompanha mapa, arena, visibilidade e conectividade. Os dois loops alternam com atenuação de aproximadamente 440 ms, sem sobreposição.
 
 `shared/combat-feedback.ts` e os metadados opcionais de feedback informam o estilo de um ataque do inimigo e se o golpe foi bloqueado. O cliente usa as fases que já existem nas poses físicas, nos projéteis e nas animações de impacto para disparar os efeitos. O áudio roda de forma assíncrona e falhas de arquivo não afetam combate, dano, mana ou turnos.
+
+## Prompt 16/24 · Exploração autoritativa
+
+O save opcional `exploration` armazena pilhas naturais, coleta em curso, recargas e registros de baús e visitas. A coleta começa com o prazo calculado no servidor e só pode ser finalizada no raio do ponto e após o horário de término. Outra ação confirmada encerra o prazo. O fluxo de revisão do save protege coleta, preparação de poções, pagamentos e recompensas contra envios concorrentes.
+
+A mesma definição de item atende mochila, lojas, combate, forja, diário e recompensas. As referências de arte estão no cliente, independentes dos atributos e dos IDs dos saves. O campo opcional de profundidade associa as criptas antigas ao perfil da sala e conserva a vida restante de combates já iniciados.

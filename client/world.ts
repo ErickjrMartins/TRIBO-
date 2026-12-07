@@ -1,9 +1,11 @@
+import {explorePoints,type ExplorePoint} from '../shared/exploration.js';
+import {preloadResources,resourceTexture} from './exploration-art.js';
 import {npcDefinition,npcIds,type NpcId} from '../shared/npcs.js';
 import {npcTexture,preloadNpcs} from './npc-art.js';
 import {activeMissionObjects,missionIndicator,missionNpc,missionRegions,missionsFor,storyNpcIndicator,type MissionRegion,type MissionObject} from '../shared/missions.js';
 import {preloadQuestArt,questTexture} from './quest-art.js';
 import {dungeonForRegion,roomObjects,roomPoints,roomSize,type DungeonInteract,type DungeonRun} from '../shared/dungeons.js';
-import {doorTexture,preloadDungeons} from './dungeon-art.js';
+import {doorTexture,objectTexture,preloadDungeons} from './dungeon-art.js';
 import {drawDungeonRoom,indoorPoint,dungeonOffset} from './dungeon-room.js';
 import {enemyCategories,enemyCategory} from '../shared/enemy-categories.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
@@ -84,6 +86,8 @@ export class World extends Phaser.Scene {
   private grassBounds='';
   onRegionService=(id:Service,region?:Region)=>{};
   onMissionObject=(object:MissionObject)=>{};
+  onExplore=(point:ExplorePoint)=>{};
+  private exploreSprites:{site:ExplorePoint;sprite:Phaser.GameObjects.Image}[]=[];
   private missionMarkers:Phaser.GameObjects.GameObject[]=[];
   private missionPoints:MissionObject[]=[];
   private missionNpcs:MissionRegion[]=[];
@@ -117,6 +121,7 @@ export class World extends Phaser.Scene {
     preloadDungeons(this.load);
     preloadQuestArt(this.load);
     preloadNpcs(this.load);
+    preloadResources(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
@@ -128,6 +133,7 @@ export class World extends Phaser.Scene {
   create(){
     this.makeGrassTexture();
     this.drawStoryNpcs();
+    this.drawExplorePoints();
     const ground=this.add.graphics().setDepth(-1_000_000);
     const decoration=new Phaser.Math.RandomDataGenerator(['vale-expandido']);
     for(const area of [...areas].reverse()){
@@ -408,6 +414,11 @@ export class World extends Phaser.Scene {
       return Math.abs(point.x-anchor.x)<=15&&point.y>=anchor.y-49&&point.y<=anchor.y+11;
     });
     if(person){this.onNpc(person);return;}
+    const site=explorePoints.find(entry=>{
+      const anchor=center(entry.position);
+      return Math.abs(point.x-anchor.x)<=15&&point.y>=anchor.y-24&&point.y<=anchor.y+12;
+    });
+    if(site){this.onExplore(site);return;}
     const region=regionAt(tilePoint);
     if(region){
       for(const id of regionServices(region)){
@@ -597,6 +608,39 @@ export class World extends Phaser.Scene {
     this.indoorObjects=drawDungeonRoom(this,run,tile,{texture,name:encounter(id).name});
   }
 
+  private drawExplorePoints(){
+    for(const site of explorePoints){
+      const {x,y}=center(site.position);
+      const texture=site.kind==='resource'?resourceTexture(site.art):site.kind==='chest'?
+        objectTexture('objetos/bau_'+(site.respawn?'comum':'especial')+'_fechado'):objectTexture('interativos/santuario');
+      const sprite=this.add.image(x,y+6,texture).setOrigin(.5,.83).setDepth(y);
+      fitSprite(sprite,site.kind==='chest'?25:36,36);
+      this.exploreSprites.push({site,sprite});
+    }
+  }
+
+  private updateExploration(p:Player,now:number){
+    for(const {site,sprite} of this.exploreSprites){
+      sprite.setVisible(!this.interior);
+      if(this.interior) continue;
+      if(site.kind==='resource'){
+        const unavailable=(p.exploration?.resources?.[site.id]??0)>now;
+        sprite.setAlpha(unavailable?.45:1);
+        if(unavailable) sprite.setTint(0x9b958c);else sprite.clearTint();
+      }else if(site.kind==='chest'){
+        const opened=p.exploration?.chests?.[site.id];
+        const spent=opened!==undefined&&(!site.respawn||opened+site.respawn>now);
+        const texture=objectTexture('objetos/bau_'+(site.respawn?'comum':'especial')+'_'+(spent?'aberto':'fechado'));
+        if(sprite.texture.key!==texture){
+          sprite.setTexture(texture);
+          fitSprite(sprite,25,36);
+        }
+      }else{
+        sprite.setAlpha(p.exploration?.discoveries?.[site.id]!==undefined?.73:1);
+      }
+    }
+  }
+
   private drawStoryNpcs(){
     for(const id of npcIds){
       const npc=npcDefinition(id);
@@ -658,6 +702,7 @@ export class World extends Phaser.Scene {
     const position=run?indoorPoint(run.pos):p.pos;
     if(run) path=path.map(indoorPoint);
     this.updateMissions(p,now);
+    this.updateExploration(p,now);
     this.landmarks.get('ranger')?.setText('Lia');
     const key=figureKey(p.class,p.female);
     const spawn=center(position);

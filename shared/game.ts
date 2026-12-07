@@ -1,7 +1,10 @@
+import type {ExplorationProgress} from './exploration.js';
+import {combatBalance,monsterAttributes} from './combat-balance.js';
+import type {EnemyCategory} from './enemy-categories.js';
 import type {NpcId} from './npcs.js';
 import type {MissionJournal} from './missions.js';
 import {dungeonIds,dungeonInfo,type DungeonId,type DungeonKey,type DungeonRecord,type DungeonRun} from './dungeons.js';
-import {challengeSpawns,challengeStats,challengeEffects,glacialDragon,type BossMaterial,type ChallengeRecord} from './challenges.js';
+import {challengeSpawns,challengeBalance,challengeEffects,glacialDragon,type BossMaterial,type ChallengeRecord} from './challenges.js';
 import {socketBonus,upgradeNumbers,type SocketGem} from './enhancements.js';
 import {battleBoosts,legacyBoosts,returnPoints,type BattleBoost,type Supply} from './consumables.js';
 import {equippedSlot,type EquipmentSlot} from './equipment.js';
@@ -11,7 +14,7 @@ import type {BookId} from './books.js';
 import {furyMageName,knowsSkill,skillsFor} from './skills.js';
 import {creatureName,creatures} from './creatures.js';
 import {creatureSpawns,regionalSpawns,regions,type RegionId,type RegionProgress} from './regions.js';
-import {regionalEncounter,regionalMonsterSpawns,regionalStatus,regionalRank,type RegionalMonsterDefinition,type RegionalRank} from './regional-monsters.js';
+import {regionalMonsterSpawns,regionalRankRules,regionalSkills,regionalStatus,regionalRank,type RegionalMonsterDefinition,type RegionalRank} from './regional-monsters.js';
 const furyNames={guerreiro:'Espada da Justiça',arqueiro:'Chuva Mortal',mago:furyMageName} as const;
 export const classes = {
   guerreiro: {name:'Guerreiro', feminine:'Guerreira', base:[150,40,20,5,15,8,8,5], growth:[18,4,3,1,3,2,1,0], weapon:'Espada', skills:skillsFor.guerreiro.slice(0,3).map(skill=>skill.name)},
@@ -55,34 +58,45 @@ export const spawns:readonly Spawn[]=[...worldSpawns,...expeditionSpawns];
 export const dungeonSpawn=(run:Pick<DungeonRun,'id'|'room'>)=>
   worldSpawns.length+expeditionSpawns.findIndex(spawn=>spawn.inside?.id===run.id&&spawn.inside.room===run.room);
 
-export function encounter(id:number,rank:RegionalRank='common'){
+export function encounter(id:number,rank:RegionalRank='common',legacyDepth?:number){
   const spawn=spawns[id];
-  if(spawn.challenge&&spawn.challenge!==glacialDragon) return challengeStats(spawn.challenge);
-  if(spawn.regional) return regionalEncounter(spawn.regional,rank);
   const region=regions.find(r=>r.id===spawn.region);
   const base=monsters[spawn.kind];
-  const name=spawn.creature?creatureName(spawn.creature):base.name;
-  if(spawn.level){
-    const level=spawn.level;
-    const crowd=spawn.groupSize??1;
-    return {name,tier:'common' as const,level,
-      hp:Math.round(((region?85:28)+level*(region?8:7))*(crowd>1?.65:1)),
-      atk:Math.round((region?region.power+12*(level-region.level):8+level*2)*(crowd>1?.68:1)),
-      def:3+level,res:3+level,agi:4+Math.floor(level*.7),xp:18+level*(spawn.region?19:8),gold:7+level*3};
-  }
-  if(region){
-    const index=spawn.index!;
-    const boss=index===5;
-    const level=region.level+(boss?region.level===50?25:9:[0,2,4,6,8][index]);
-    return {name:boss?region.boss:name,tier:boss?'boss' as const:index===4?'elite' as const:'common' as const,
-      level,hp:boss?160+level*17:100+level*8,
-      atk:region.power+(boss?Math.max(84,Math.round(region.power*.22)):(level-region.level)*8),
-      def:8+level,res:8+level,agi:5+Math.floor(level*.7),
-      xp:level*(boss?48:24),gold:level*(boss?12:5)};
-  }
-  if(!spawn.elite) return {...base,name,tier:'boss' in base?'boss' as const:'common' as const};
-  return {...base,name:name+' de elite',tier:'elite' as const,level:base.level+2,
-    hp:Math.round(base.hp*1.35),atk:Math.round(base.atk*1.25),xp:Math.round(base.xp*1.35),gold:Math.round(base.gold*1.35)};
+  const challenge=spawn.challenge;
+  const regional=spawn.regional;
+  const regularBoss=Boolean(!spawn.level&&region&&spawn.index===5);
+  const category:EnemyCategory=challenge?.category??(regional?rank:
+    regularBoss||!region&&'boss' in base?'boss':spawn.elite||!spawn.level&&spawn.index===4?'elite':'common');
+  const tier:'common'|'elite'|'boss'=category==='boss'?'boss':category==='miniboss'||category==='elite'?'elite':'common';
+  const rankLevels=rank==='common'?0:rank==='rare'?1:2;
+  const baseLevel=challenge?.level??(regional?regional.level+rankLevels:spawn.level??
+    (region?region.level+(regularBoss?(region.id==='sombras'?25:9):[0,2,4,6,8][spawn.index!]):base.level+(spawn.elite?2:0)));
+  const dungeon=spawn.inside&&dungeonInfo(spawn.inside.id);
+  const level=dungeon?Math.max(baseLevel,dungeon.level-2+spawn.inside!.room):baseLevel;
+  const name=challenge?.name??regional?.name??(regularBoss?region!.boss:spawn.creature?
+    creatureName(spawn.creature):base.name+(spawn.elite?' de elite':''));
+  const rewards=(()=>{
+    if(challenge&&challenge!==glacialDragon){
+      const reward=challengeBalance[challenge.category].reward;
+      return {xp:(18+baseLevel*(challenge.region==='vale'?8:19))*reward,gold:(7+baseLevel*3)*reward};
+    }
+    if(regional){
+      const rewardLevel=baseLevel+(regional.id==='crocodilo_musgo'?1:0);
+      const reward=regionalRankRules[rank].reward;
+      return {xp:Math.round((18+rewardLevel*19)*reward),gold:Math.round((7+rewardLevel*3)*reward)};
+    }
+    if(spawn.level) return {xp:18+baseLevel*(region?19:8),gold:7+baseLevel*3};
+    if(region) return {xp:baseLevel*(regularBoss?48:24),gold:baseLevel*(regularBoss?12:5)};
+    const reward=spawn.elite?1.35:1;
+    return {xp:Math.round(base.xp*reward),gold:Math.round(base.gold*reward)};
+  })();
+  const attributes=monsterAttributes(level,category,{
+    depth:spawn.inside?.room??legacyDepth,novice:level<=10,
+    group:(spawn.groupSize??1)>1,sturdy:regional?.sturdy,
+    caster:Boolean(regional?.skill&&regionalSkills[regional.skill].magic),
+    agilityBonus:spawn.kind==='wolf'?2:spawn.kind==='slime'?-1:0,
+  });
+  return {name,tier,category,level,...attributes,...rewards};
 }
 // Derive the visible rank from saved state. Refreshing or leaving a battle keeps the same opponent.
 export function spawnRank(p:Pick<Player,'name'|'respawn'>,id:number){
@@ -93,7 +107,7 @@ export function spawnRank(p:Pick<Player,'name'|'respawn'>,id:number){
   hash=Math.imul(hash^(hash>>>16),0x85ebca6b);
   return regionalRank(((hash^(hash>>>13))>>>0)/0x100000000);
 }
-export const battleEncounter=(unit:BattleEnemy)=>encounter(unit.spawn,unit.rank);
+export const battleEncounter=(unit:BattleEnemy)=>encounter(unit.spawn,unit.rank,unit.legacyDepth);
 export const dropTier=(tier:ReturnType<typeof encounter>['tier'],rank?:RegionalRank)=>rank==='rare'?'elite':tier;
 export {slots} from './equipment.js';
 export const accuracyStat=8;
@@ -104,7 +118,7 @@ export {boostDuration} from './consumables.js';
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
-export type BattleEnemy={spawn:number;hp:number;poison:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number;enraged?:boolean;skillStep?:number;skillReady?:number;pendingSkill?:number;restorations?:number;furyTechnique?:boolean};
+export type BattleEnemy={spawn:number;hp:number;poison:number;legacyDepth?:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number;enraged?:boolean;recovering?:number;skillStep?:number;skillReady?:number;pendingSkill?:number;restorations?:number;furyTechnique?:boolean};
 export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;heroChill?:number;heroCurse?:number;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
@@ -112,7 +126,7 @@ export function encounterParty(id:number){
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;missions?:MissionJournal;npcsMet?:NpcId[];quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;missions?:MissionJournal;npcsMet?:NpcId[];exploration?:ExplorationProgress;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'forgeBase'|'socket'>){
   const values={...item.modifiers};
@@ -124,8 +138,10 @@ export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'f
 export function equipmentStats(p:Player,equipped=p.equipped){
   const c=classes[p.class];
   const effective=[...c.base.map((v,i)=>v+(p.level-1)*c.growth[i]),0,0,0];
+  const counted=new Set<string>();
   for(const item of p.items){
-    if(!equippedSlot(equipped,item)) continue;
+    if(counted.has(item.id)||!equippedSlot(equipped,item)) continue;
+    counted.add(item.id);
     for(const [index,bonus] of itemStats(item)) effective[index]+=bonus;
   }
   return effective;
@@ -152,7 +168,7 @@ export function stats(p:Player,now=Date.now()) {
 }
 export function combatProfile(level:number,agility:number,critical:number,accuracy=0,evasion=0){
   return {accuracy:95+Math.min(7,(level-1)*.17)+agility*.035+accuracy,
-    evasion:Math.min(12,agility*.055)+evasion,critical:Math.min(55,critical+(level-1)*.42)};
+    evasion:Math.min(12,agility*.055)+evasion,critical:Math.min(combatBalance.criticalCap,Math.max(0,critical+(level-1)*.42))};
 }
 export const playerCombat=(p:Player,a=stats(p))=>combatProfile(p.level,a[6],a[7],a[accuracyStat],a[evasionStat]);
 export function championStats(p:Player,equipped=p.equipped){
@@ -166,8 +182,22 @@ export function strikeChances(source:ReturnType<typeof combatProfile>,target:Ret
 }
 export function damage(power:number, multiplier:number, mitigation:number, roll:number, critical=false, guard=false) {
   let value=Math.max(1,Math.round(power*multiplier*(100/(100+mitigation))*(0.9+roll*0.2)));
-  if(critical) value=Math.round(value*1.5);
-  return guard?Math.max(1,Math.round(value/2)):value;
+  if(critical) value=Math.round(value*combatBalance.criticalMultiplier);
+  return guard?Math.max(1,Math.round(value*combatBalance.defendMultiplier)):value;
+}
+export function encounterDifficulty(p:Player,enemies:readonly ReturnType<typeof encounter>[]){
+  const a=stats(p);
+  const magical=p.class==='mago';
+  const effort=enemies.reduce((sum,foe)=>sum+foe.hp/Math.max(1,damage(a[magical?3:2],1.35,magical?foe.res:foe.def,.5)),0);
+  const pressure=enemies.reduce((sum,foe)=>sum+Math.max(damage(foe.atk,1,a[4],.5),damage(foe.magic,1,a[5],.5)*.85),0)/a[0];
+  const gap=Math.max(...enemies.map(foe=>foe.level))-p.level;
+  const score=Math.max(gap*.68,effort*.42+pressure*4-2.25);
+  if(score>=8.6) return 'Muito perigoso';
+  if(score>=5) return 'Perigoso';
+  if(score>=3.2) return 'Difícil';
+  if(score>=1.5) return 'Desafiador';
+  if(score>=-.45&&effort>=2.6) return 'Normal';
+  return effort>=1.65?'Fácil':'Muito fácil';
 }
 export const maxFury=100;
 export function furyCharge(p:Pick<Player,'fury'|'battle'>){
@@ -183,7 +213,7 @@ export const furyBurn={chance:.35,turns:3,magicRatio:.05} as const;
 export const isFuryAction=(c:Class,action:unknown,index:unknown)=>
   action==='special'||c==='mago'&&action==='skill'&&index===2;
 export function special(c:Class,rank=0){
-  return {name:furyNames[c],multiplier:4.5*(1+rank/10),area:true};
+  return {name:furyNames[c],multiplier:combatBalance.furyMultiplier*(1+rank/10),area:true};
 }
 export {skillLevels} from './skills.js';
 export function skill(c:Class,index:number,rank=0) {

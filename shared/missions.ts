@@ -14,7 +14,7 @@ export type MissionEventKind='win'|'kill'|'challenge'|'rest'|'forge'|'bag'|'visi
 type Target={kind:MissionEventKind;region?:MissionRegion;id?:string;rare?:true};
 export type MissionEvent=Target&{amount?:number};
 type QuestItem='erva_medicinal'|'carta_selada'|'mapa_antigo'|'pingente_perdido';
-type Objective=({event:Target}|{weapon:true}|{item:QuestItem}|{delivery:true}|{material:StackId})&{label:string;count:number};
+type Objective=({located:'discoveries'|'chests';site:string}|{event:Target}|{weapon:true}|{item:QuestItem}|{delivery:true}|{material:StackId})&{label:string;count:number};
 type MissionReward={xp:number;gold:number;items?:readonly (readonly [StackId,number])[];bookLevel?:number};
 export type Mission={id:string;name:string;description:string;category:MissionCategory;region:MissionRegion;level:number;
   after?:string;objectives:readonly Objective[];reward:MissionReward};
@@ -75,6 +75,10 @@ export const permanentMissions:readonly Mission[]=[
   quest('vale','mensagem-perdida','A mensagem perdida','Uma carta foi perdida na trilha ao sul da entrada da Caverna dos Ancestrais.',2,
     [item('Encontre a carta selada',1,'carta_selada'),{label:'Entregue a carta a Lia',count:1,delivery:true}],
     reward(100,50)),
+  quest('vale','ecos-pedras','Ecos nas pedras','Observe o marco antigo nas Ruínas do Freixo.',3,
+    [{label:'Descubra o Marco das Ruínas do Freixo',count:1,located:'discoveries',site:'ruina-freixo'}],reward(65,25)),
+  quest('vale','tesouro-bosque','O tesouro do Bosque','Siga a trilha no Bosque Ocidental e procure o baú oculto perto da margem.',3,
+    [{label:'Abra o Baú oculto do Bosque',count:1,located:'chests',site:'bau-ponte'}],reward(75,35)),
   challenge('rei-floresta','ameaca-floresta','A ameaça da floresta'),
   expedition('caverna_ancestrais','segredos-subterraneos','Segredos subterrâneos'),
   hunt('esmeralda','ronda-esmeralda','Ronda Esmeralda','Derrote monstros da Floresta Esmeralda'),
@@ -98,6 +102,8 @@ export const permanentMissions:readonly Mission[]=[
   challenge('rei-mortos','reino-mortos','O reino dos mortos'),
   expedition('cripta_condenados','cripta-proibida','A cripta proibida'),
   hunt('cinza','criaturas-chamas','Criaturas das chamas','Derrote monstros vulcânicos'),
+  quest('cinza','vidro-vulcanico','Vidro vulcânico','Entregue duas porções de obsidiana à patrulha.',40,
+    [{label:'Tenha obsidiana para entregar',count:2,material:'region:cinza'}],reward(520,235,[['supply:healthLarge',1]])),
   challenge('minotauro-obsidiana','forcas-obsidiana','As forças da obsidiana'),
   challenge('dragao-magma','senhor-magma','O senhor do magma'),
   expedition('fortaleza_magma','fortaleza-chamas','Fortaleza em chamas'),
@@ -119,8 +125,8 @@ const dailyMissions:readonly Mission[]=[
     return [
       daily('visita-'+region.id,'Ronda · '+name,'Visite a região durante o período.',region.level,
         event('Visite '+name,1,'visit',{region:region.id}),reward(region.level*8,region.level*3),region.id),
-      ...(!isExpansion(region)?[daily('coleta-'+region.id,'Coleta · '+name,'Use o ponto de coleta da região três vezes.',region.level,
-        event('Colete '+region.material,3,'gather',{region:region.id}),reward(region.level*12,region.level*4),region.id)]:[]),
+      ...(!isExpansion(region)?[daily('coleta-'+region.id,'Coleta · '+name,'Faça três coletas na região.',region.level,
+        event('Colete recursos em '+name,3,'gather',{region:region.id}),reward(region.level*12,region.level*4),region.id)]:[]),
     ];
   }),
 ];
@@ -168,7 +174,11 @@ export function missionView(p:Player,key:string,now:number):MissionView|undefine
     if(!record) return 0;
     if('weapon' in goal) return Number(p.items.some(gear=>gear.id===p.equipped['Arma principal']&&
       gear.slot==='Arma principal'&&(!gear.class||gear.class===p.class)&&gear.level<=p.level));
-    if('item' in goal) return Math.min(goal.count,record.items?.[goal.item]??0);
+    if('item' in goal){
+      const gathered=goal.item==='erva_medicinal'?stackQuantity(p,stackDefinition('gather:erva_medicinal')!):0;
+      return Math.min(goal.count,(record.items?.[goal.item]??0)+gathered);
+    }
+    if('located' in goal) return Number(p.exploration?.[goal.located]?.[goal.site]!==undefined);
     if('material' in goal) return Math.min(goal.count,stackQuantity(p,stackDefinition(goal.material)!));
     if('delivery' in goal) return 0;
     return record.progress[index]??0;
@@ -218,12 +228,12 @@ export const nearMissionNpc=(p:Player,region:MissionRegion)=>distance(p.pos,miss
 
 const assignments:Readonly<Partial<Record<string,readonly NpcId[]>>>={
   'primeiros-passos':['aldren'],'preparando-campeao':['aldren'],'recuperando-forcas':['aldren'],'arte-ferreiro':['aldren'],
-  'ervas-medicinais':['elara'],'mensagem-perdida':['aldren'],'ameaca-floresta':['aldren'],'segredos-subterraneos':['aldren'],
+  'ervas-medicinais':['elara'],'ecos-pedras':['aldren'],'tesouro-bosque':['aldren'],'mensagem-perdida':['aldren'],'ameaca-floresta':['aldren'],'segredos-subterraneos':['aldren'],
   'criaturas-pantano':['thoren'],'veneno-gruta':['thoren'],'ameaca-hidra':['thoren','mirella'],'exploracao-venenosa':['mirella'],
   'perigos-areia':['rashan'],'mapa-antigo':['rashan','naima'],'segredos-farao':['naima'],'tumba-esquecida':['naima'],
   'sobrevivendo-frio':['bjorn'],'cristais-congelados':['freya'],'terror-montanhas':['bjorn'],'expedicao-glacial':['bjorn'],
   'almas-inquietas':['morvan'],'amuleto-perdido':['selene'],'reino-mortos':['selene','morvan'],'cripta-proibida':['morvan'],
-  'criaturas-chamas':['darius'],'forcas-obsidiana':['darius'],'senhor-magma':['darius'],'fortaleza-chamas':['lyra'],
+  'criaturas-chamas':['darius'],'vidro-vulcanico':['darius'],'forcas-obsidiana':['darius'],'senhor-magma':['darius'],'fortaleza-chamas':['lyra'],
 };
 export const missionIssuers=(id:string)=>assignments[id]??[];
 export function nearMissionIssuer(p:Player,mission:Mission){

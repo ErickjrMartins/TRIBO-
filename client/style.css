@@ -594,3 +594,6 @@ body.in-world:has(.quest-tracker) #notice{bottom:auto;top:76px}
 .audio-volume output{color:#e4c391;font-variant-numeric:tabular-nums}
 .audio-mute{display:flex;align-items:center;gap:9px}
 .audio-mute input{width:18px;height:18px;accent-color:#d8ac6f}
+
+.explore-portrait{display:block;width:104px;height:102px;object-fit:contain;margin:0 auto 8px;image-rendering:pixelated}
+.dialog-body progress[aria-label="Progresso da coleta"]{width:100%;height:16px;accent-color:#d9ae65}

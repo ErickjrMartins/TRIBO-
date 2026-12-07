@@ -238,8 +238,8 @@ test('visita regional, monstros e um chefão dão progresso apenas nas missões 
 });
 
 test('missões, artes e pontos de interação cadastrados são válidos',async()=>{
-  assert.equal(permanentMissions.length,30);
-  assert.equal(new Set(permanentMissions.map(mission=>mission.id)).size,30);
+  assert.equal(permanentMissions.length,33);
+  assert.equal(new Set(permanentMissions.map(mission=>mission.id)).size,33);
   for(const region of missionRegions){
     assert.ok(route(home,missionNpc(region).position).length,region);
     assert.ok(permanentMissions.some(mission=>mission.region===region),region);

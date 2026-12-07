@@ -24,6 +24,9 @@ export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
   }else if(stack.kind==='region'){
     const world=p.world??={};
     (world.resources??={})[stack.key]=total;
+  }else if(stack.kind==='gather'){
+    const exploration=p.exploration??={};
+    (exploration.stock??={})[stack.key]=total;
   }else if(stack.kind==='material'){
     (p.materials??={})[stack.key]=total;
   }else if(stack.kind==='gem'){

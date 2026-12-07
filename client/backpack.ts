@@ -14,7 +14,7 @@ import favorites from './inventory-art/favoritos.png';
 import books from './inventory-art/livros.png';
 import materials from './inventory-art/materiais.png';
 import all from './inventory-art/mochila.png';
-import gold from './inventory-art/ouro.png';
+import gold from './exploration-art/icones_atualizados/ouro.png';
 import consumables from './inventory-art/pocoes.png';
 
 const icons={all,weapons,armor,accessories,consumables,books,materials,favorites,gold};

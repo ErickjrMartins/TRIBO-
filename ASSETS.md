@@ -135,3 +135,9 @@ A cena Phaser reaproveita texturas de chão, rochas, vegetação, cogumelos, cr�
 | Dragões e chefões | Rugido, técnica elemental e sinal de fúria | Sopro, elemento ou golpe pesado |
 
 Os demais efeitos são clique, baú, recompensa de missão, vitória, derrota, dano, crítico, esquiva, poção, cura e bloqueio físico. A lista compilada e as associações ficam em `client/audio.ts` e `client/combat-audio.ts`.
+
+## Prompt 16/24 · Recursos naturais e ícones
+
+`client/exploration-art/` contém os PNGs transparentes usados do ZIP em `recursos_mapa/`, `materiais/`, `icones_atualizados/` e `pocoes/`. As folhas de origem dos ícones novos de `originais/` foram geradas para o TRIBO. Os arquivos foram separados por sprite, centralizados e exportados em 264 × 264. Isso inclui os cinco cajados coloridos com os quais saves anteriores podem equipar o campeão.
+
+Os PNGs de baús e descoberta reutilizam o conjunto de masmorras disponível. Os itens com imagens próprias recentes mantêm as referências anteriores. `client/item-icon.ts` e `client/consumable-images.ts` concentram os mapas de referência.

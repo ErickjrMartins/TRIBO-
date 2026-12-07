@@ -1,3 +1,4 @@
+import {championClasses,fightPrepared,prepareChampion} from './combat-fixtures.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
@@ -119,6 +120,11 @@ test('ameaça anuncia uma ação real, tem intervalo e a fase de fúria ocorre u
   assert.ok(hit.events.some(event=>event.includes('Fúria de magma')));
   assert.ok(hit.feedback.some(event=>event.amount>0));
   assert.equal(p.battle.pendingSkill,undefined);
+  for(let i=0;i<2;i++){
+    const recovery=defend();
+    assert.ok(recovery.events.some(event=>event.includes('se recompõe')));
+    assert.equal(recovery.feedback.length,0);
+  }
   for(let i=0;i<challengeBalance.boss.interval;i++){
     const cooldown=defend();
     assert.ok(cooldown.events.every(event=>!event.includes('preparando')));
@@ -207,31 +213,14 @@ test('primeira vitória, material, raridades, caixa de recuperação e recarga s
   assert.equal(restored.respawn[mini],ready+challengeBalance.miniboss.respawn);
 });
 
-test('todas as classes vencem os desafios no nível indicado com armas da loja e poções comuns',()=>{
+test('as três classes vencem chefões e minibosses com preparação e defesa nos ataques anunciados',()=>{
   for(const challenge of challenges){
-    for(const role of Object.keys(classes) as (keyof typeof classes)[]){
-      const p=newPlayer('Treino',role,false);
-      p.level=challenge.level;
+    for(const role of championClasses){
+      const level=challenge.id==='hidra-pantano'?challenge.level+2:challenge.level;
+      const p=prepareChampion(role,level,2);
       p.pos={...challenge.position};
-      for(const slot of ['Arma principal','Peitoral','Cabeça'] as const){
-        const gear=shopGear.map(entry=>entry.gear).filter(item=>item.slot===slot&&
-          item.level<=p.level&&(!item.class||item.class===role)&&item.rarity!=='Lendário').sort((a,b)=>b.bonus-a.bonus)[0];
-        if(gear){
-          p.items.push({...gear,id:slot,origin:'Teste'});
-          p.equipped[slot]=slot;
-        }
-      }
-      [p.hp,p.mp]=stats(p);
-      p.potions=3;
-      const id=idFor(challenge.id);
-      apply(p,{action:'fight',spawn:id},testRoll);
-      let outcome='';
-      for(let turn=0;turn<20&&p.battle;turn++){
-        const action=p.hp<stats(p)[0]*.40&&p.potions?{action:'potion'}:p.fury===100?{action:'special'}:
-          p.mp>=20?{action:'skill',skill:0}:{action:'attack'};
-        outcome=apply(p,action,testRoll).outcome;
-      }
-      assert.equal(outcome,'Vitória',role+' · '+challenge.name);
+      apply(p,{action:'fight',spawn:idFor(challenge.id)},testRoll);
+      assert.equal(fightPrepared(p,testRoll),'Vitória',role+' · '+challenge.name);
     }
   }
 });

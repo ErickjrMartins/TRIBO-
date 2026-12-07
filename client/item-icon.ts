@@ -1,98 +1,99 @@
 import type {Item} from '../shared/game.js';
-import {staffColors} from '../shared/shop.js';
 import {catalogDefinition} from '../shared/catalog.js';
+import type {StackDefinition} from '../shared/inventory.js';
+import {explorationArtUrl,explorationIcon} from './exploration-art.js';
+import {dungeonImage} from './dungeon-art.js';
+import {bookIcon} from './skill-images.js';
+import {supplyIcon} from './consumable-images.js';
 
-type Icon=Item['slot']|'potion'|'mana'|'elixir'|'material'|'gold'|'xp'|'staff';
-
-const staffIcons=import.meta.glob<string>('./staff-icons/*.webp',{eager:true,query:'?url',import:'default'});
-const weaponIcons=import.meta.glob<string>('./weapon-art/*/*.png',{eager:true,query:'?url',import:'default'});
-const armorIcons=import.meta.glob<string>('./armor-art/*/*/*.png',{eager:true,query:'?url',import:'default'});
-const accessoryIcons=import.meta.glob<string>('./accessory-art/*/*.png',{eager:true,query:'?url',import:'default'});
-
-export function accessoryImage(path:string,className:string){
+const images=import.meta.glob<string>('./{weapon-art,armor-art,accessory-art,equipment-art,inventory-art,staff-icons}/**/*.{png,webp}',
+  {eager:true,query:'?url',import:'default'});
+function icon(src:string,className='item-icon'){
   const image=new Image();
-  image.src=accessoryIcons['./accessory-art/'+path];
+  image.src=src;
   image.alt='';
   image.className=className;
   return image;
 }
-
-export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){
-  const definition=catalogDefinition(item.definition);
-  let src=staffIcons['./staff-icons/'+item.definition+'.webp'];
-  let kind='legendary-staff-icon';
-  if(definition){
-    if('kind' in definition){
-      return accessoryImage(definition.image,'item-icon accessory-icon');
-    }else if('setId' in definition){
-      src=armorIcons['./armor-art/'+definition.image];
-      kind='armor-icon';
-    }else{
-      src=weaponIcons['./weapon-art/'+definition.image];
-      kind='weapon-icon';
-    }
-  }
-  if(src){
-    const image=new Image();
-    image.src=src;
-    image.alt='';
-    image.className='item-icon '+kind;
-    return image;
-  }
-  const color=staffColors[item.definition];
-  return color?itemIcon('staff',color):itemIcon(item.slot);
+const local=(path:string)=>images['./'+path]??explorationArtUrl(path);
+export function accessoryImage(path:string,className:string){
+  return icon(local('accessory-art/'+path),className);
 }
 
-export function itemIcon(kind:Icon,staffColor='#976fd9'){
-  const canvas=document.createElement('canvas');
-  canvas.width=24;
-  canvas.height=24;
-  canvas.className='item-icon';
-  canvas.setAttribute('aria-hidden','true');
-  const g=canvas.getContext('2d')!;
-  const box=(color:string,x:number,y:number,w:number,h:number)=>{
-    g.fillStyle=color;g.fillRect(x,y,w,h);
-  };
-  const contour='#2b232f';
-  if(kind==='potion'||kind==='mana'||kind==='elixir'){
-    const shades={potion:['#b93644','#ff8b83'],mana:['#2868bc','#7cd9f5'],elixir:['#c88732','#ffdda1']};
-    const [base,light]=shades[kind];
-    box(contour,8,3,8,7);box('#986842',9,4,6,3);
-    box(contour,5,9,14,12);box('#d6d8c9',7,10,10,9);
-    box(base,7,13,10,6);box(light,8,13,2,5);
-    if(kind==='elixir'){box(light,12,14,1,3);box(light,11,15,3,1);}
-  }else if(kind==='staff'){
-    box(contour,10,9,4,13);box('#986644',11,10,2,11);box('#ead294',10,10,4,2);
-    box(contour,8,3,8,6);box(contour,10,1,4,10);box(staffColor,9,4,6,4);
-    box(staffColor,10,3,4,6);box('#fff1d5',10,4,2,2);
-  }else if(kind==='Arma principal'){
-    for(let i=0;i<10;i++){box('#323640',18-i,4+i,4,4);box('#e1dac3',18-i,4+i,2,3);}
-    box('#b89050',6,14,8,2);box('#815d42',6,16,3,5);
-  }else if(kind==='Anel 1'||kind==='Anel 2'||kind==='Amuleto'){
-    box(contour,5,9,14,10);box('#b58948',6,10,12,8);
-    box('#e4bf6e',7,10,9,3);box(contour,9,12,6,4);
-    box('#233343',9,4,6,6);box(kind==='Anel 1'?'#62b79a':'#668fd3',10,5,4,4);box('#d2f3f6',10,5,2,1);
-  }else if(kind==='Luvas'||kind==='Braços'||kind==='Botas'||kind==='Pernas'){
-    const light=kind==='Braços'?'#8799a0':kind==='Luvas'?'#6a8b79':'#936640';
-    for(const x of [5,13]){
-      box(contour,x,6,6,14);box(light,x+1,7,4,10);
-      box('#c39c61',x+1,9,4,2);box(light,x,16,6,3);
-    }
-  }else if(kind==='Capa'||kind==='Cabeça'||kind==='Peitoral'){
-    const cloth=kind==='Capa'||kind==='Cabeça';
-    const color=kind==='Cabeça'?'#626195':cloth?'#397b61':'#768990';
-    box(contour,8,3,8,17);box(contour,5,7,14,12);box(color,6,8,12,10);
-    box(color,9,4,6,15);box('#c5ac69',7,8,3,2);box('#c5ac69',14,8,3,2);
-    box(cloth?'#263641':'#a7b3b3',10,7,4,7);box(color,9,17,6,2);
-  }else if(kind==='gold'){
-    box('#513a21',5,7,14,12);box('#b38442',6,6,12,12);box('#eed18b',8,7,8,3);box('#e3b960',10,10,4,6);
-  }else if(kind==='xp'||kind==='material'){
-    box('#1d273a',8,4,8,16);box('#1d273a',5,8,14,8);
-    box('#88b1bb',9,5,6,13);box('#648291',6,9,12,5);box('#b8ddd5',9,7,3,7);
-  }else{
-    box('#3a302b',5,6,14,12);box('#3a302b',8,18,8,3);
-    box('#707b7e',6,7,12,9);box('#a2a7a3',7,8,9,3);
-    box('#b89050',11,9,3,7);box('#b89050',8,12,9,2);
+const slots:Record<Item['slot'],string>={
+  'Arma principal':'arma_principal','Mão secundária':'mao_secundaria','Cabeça':'cabeca','Peitoral':'peitoral',
+  'Luvas':'luvas','Braços':'bracos','Capa':'capa','Pernas':'pernas','Botas':'botas','Amuleto':'amuleto','Anel 1':'anel_1','Anel 2':'anel_2',
+};
+const legacy:Record<string,string>={
+  'guerreiro-iniciante':'weapon-art/guerreiro/espada_treinamento.png',
+  'arqueiro-iniciante':'weapon-art/arqueiro/arco_curto.png',
+  'mago-iniciante':'weapon-art/mago/cajado_madeira.png',
+  'escudo-inicial':'weapon-art/guerreiro/escudo_madeira.png',
+  'robe-traveler':'armor-art/mago/arcano/capa.png','armor-iron':'armor-art/guerreiro/ferro/peitoral.png',
+  'gloves-runic':'armor-art/mago/arcano/luvas.png','ring-guard':'accessory-art/aneis/ferro.png',
+  'ring-wisdom':'icones_atualizados/anel_prata','boots-traveler':'armor-art/guerreiro/couro/botas.png',
+  'ring-falcon':'accessory-art/aneis/topazio.png','bracers-scout':'armor-art/arqueiro/patrulheiro/bracadeiras.png',
+  'gloves-iron':'armor-art/guerreiro/aco/luvas.png','boots-wind':'armor-art/arqueiro/real/botas.png',
+  'ring-precision':'accessory-art/aneis/diamante.png','hood-arcane':'armor-art/arqueiro/sombras/capuz.png',
+  'wolf-armor':'originais/capa_lobo','goblin-armor':'armor-art/arqueiro/patrulheiro/colete.png',
+  'staff-red':'originais/cajado_vermelho','staff-yellow':'originais/cajado_amarelo','staff-ice':'originais/cajado_gelo',
+  'staff-gold':'originais/cajado_ouro','staff-aurora':'originais/cajado_aurora',
+};
+const byTheme:Record<string,readonly [warrior:string,archer:string,mage:string,armor?:string]>={
+  slime:['espada_treinamento','arco_curto','cajado_floresta'],
+  skeleton:['espada_ferro','arco_longo','cajado_sombrio'],
+  guardian:['espada_aco','arco_reforcado','cajado_arcano'],
+  esmeralda:['espada_ferro','arco_floresta','cajado_floresta','arqueiro/patrulheiro/colete'],
+  deserto:['espada_bronze','arco_reforcado','cajado_sagrado','guerreiro/bronze/peitoral'],
+  gelo:['espada_aco','arco_gelo','cajado_gelo','guerreiro/aco/peitoral'],
+  cinza:['espada_aco','arco_flamejante','cajado_fogo','guerreiro/ferro/peitoral'],
+  sombras:['espada_dourada','arco_sombras','cajado_sombrio','guerreiro/dourado/peitoral'],
+};
+function oldDropArt(definition:string){
+  const theme=byTheme[definition.split('-')[0]];
+  if(!theme) return;
+  if(definition.endsWith('-guerreiro')) return 'weapon-art/guerreiro/'+theme[0]+'.png';
+  if(definition.endsWith('-arqueiro')) return 'weapon-art/arqueiro/'+theme[1]+'.png';
+  if(definition.endsWith('-mago')) return 'weapon-art/mago/'+theme[2]+'.png';
+  if(definition.endsWith('-armadura')&&theme[3]) return 'armor-art/'+theme[3]+'.png';
+}
+export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){
+  const definition=catalogDefinition(item.definition);
+  if(definition){
+    if('kind' in definition) return accessoryImage(definition.image,'item-icon accessory-icon');
+    if('setId' in definition) return icon(local('armor-art/'+definition.image),'item-icon armor-icon');
+    return icon(local('weapon-art/'+definition.image),'item-icon weapon-icon');
   }
-  return canvas;
+  const specialStaff=images['./staff-icons/'+item.definition+'.webp'];
+  if(specialStaff) return icon(specialStaff,'item-icon legendary-staff-icon');
+  const custom=legacy[item.definition]??oldDropArt(item.definition);
+  return icon((custom&&local(custom))||local('equipment-art/'+slots[item.slot]+'.png'),'item-icon');
+}
+
+const classicMaterial={
+  slime:'originais/gel_slime',goblin:'materiais/minerio_ferro',wolf:'originais/pele_lobo',
+  guardian:'originais/cristal_freixo',skeleton:'originais/osso_antigo',
+} as const;
+const regionalMaterial={
+  esmeralda:'originais/madeira_encantada',deserto:'originais/minerio_arenito',gelo:'materiais/cristal_glacial',
+  cinza:'materiais/obsidiana',sombras:'originais/cristal_abissal',
+} as const;
+
+export function inventoryStackIcon(stack:StackDefinition){
+  switch(stack.kind){
+    case 'book': return bookIcon(stack.book.image);
+    case 'dungeonKey': return dungeonImage('interativos/chave_'+stack.key,'item-icon');
+    case 'supply': return supplyIcon(stack.key);
+    case 'gather': return explorationIcon('materiais/'+stack.key);
+    case 'material': return explorationIcon(classicMaterial[stack.key],stack.upgrade?'item-icon gem-icon':'item-icon');
+    case 'region': return explorationIcon(regionalMaterial[stack.key]);
+    case 'gem': return accessoryImage('pedras/'+stack.upgrade!.image,'item-icon gem-icon');
+    case 'boss': return explorationIcon(stack.icon);
+  }
+}
+
+export function itemIcon(kind:'material'|'gold'|'xp'){
+  if(kind==='gold') return explorationIcon('icones_atualizados/ouro');
+  if(kind==='xp') return explorationIcon('originais/experiencia');
+  return icon(local('inventory-art/materiais.png'));
 }

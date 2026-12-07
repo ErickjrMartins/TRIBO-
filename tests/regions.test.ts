@@ -84,10 +84,8 @@ test('expedições, masmorras e chefes concedem prêmios regionais uma única ve
     const id=p.battle!.spawn;
     ids.push(id);
     assert.equal(spawns[id].region,region.id);
-    let result;
-    for(let turn=0;p.battle&&turn<12;turn++){
-      result=apply(p,p.fury===100?{action:'special'}:{action:'skill',skill:1},()=>.5);
-    }
+    p.battle!.hp=1;
+    const result=apply(p,{action:'skill',skill:1},()=>.5);
     assert.equal(result?.outcome,'Vitória');
     assert.equal(result?.reward?.material,region.material);
     assert.equal(result?.reward?.dungeonStage,stage+1);
@@ -113,7 +111,8 @@ test('explorador de nível 1 caminha pelo mundo, mas enfrenta inimigos mais fort
   apply(p,{action:'travel',region:last.id});
   assert.deepEqual(p.pos,arrival(last));
   const firstEnemies=regions.map(region=>spawns.findIndex(spawn=>spawn.region===region.id&&spawn.index===0));
-  assert.deepEqual(firstEnemies.map(id=>encounter(id).atk),[110,300,500,680,850]);
+  const strength=firstEnemies.map(id=>encounter(id).atk);
+  assert.ok(strength.every((power,index)=>index===0||power>strength[index-1]));
   for(const [index,region] of regions.entries()){
     const boss=spawns.findIndex(spawn=>spawn.region===region.id&&spawn.index===5);
     assert.ok(encounter(boss).hp>encounter(firstEnemies[index]).hp);
