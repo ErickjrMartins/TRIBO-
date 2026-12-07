@@ -88,4 +88,7 @@ Lia e Aldren oferecem as missões de descoberta e de baú do Vale. Darius oferec
 
 ## Verificações
 
-As verificações incluem `npm run check`, `npm run build` e `npm test` com Chromium em desktop e tela móvel. O pacote Windows inclui o servidor compilado. Testes nativos em Windows e em um aparelho Android são verificações de plataforma pendentes.
+- `npm run check` e `npm run build` passaram.
+- `npm test` passou com **144 testes, sem falhas ou saltos**. A suíte inclui Chromium em desktop e em tela móvel, áudio, animações, escudo e Fúria, além dos testes de regras e persistência no SQLite.
+- O ZIP do Windows passou em `unzip -tq` e o arquivo baixado do GitHub retornou o SHA-256 do pacote original. No servidor compilado do ZIP, o teste percorreu cadastro, criação de campeão, coleta, salvamento do material e carregamento do ícone de experiência.
+- A execução nativa de `Jogar TRIBO.exe` no Windows e a verificação em um aparelho Android permanecem pendentes.
