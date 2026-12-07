@@ -36,7 +36,7 @@ async function audioTrace(page:Page,forceMp3:boolean){
     const arrayBuffer=Response.prototype.arrayBuffer;
     Response.prototype.arrayBuffer=async function(){
       const result=await arrayBuffer.call(this);
-      const match=this.url.match(/\/assets\/([^/]+)-[\w-]+\.(ogg|mp3)$/);
+      const match=this.url.match(/\/assets\/([^/]+?)-[\w-]+\.(ogg|mp3)$/);
       if(match) arrays.set(result,match[1]+'.'+match[2]);
       return result;
     };
