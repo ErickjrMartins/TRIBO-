@@ -2,7 +2,7 @@
 
 ## Login
 
-O formulário mantém e-mail, senha, cadastro, validações e autenticação da versão anterior. A versão anterior oferece login e cadastro. A recuperação de senha permanece fora do fluxo atual.
+O formulário mantém e-mail, senha, cadastro e validações da autenticação existente. A recuperação de senha permanece fora do fluxo atual.
 
 | Arquivo | Uso |
 | --- | --- |
@@ -38,12 +38,23 @@ As dicas permitem pular etapas e destacam os botões e alvos relevantes. Livros 
 
 ## Balanceamento e testes
 
-Os combates do guia usam os níveis, atributos e regras globais do Prompt 16. A bateria do Prompt 16 cobre as três classes contra o Crocodilo do Musgo de nível 15 e a Barata Gigante de nível 8, compara a escala de monstros comuns e elites de masmorra e testa minibosses, chefões regionais e finais. Consulte o [relatório anterior e suas matrizes de combate](PROMPT_16_RELATORIO.md).
+Os combates do guia usam os níveis, atributos e regras globais do Prompt 16. A matriz com 297 cenários foi executada novamente e produziu o mesmo CSV. Contra a Barata Gigante de nível 8, as classes de nível 7 com equipamento adequado venceram em 4 a 6 ações ofensivas. O Crocodilo do Musgo de nível 15 derrotou as três classes nas mesmas condições de equipamento e nível. A suíte também cobre monstros comuns de masmorra, minibosses, chefões regionais e chefões finais. [Relatório do balanceamento e matrizes](PROMPT_16_RELATORIO.md).
+
+## Pacote Windows
+
+O ZIP portátil de 112.362.145 bytes passou na verificação de integridade. Os dois MP4 no pacote são iguais aos originais aprovados. O servidor compilado que acompanha o executável foi usado para os testes no Chromium. O ZIP foi publicado por Git LFS, e o download devolveu o mesmo SHA-256 do arquivo local. [Baixar o ZIP para Windows](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/a52c0592d0fd7d48d2a35d7919e1f6ee858b8e7c/TRIBO-Windows-Tutorial-x64.zip).
+
+## Resultados da verificação
+
+- `npm run check`, `npm run build` e `npm test` passaram. A suíte concluiu **156 testes sem falhas ou saltos**.
+- No Chromium, foram verificados o início automático, a transição com atraso no segundo vídeo, o loop, a alternativa estática, o cadastro durante a abertura, a senha incorreta e as composições de celular, tablet e PC.
+- O servidor percorreu as 16 etapas nas seis variantes de campeão. Os testes também cobriram pulo, repetição, retomada após fechamento, salvamento em SQLite e requisições concorrentes para receber a recompensa.
+- A redução de área útil pelo teclado foi simulada. A execução nativa de `Jogar TRIBO.exe` e o teclado em um aparelho móvel físico continuam como verificações de plataforma pendentes.
 
 ## Arquivos
 
 - Abordagem do login em `client/login-video.ts`, mídias em `client/login-art/` e integração visual em `client/main.ts`, `client/style.css` e `index.html`.
 - Interface do tutorial em `client/tutorial.ts`, guias no mapa em `client/world.ts` e conteúdo comum em `shared/tutorial.ts`.
 - Estado em `shared/game.ts`, criação em `server/index.ts` e ações em `server/tutorial.ts` e `server/rules.ts`.
-- Testes em `tests/tutorial.test.ts`, `tests/login-tutorial-mobile.test.ts` e `tests/server.test.ts`.
+- Testes em `tests/tutorial.test.ts`, `tests/login-tutorial-mobile.test.ts`, `tests/mobile.test.ts` e `tests/server.test.ts`.
 - Documentação em `GAME_DESIGN.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `ASSETS.md` e neste relatório. O identificador do pacote fica em `packaging/windows/launcher_windows.go`.

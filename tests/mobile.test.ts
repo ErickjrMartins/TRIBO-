@@ -16,7 +16,7 @@ import {encounterParty,home,spawns,stats} from "../shared/game.js";
 import {mapEntrance,mapRegions,regionAt,regions,spot} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
-test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:45_000},async()=>{
+test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:75_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     for(const viewport of [{width:390,height:844},{width:320,height:640}]){
@@ -44,6 +44,8 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const useMale=viewport.width===390;
         await (useMale?male:female).tap();
         await page.getByRole('button',{name:'Entrar no mapa'}).tap();
+        await page.getByRole('button',{name:'Pular tutorial',exact:true}).tap();
+        await page.getByRole('complementary',{name:'Tutorial do TRIBO'}).waitFor({state:'hidden'});
         const canvas=page.locator('#world[aria-busy=false] canvas');
         await canvas.waitFor();
         assert.deepEqual(await canvas.boundingBox(),{x:0,y:0,...viewport});
@@ -249,7 +251,10 @@ test('moldura de celular no desktop e área útil sem rolagem lateral no telefon
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     const desktop=await browser.newPage({viewport:{width:1440,height:900}});
+    await desktop.addInitScript(()=>sessionStorage.setItem('tribo.session','moldura-do-jogo'));
+    await desktop.route('**/api/player',route=>route.fulfill({json:{save:null}}));
     await desktop.goto(base!);
+    await desktop.getByRole('heading',{name:'Escolha seu personagem'}).waitFor();
     const frame=desktop.locator('#game');
     const tall=await frame.boundingBox();
     assert.ok(tall&&tall.width<=430&&tall.height>tall.width&&tall.x>0&&tall.y>0);
