@@ -1,4 +1,5 @@
-import {explorePoints,type ExplorePoint} from '../shared/exploration.js';
+import {currentTutorialStep,openingEnemy} from '../shared/tutorial.js';
+import {explorePoints,resourcePoints,type ExplorePoint} from '../shared/exploration.js';
 import {preloadResources,resourceTexture} from './exploration-art.js';
 import {npcDefinition,npcIds,type NpcId} from '../shared/npcs.js';
 import {npcTexture,preloadNpcs} from './npc-art.js';
@@ -22,9 +23,10 @@ import treeArt from './map-art/freixo.webp';
 import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
 import cryptArt from './map-art/cripta.webp';
-import {dungeonSpawn,encounter,spawnRank, home, monsters, spawns, type Player, type Point} from '../shared/game.js';
+import {distance,dungeonSpawn,encounter,spawnRank, home, monsters, spawns, type Player, type Point} from '../shared/game.js';
 import {landmarks,type Landmark,type Presence} from '../shared/adventure.js';
 import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js';
+import {innAt} from '../shared/services.js';
 
 const tile=32;
 const initialZoom=1.05;
@@ -93,6 +95,7 @@ export class World extends Phaser.Scene {
   private missionNpcs:MissionRegion[]=[];
   private people:(Phaser.GameObjects.Ellipse|Phaser.GameObjects.Image|Phaser.GameObjects.Text)[]=[];
   onNpc=(id:NpcId)=>{};
+  private tutorialMarker?:Phaser.GameObjects.Text;
   private missionSignature='';
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
@@ -696,6 +699,38 @@ export class World extends Phaser.Scene {
     }
   }
 
+  updateTutorialTarget(p:Player,now:number){
+    const step=p.dungeon||p.battle?undefined:currentTutorialStep(p.tutorial);
+    let target:Point|undefined;
+    if(step==='npc') target=npcDefinition('aldren').position;
+    else if(step==='inn') target=innAt(p.pos);
+    else if(step==='forge'){
+      const region=regionAt(p.pos);
+      target=region?spot(region,'forge'):landmarks.forge;
+    }else if(step==='fight'||step==='attack'||step==='skill'||step==='victory'){
+      let best=Infinity;
+      for(const [id] of spawns.entries()){
+        if((p.respawn[id]??0)>now||!openingEnemy(p,id)) continue;
+        const point=spawnPosition(p,id);
+        const gap=distance(p.pos,point);
+        if(gap<best){best=gap;target=point;}
+      }
+    }else if(step==='gather'){
+      let best=Infinity;
+      for(const site of resourcePoints){
+        if((p.exploration?.resources?.[site.id]??0)>now||regionAt(site.position)!==regionAt(p.pos)) continue;
+        const gap=distance(p.pos,site.position);
+        if(gap<best){best=gap;target=site.position;}
+      }
+    }
+    if(!target){this.tutorialMarker?.setVisible(false);return;}
+    const {x,y}=center(target);
+    const marker=this.tutorialMarker??=this.add.text(0,0,'▼',{
+      fontFamily:'system-ui',fontSize:'19px',color:'#ffe5a0',stroke:'#21170b',strokeThickness:4,
+    }).setOrigin(.5,1).setDepth(3605);
+    marker.setPosition(x,y-42).setVisible(true);
+  }
+
   updateState(p:Player,path:Point[]=[],now=Date.now()){
     const run=p.dungeon?.run;
     this.updateInterior(run);
@@ -703,6 +738,7 @@ export class World extends Phaser.Scene {
     if(run) path=path.map(indoorPoint);
     this.updateMissions(p,now);
     this.updateExploration(p,now);
+    this.updateTutorialTarget(p,now);
     this.landmarks.get('ranger')?.setText('Lia');
     const key=figureKey(p.class,p.female);
     const spawn=center(position);

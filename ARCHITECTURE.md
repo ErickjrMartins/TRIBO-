@@ -45,3 +45,9 @@ O campo opcional `missions` do personagem salva aceitação, objetivos, objetos 
 O save opcional `exploration` armazena pilhas naturais, coleta em curso, recargas e registros de baús e visitas. A coleta começa com o prazo calculado no servidor e só pode ser finalizada no raio do ponto e após o horário de término. Outra ação confirmada encerra o prazo. O fluxo de revisão do save protege coleta, preparação de poções, pagamentos e recompensas contra envios concorrentes.
 
 A mesma definição de item atende mochila, lojas, combate, forja, diário e recompensas. As referências de arte estão no cliente, independentes dos atributos e dos IDs dos saves. O campo opcional de profundidade associa as criptas antigas ao perfil da sala e conserva a vida restante de combates já iniciados.
+
+## Tutorial persistente
+
+`shared/tutorial.ts` define as 16 etapas, a elegibilidade do encontro inicial e os textos de ajuda. `server/tutorial.ts` registra etapas após ações bem-sucedidas, valida consultas e habilita a conclusão única. A propriedade opcional `tutorial` faz parte do estado do campeão e usa o controle de revisões existente de `/api/player/action`. Campeões anteriores mantêm seu estado. A criação no servidor oferece o tutorial aos campeões novos.
+
+`client/login-video.ts` controla o uso dos vídeos oficiais, o primeiro quadro do loop, a contingência estática e a liberação das duas mídias. Os vídeos ficam sem áudio e o mesmo gerenciador coordena a trilha de exploração e a de batalha.

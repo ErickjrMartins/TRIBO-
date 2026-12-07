@@ -1,3 +1,4 @@
+import {tutorialProgress} from '../shared/tutorial.js';
 import {syncMissionDay} from '../shared/missions.js';
 import {migrateFury} from '../shared/game.js';
 import {migrateSupplyEffects} from './consumables.js';
@@ -150,6 +151,7 @@ api.post('/api/player',async(req,res)=>{
   }
   const owner=res.locals.owner;
   const player=newPlayer(name.trim(),job as Class,female);
+  player.tutorial=tutorialProgress('offered');
   syncMissionDay(player,Date.now());
   const raw=JSON.stringify(player);
   const inserted=postgres?

@@ -1,3 +1,4 @@
+import {recordTutorialAction,tutorialAction,tutorialPrevious} from './tutorial.js';
 import {debitIngredients,explorationAction,isGatherAction,recordExplorationRoute} from './exploration.js';
 import {gatheringForgeRecipes} from '../shared/exploration.js';
 import {combatBalance} from '../shared/combat-balance.js';
@@ -166,13 +167,16 @@ function rollStrike(
 }
 
 export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()){
+  const previous=tutorialPrevious(p,now);
   const result=applyAction(p,input,random,now);
-  if(p.exploration?.pending&&!isGatherAction(input.action)) delete p.exploration.pending;
+  recordTutorialAction(p,input,previous,result);
+  if(p.exploration?.pending&&!isGatherAction(input.action)&&!String(input.action).startsWith('tutorial')) delete p.exploration.pending;
   return result;
 }
 
 function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number) {
-  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true}={path:[],events:[],outcome:'',feedback:[]};
+  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
+  if(tutorialAction(p,input,now,result)) return result;
   if(p.missions) syncMissionDay(p,now);
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;

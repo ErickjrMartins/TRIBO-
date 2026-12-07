@@ -1,3 +1,4 @@
+import {tutorialGold,tutorialSteps} from '../shared/tutorial.js';
 import {resourcePoints} from '../shared/exploration.js';
 import {npcDefinition} from '../shared/npcs.js';
 import {missionNpc,missionObjects} from '../shared/missions.js';
@@ -453,7 +454,21 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.ok(afterGather.state.exploration.resources[node.id]>Date.now());
     assert.equal((await act({action:'gatherStart',id:node.id,revision:continued})).status,400);
 
-
+    assert.equal((await act({action:'tutorialReplay',confirm:true,revision:continued++})).status,200);
+    for(const step of tutorialSteps.slice(0,-1)){
+      assert.equal((await act({action:'tutorialSkipStep',step,revision:continued++})).status,200);
+    }
+    const finish={action:'tutorialFinish',revision:continued++};
+    const awarded=await Promise.all([act(finish),act(finish)]);
+    assert.deepEqual(awarded.map(response=>response.status).sort(),[200,409]);
+    await stop();
+    await start();
+    const tutorial=(await call('/player')).data.save;
+    assert.equal(tutorial.revision,continued);
+    assert.equal(tutorial.state.tutorial.mode,'complete');
+    assert.equal(tutorial.state.tutorial.rewardClaimed,true);
+    assert.equal(tutorial.state.gold,afterGather.state.gold+tutorialGold);
+    assert.equal((await act({...finish,revision:continued})).status,400);
 
   }finally{
     await stop();

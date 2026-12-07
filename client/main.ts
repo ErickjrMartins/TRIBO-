@@ -1,3 +1,6 @@
+import {loginBackdrop} from './login-video.js';
+import {helpTopics,lessonTarget,tutorialUI} from './tutorial.js';
+import {classIntroductions,contextLessons,currentTutorialStep,difficultyLesson,difficultyNames,openingEnemy,type TutorialContext} from '../shared/tutorial.js';
 import {discoveries,explorationChests,gatheringForgeRecipes,potionRecipes,type ExplorePoint,type ResourcePoint} from '../shared/exploration.js';
 import {explorationIcon} from './exploration-art.js';
 import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedback.js';
@@ -61,8 +64,10 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
+let stopLogin:(()=>void)|undefined;
+const coach=tutorialUI(document.querySelector<HTMLElement>('#game')!,text,button,sendTutorial);
 let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
 let online=false;
@@ -238,7 +243,7 @@ async function act(action:string,data:object={},after?:()=>void){
     if(result.events.length) inform(result.events.join(' '));
     if(result.reward) showVictory(result.reward,result.events);
     else if(result.treasure) showTreasure(result.treasure);
-    else if(result.tutorial) showDungeonTutorial();
+    else if(result.tutorial||result.context==='dungeon') showDungeonTutorial();
     else if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
     after?.();
   });
@@ -254,19 +259,29 @@ function logout(){
     render();
   });
 }
+function leaveLogin(){
+  if(!stopLogin) return;
+  stopLogin();
+  stopLogin=undefined;
+  shell.append(notice);
+}
 function login(){
+  if(stopLogin) return;
   screen.innerHTML=`
-    <section class="entry">
-      <div class="landscape" aria-hidden="true"><span>✦</span><i></i><b></b></div>
-      <h1>Entre no Vale</h1>
-      <p>Explore a floresta, enfrente criaturas e encontre o seu próximo equipamento.</p>
-      <form>
-        <label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
-        <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Mínimo de 8 caracteres"></label>
-        <div class="row"><button type="submit" value="login">Entrar</button><button type="submit" value="register" class="secondary">Criar conta</button></div>
-      </form>
+    <section class="login-entry">
+      <div class="login-art" aria-hidden="true"></div>
+      <div class="login-viewport">
+        <form class="login-form" aria-label="Entre no Vale">
+          <h1>Entre no Vale</h1>
+          <label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
+          <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Mínimo de 8 caracteres"></label>
+          <div class="row"><button type="submit" value="login">Entrar</button><button type="submit" value="register" class="secondary">Criar conta</button></div>
+        </form>
+      </div>
     </section>`;
   const form=screen.querySelector('form')!;
+  form.append(notice);
+  stopLogin=loginBackdrop(screen.querySelector('.login-art')!,screen.querySelector('.login-viewport')!);
   form.onsubmit=event=>{
     event.preventDefault();
     const which=(event as SubmitEvent).submitter as HTMLButtonElement;
@@ -275,6 +290,7 @@ function login(){
       if(!reply.token){inform(reply.message??'Cadastro recebido.');return;}
       token=reply.token;
       sessionStorage.setItem('tribo.session',token);
+      leaveLogin();
       save=(await api('/player')).save??null;
       inform('');
       render();
@@ -301,7 +317,7 @@ function choose(){
     const portrait=figure(job,female);
     portrait.className='portrait';
     portrait.setAttribute('aria-hidden','true');
-    card.append(portrait,text('strong',female?c.feminine:c.name),text('small',c.skills[0]));
+    card.append(portrait,text('strong',female?c.feminine:c.name),text('small',c.skills[0]),text('span',classIntroductions[job],'choice-description'));
     cards.push(card);
     grid.append(card);
   }
@@ -309,7 +325,7 @@ function choose(){
     if(!selected){inform('Escolha um personagem.');return;}
     const reply=await api('/player','POST',{name:name.value,...selected});
     save=reply.save!;
-    inform('Toque no terreno para andar. Toque em um monstro para vê-lo.');
+    inform(save.state.tutorial?'':'Toque no terreno para andar. Toque em um monstro para vê-lo.');
     render();
   })),button('Sair',logout,'secondary'));
 }
@@ -347,6 +363,9 @@ function openBackpack(slot?:EquipmentSlot){
     view.prepend(status);
   }
   show(slot?'Mochila · '+slot:'Mochila',[view,...(slot?[button('Voltar ao Campeão',championPanel,'secondary')]:[])]);
+  if(currentTutorialStep(p.tutorial)==='bag') addLessonToDialog('bag','Conferi a mochila',[
+    'Use os filtros para localizar as peças e as poções. Abra um item para conferir seus atributos.',
+  ]);
   const training=missionView(p,'preparando-campeao',serverNow());
   if(!p.battle&&!p.dungeon&&training?.record&&training.state!=='claimed'&&!training.progress[0]) void act('missionBag');
 }
@@ -429,6 +448,7 @@ function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
     notes.push(sell(1,'Vender 1'));
     if(quantity>1) notes.push(sell(quantity,'Vender pilha'));
   }
+  if(!learn.disabled&&!shopView) notes.unshift(...contextHelp('books',book.id));
   show(book.name,[...notes,learn,favoriteButton(book.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')],'Fechar',shopView?p.gold:undefined);
 }
 function recoveryBox(){
@@ -570,7 +590,7 @@ function openInn(title:string,target:Point){
     const [maxHp,maxMp]=stats(p);
     show(title,[text('p',rested?'Vida e mana restauradas.':'Descanse para recuperar toda a vida e a mana.'),
       meter('HP',p.hp,maxHp,'hp'),meter('MP',p.mp,maxMp,'mp'),
-      button('Descansar',()=>void act('rest',{},()=>open(true)))]);
+      lessonTarget(button('Descansar',()=>void act('rest',{},()=>open(true))),'inn')]);
   };
   walkToService(target,()=>{open();recordMissionVisit('inn');});
 }
@@ -642,6 +662,9 @@ function upgradeDetails(id:string,back:()=>void){
     notes.push(buy,text('h3','Alternativa com recursos naturais'),...ingredients.map(([id,count])=>ingredientLine(id,count)),alternate);
   }else if(reason) notes.push(text('p',reason));
   show(itemName(item),[...notes,button('Voltar aos equipamentos',back,'secondary')]);
+  if(plan&&material&&currentTutorialStep(p.tutorial)==='forge') addLessonToDialog('forge','Conferi o orçamento',[
+    'Compare o ganho previsto com o custo e os materiais. Você pode voltar quando tiver o necessário.',
+  ],id);
 }
 
 function socketDetails(id:string,back:()=>void,key?:SocketGem){
@@ -787,7 +810,7 @@ function useSupplyButton(p:Player,key:Supply,quantity:number,label:string,after?
   },'secondary');
   use.disabled=!!reason;
   if(reason) use.append(text('small',' · '+reason));
-  return use;
+  return product.effect.kind==='restore'&&product.effect.resource==='hp'?lessonTarget(use,'potion'):use;
 }
 function purchaseSupplyDetails(key:Supply,back:()=>void){
   const p=save!.state;
@@ -1021,6 +1044,9 @@ function showVictory(reward:Reward,events:string[]){
   if(reward.expedition) notes.push(expeditionCompletion(reward.expedition));
   if(p.dungeon&&!p.dungeon.run) notes.push(button('Ver próxima etapa',()=>regionAt(p.pos)?regionalService('dungeon'):openLandmark('dungeon')));
   show('Vitória',notes,'Continuar aventura');
+  if(currentTutorialStep(p.tutorial)==='victory'&&p.tutorial?.wonOpeningBattle) addLessonToDialog('victory','Conferi os ganhos',[
+    'XP aumenta seu nível. O ouro pode ser usado em lojas e no ferreiro. Os itens recebidos vão para a mochila.',
+  ]);
 }
 
 const legacyMissionProgress=(p:Player,region:MissionRegion)=>region==='vale'?p.quest:
@@ -1132,7 +1158,7 @@ function questDetails(key:string,back:()=>void){
   const who=issuer?npcDefinition(issuer):missionNpc(mission.region);
   const reopen=()=>questDetails(key,back);
   const perform=(action:string,label:string,secondary=false)=>
-    button(label,()=>void act(action,{id:key},reopen),secondary?'secondary':'');
+    lessonTarget(button(label,()=>void act(action,{id:key},reopen),secondary?'secondary':''),'mission');
   const caption=text('p',missionCategory[mission.category]+' · '+missionStatus[state],'quest-renewal');
   caption.prepend(questIcon(missionKindIcon(view)));
   const goals=text('ul','','quest-goals');
@@ -1267,8 +1293,8 @@ function exploreDialog(site:ExplorePoint){
     const notes=[explorationIcon('recursos_mapa/'+site.art,'explore-portrait'),
       text('p',site.quantity+' × '+stack.name+' · '+site.time/1000+' s de coleta')];
     if(wait>0) notes.push(text('p','Esgotado · Reaparece em '+wait+' s.'));
-    else notes.push(button(progress?.pending?.id===site.id?'Retomar coleta':'Coletar',()=>
-      void act('gatherStart',{id:site.id},()=>gatherProgress(site))));
+    else notes.push(lessonTarget(button(progress?.pending?.id===site.id?'Retomar coleta':'Coletar',()=>
+      void act('gatherStart',{id:site.id},()=>gatherProgress(site))),'gather'));
     show(site.name,notes);
   }else if(site.kind==='chest'){
     const when=progress?.chests?.[site.id];
@@ -1326,7 +1352,7 @@ function alchemyDetails(key:Supply,back:()=>void){
 function speakToNpc(id:NpcId){
   const npc=npcDefinition(id);
   walkToService(npc.position,()=>{
-    if(save!.state.npcsMet?.includes(id)) npcDialogue(id);
+    if(save!.state.npcsMet?.includes(id)&&!(id==='aldren'&&currentTutorialStep(save!.state.tutorial)==='npc')) npcDialogue(id);
     else void act('npcTalk',{id},()=>npcDialogue(id,true));
   });
 }
@@ -1462,9 +1488,8 @@ function expeditionDoor(id:DungeonId){
 
 function showDungeonTutorial(){
   show('Sua primeira masmorra',[
-    text('p','Ande até o inimigo e escolha Enfrentar. A vitória libera a passagem.'),
-    text('p','Abra baús para encontrar recompensas e use as poções da mochila quando precisar.'),
-    text('p','Derrote o chefão final e use o portal para voltar ao mapa.'),
+    text('p',contextLessons.dungeon.tip),
+    text('p','Ande até o inimigo e escolha Enfrentar. A vitória libera a passagem. Confira o objetivo junto ao número da sala.'),
   ],'Começar a explorar');
 }
 
@@ -1630,6 +1655,12 @@ function inspect(id:number){
     if(gap<=1) void act('fight',{spawn:id});
     else void act('move',position).then(()=>inspect(id));
   });
+  if(openingEnemy(player,id)) lessonTarget(fight,'fight');
+  const difficultyNotes=()=>{
+    if(gap<=1&&currentTutorialStep(player.tutorial)==='difficulty'&&(player.respawn[id]??0)<=serverNow()){
+      addLessonToDialog('difficulty','Comparei a dificuldade',[difficultyNames,difficultyLesson],id);
+    }
+  };
   const portrait=encounterArt(id);
   void preloadHeroBattleArt(player);
   portrait.className='encounter-art';
@@ -1644,6 +1675,7 @@ function inspect(id:number){
     show('Grupo de '+party.length+' inimigos',[portrait,text('p',difficulty),odds,
       ...party.map(member=>text('p',member.name+' · Nv. '+member.level)),
       text('p',party.reduce((sum,member)=>sum+member.xp,0)+' XP · '+party.reduce((sum,member)=>sum+member.gold,0)+' ouro'),fight]);
+    difficultyNotes();
     return;
   }
   const category=enemyCategory(m.tier,rank,spawn.challenge?.category==='miniboss');
@@ -1656,7 +1688,9 @@ function inspect(id:number){
   if(tag.icon) info.prepend(tag.icon+' ');
   const rewards=[m.xp+' XP',m.gold+' ouro',...(material?[bossMaterials[material].name]:[]),
     boss&&!spawn.challenge?'equipamento garantido':'chance de equipamento'];
-  const notes=[portrait,info,text('p',rewards.join(' · ')),odds];
+  const available=(player.respawn[id]??0)<=serverNow();
+  const contextual=gap<=1&&available?category==='elite'?'elite':specialEncounter?'boss':undefined:undefined;
+  const notes=[portrait,info,text('p',rewards.join(' · ')),odds,...(contextual?contextHelp(contextual,id):[])];
   if(specialEncounter&&gapInLevels>=5) notes.push(text('p',
     'Atenção! Este inimigo é mais poderoso que seu campeão. Melhore seu nível e equipamentos antes de enfrentá-lo.','enemy-warning'));
   if(specialEncounter){
@@ -1668,6 +1702,7 @@ function inspect(id:number){
   if(remaining>0) notes.push(text('p','Disponível novamente em '+Math.ceil(remaining/60_000)+' min.'));
   else notes.push(fight);
   show(m.name+' · Nv. '+m.level,notes,specialEncounter?'Voltar':'Fechar');
+  difficultyNotes();
 }
 function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   const action=button(label,run,'battle-action'+(primary?' primary':''));
@@ -1950,8 +1985,8 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   }
   quick.disabled=!first||p.mp<first.cost;
   actions.append(
-    quick,
-    battleButton('Atacar','⚔',()=>void act('attack')),
+    lessonTarget(quick,'skill'),
+    lessonTarget(battleButton('Atacar','⚔',()=>void act('attack')),'attack'),
     battleButton('Habilidades','✦',()=>{
       const abilities=selected.map(s=>{
         const rank=p.skillRanks?.[s.index]??0;
@@ -1963,7 +1998,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
       show('Habilidades',abilities.length?abilities:[text('p','Nenhuma habilidade selecionada.')]);
     }),
     battleButton('Defender','◈',()=>void act('defend')),
-    battleButton('Itens','✚',()=>{
+    lessonTarget(battleButton('Itens','✚',()=>{
       const choices=supplyKeys.flatMap(key=>{
         const amount=stackQuantity(p,stackDefinition(supplyId(key))!);
         if(!amount) return [];
@@ -1973,7 +2008,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
         return [option];
       });
       show('Itens',choices.length?choices:[text('p','A mochila está sem consumíveis.')]);
-    }),
+    }),'potion'),
     battleButton('Fugir','➜',()=>void act('flee')),
   );
   content.append(top,log,stage,actions);
@@ -2015,6 +2050,56 @@ function audioSettings(){
   show('Configurações de áudio',[fields,button('Voltar ao menu',openMapMenu,'secondary')]);
 }
 
+function sendTutorial(action:string,data:object={},after?:()=>void){
+  if(!save) return;
+  void run(async()=>{
+    const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
+    save=reply.save!;
+    if(reply.result?.events.length){
+      inform(reply.result.events.join(' '));
+      render();
+    }else syncTutorial();
+    after?.();
+  });
+}
+
+function syncTutorial(){
+  coach.sync(save?.state);
+  if(ready&&save) scene?.updateTutorialTarget(save.state,serverNow());
+}
+
+function addLessonToDialog(step:'bag'|'forge'|'difficulty'|'victory',label:string,lines:string[],id?:string|number){
+  const note=text('section','','tutorial-context');
+  const confirm=button(label,()=>sendTutorial('tutorialInspect',{step,id},()=>note.remove()),'secondary');
+  note.append(...lines.map(line=>text('p',line)),confirm);
+  modal.querySelector('.dialog-body')?.prepend(note);
+}
+
+function contextHelp(context:Exclude<TutorialContext,'dungeon'>,id:string|number){
+  if(save!.state.tutorial?.contexts.includes(context)) return [];
+  const note=text('section','','tutorial-context');
+  const lesson=contextLessons[context];
+  note.append(text('h3',lesson.title),text('p',lesson.tip),
+    button('Entendi',()=>sendTutorial('tutorialContext',{context,id},()=>note.remove()),'secondary'));
+  return [note];
+}
+
+function openHelp(){
+  const topics=text('div','','help-topics');
+  for(const [title,...lines] of helpTopics()){
+    const category=document.createElement('details');
+    category.append(text('summary',title),...lines.map(line=>text('p',line)));
+    topics.append(category);
+  }
+  const replay=button('Repetir tutorial',()=>show('Repetir o tutorial?',[
+    text('p','Seu campeão, equipamentos e missões serão preservados. A recompensa do tutorial pode ser recebida uma vez.'),
+    button('Confirmar e repetir',()=>sendTutorial('tutorialReplay',{confirm:true},()=>modal.close())),
+    button('Voltar à ajuda',openHelp,'secondary'),
+  ],'Cancelar'),'secondary');
+  replay.disabled=Boolean(save!.state.dungeon||save!.state.battle);
+  show('Tutorial e Ajuda',[topics,replay,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
 function openMapMenu(){
   const inExpedition=Boolean(save?.state.dungeon?.run);
   show('Menu do mapa',[
@@ -2023,6 +2108,7 @@ function openMapMenu(){
     button('História de Eldrath',()=>openStory(),'secondary'),
     ...(inExpedition?[]:[button('Descobertas',openExplorationLog,'secondary')]),
     button('Configurações de áudio',audioSettings,'secondary'),
+    button('Tutorial e Ajuda',openHelp,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
     ...(inExpedition?[]:[button('Hospedaria',()=>{
@@ -2038,7 +2124,10 @@ function render(path:Point[]=[]){
   const wasBattling=!arena.hidden;
   const boardWasHidden=board.hidden;
   const battling=Boolean(save?.state.battle);
-  gameAudio.scene(battling?'batalha':save?'exploracao':'silent');
+  gameAudio.scene(battling?'batalha':'exploracao');
+  document.body.classList.toggle('in-login',!token);
+  if(token) leaveLogin();
+  syncTutorial();
   arena.hidden=!battling;
   shell.inert=battling;
   document.body.classList.toggle('in-battle',battling);
@@ -2150,7 +2239,7 @@ function render(path:Point[]=[]){
   camera.append(angle,unzoom,center,zoom);
   const shortcuts=text('nav','','map-shortcuts');
   shortcuts.setAttribute('aria-label','Navegação do jogo');
-  const character=battleButton('Campeão','♜',championPanel);
+  const character=lessonTarget(battleButton('Campeão','♜',championPanel),'equip');
   for(const [label,glyph,run] of [
     ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','',()=>journal()],
     ...(expedition?[]:[[p.dungeon?'Cripta':'Loja',p.dungeon?'◈':'◉',()=>regionAt(p.pos)?
@@ -2158,7 +2247,12 @@ function render(path:Point[]=[]){
     ['Menu','☰',openMapMenu],
   ] as const){
     const shortcut=battleButton(label,glyph,run);
-    if(label==='Missões') shortcut.prepend(questIcon('diario_missoes'));
+    if(label==='Missões'){
+      lessonTarget(shortcut,'mission');
+      shortcut.prepend(questIcon('diario_missoes'));
+    }
+    if(label==='Inventário') lessonTarget(shortcut,currentTutorialStep(p.tutorial)==='potion'?'potion':'bag');
+    if(label==='Menu') lessonTarget(shortcut,'inn');
     shortcuts.append(shortcut);
   }
   shortcuts.prepend(character);

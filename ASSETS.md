@@ -141,3 +141,7 @@ Os demais efeitos são clique, baú, recompensa de missão, vitória, derrota, d
 `client/exploration-art/` contém os PNGs transparentes usados do ZIP em `recursos_mapa/`, `materiais/`, `icones_atualizados/` e `pocoes/`. As folhas de origem dos ícones novos de `originais/` foram geradas para o TRIBO. Os arquivos foram separados por sprite, centralizados e exportados em 264 × 264. Isso inclui os cinco cajados coloridos com os quais saves anteriores podem equipar o campeão.
 
 Os PNGs de baús e descoberta reutilizam o conjunto de masmorras disponível. Os itens com imagens próprias recentes mantêm as referências anteriores. `client/item-icon.ts` e `client/consumable-images.ts` concentram os mapas de referência.
+
+## Prompt 17 · Vídeos oficiais de login
+
+`client/login-art/` contém os dois MP4 H.264 de 720 × 1280 e 24 fps, e o PNG de prévia enviados no ZIP. Os MP4 são utilizados byte a byte como recebidos. O PNG `TRIBO_Login_6_Campeoes_Ultimo_Quadro.png` foi extraído do fim da abertura para a troca de vídeo. A prévia é a alternativa para carregamento, movimento reduzido e falha do vídeo inicial.

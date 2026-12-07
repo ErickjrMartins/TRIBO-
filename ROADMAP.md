@@ -24,3 +24,4 @@
 - [x] **14/24 · Missões principais, secundárias e diárias**. 30 missões permanentes em oito áreas, três diárias por período, entrega a NPCs, objetos protegidos, diário e acompanhamento persistente no mapa. As missões anteriores conservam seus registros.
 - [x] **15/24 · NPCs, história e áudio**. Doze NPCs, seis capítulos de Eldrath vinculados às missões existentes, duas trilhas, efeitos por arma, habilidade e criatura, e ajustes de áudio persistentes.
 - [x] **16/24 · Balanceamento, ícones e exploração**. Curva comum com perfis de categoria e masmorra, dificuldade na ficha, arte atualizada de itens, 28 recursos com recarga, nove baús, sete descobertas e receitas alternativas.
+- [x] **17/24 · Login animado e tutorial interativo**. Abertura e loop oficiais com os seis campeões, 16 etapas retomáveis, quatro ajudas contextuais e Central de Ajuda com 13 assuntos.

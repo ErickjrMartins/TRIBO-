@@ -1628,3 +1628,11 @@ Monstros, chefões e masmorras seguem a curva configurada em `shared/combat-bala
 Na exploração, toque em um recurso, caminhe até ele e selecione **Coletar**. As ervas levam dois segundos, a madeira leva três, e os minérios e cristais levam quatro. Cada recarga é salva por personagem. Baús únicos registram a abertura e baús renováveis exibem a próxima disponibilidade. Descobertas são registradas ao passar perto do local pela primeira vez e podem ser lidas pelo menu.
 
 Elara usa os materiais coletados em receitas de cinco poções já cadastradas. Dorian aceita uma receita alternativa de coleta em cada grau da forja. Lia, Aldren e Darius usam os registros da exploração no diário. Veja o [relatório do Prompt 16](PROMPT_16_RELATORIO.md) para a lista de áreas e a comparação de combate.
+
+## Prompt 17/24 · Login animado e tutorial interativo
+
+A tela de login exibe os seis campeões com os vídeos oficiais na proporção 9:16. A abertura de 12 segundos toca uma vez. O trecho de quatro segundos começa em seguida e fica em loop até a autenticação. O formulário fica na região inferior da composição e pode ser usado durante toda a abertura. A imagem estática atende a preferência por movimento reduzido e falhas de mídia. A trilha de exploração usa os controles de áudio existentes.
+
+Um campeão novo recebe a opção de iniciar ou pular o tutorial. As 16 etapas usam as ações já disponíveis no jogo. Depois de conversa e combate, o guia ensina mochila, equipamentos, poções, hospedaria, ferreiro, missões, dificuldade e coleta. O jogo registra as etapas concluídas e ignoradas. A conclusão paga 30 ouro uma vez por campeão. O guia contextual aparece quando o jogador alcança livros compatíveis, elites, minibosses, chefões e masmorras.
+
+Em **Menu → Tutorial e Ajuda**, o jogador pode abrir os 13 assuntos de referência e confirmar uma repetição do tutorial. Campeões de versões anteriores podem usar a ajuda no mesmo menu. O tutorial usa os atributos comuns do jogo desde a primeira batalha. Consulte o [relatório do Prompt 17](PROMPT_17_RELATORIO.md).
