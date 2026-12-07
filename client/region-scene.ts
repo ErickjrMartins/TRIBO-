@@ -1,3 +1,4 @@
+import {missionNpc} from '../shared/missions.js';
 import {dungeonForRegion,dungeonInfo} from '../shared/dungeons.js';
 import {doorTexture} from './dungeon-art.js';
 import type Phaser from 'phaser';
@@ -96,11 +97,11 @@ export class RegionalMap{
       const dungeon=id==='dungeon'?dungeonForRegion(region.id):undefined;
       if(id==='forge'){
         this.stations.push(...drawMapForge(this.scene,x,y,52));
-      }else if(id==='quest'&&!expansion){
+      }else if(id==='quest'){
         const person=this.scene.add.image(x,y,'arqueiro-f').setDepth(y);
         person.setScale(30/person.height);
         this.stations.push(person);
-      }else if(id!=='quest'){
+      }else{
         const key=dungeon?doorTexture(dungeon):!expansion?region.id+'/'+serviceArt[id]:
           id==='portal'?'freixo-crypt':id==='shop'?'freixo-shop':
           id==='inn'?(region.id==='pantano'?region.id+'/cabana':'freixo-camp'):
@@ -116,11 +117,9 @@ export class RegionalMap{
         }
       }
       if(id!=='secret'&&!(id==='boss'&&expansion)){
-        const reserved=expansion&&id==='quest';
-        const caption=dungeon?dungeonInfo(dungeon).name:reserved?'Futuras missões':
-          (id==='quest'?'! ':'')+services[id].label;
+        const caption=dungeon?dungeonInfo(dungeon).name:id==='quest'?missionNpc(region.id).name:services[id].label;
         const label=this.scene.add.text(x,y+13,caption,
-          {fontSize:'11px',color:reserved?'#dbdbc8':'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
+          {fontSize:'11px',color:'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
         this.stations.push(label);
       }
     }

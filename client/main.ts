@@ -1,3 +1,7 @@
+import {activeMissionObjects,missionBalance,missionCategory,missionNpc,missionRegionName,missionRegions,missionRewardItems,
+  missionStatus,missionView,missionsFor,nearMissionNpc,nextMissionRenewal,
+  type MissionCategory,type MissionObject,type MissionRegion,type MissionView} from '../shared/missions.js';
+import {questIcon} from './quest-art.js';
 import {
   dungeonForRegion,dungeonInfo,dungeonKeys,dungeonObjective,dungeonRoom,dungeonRoute,gateStatus,roomObjects,roomPoints,
   type DungeonId,type DungeonInteract,type DungeonRun,type DungeonTreasure,
@@ -60,6 +64,7 @@ let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let serviceArrival:(()=>void)|undefined;
 let respawnTimer:number|undefined;
+let missionTimer:number|undefined;
 let serverClockOffset=0;
 const serverNow=()=>Date.now()+serverClockOffset;
 let battleHero:{key:string;element:HTMLPictureElement|HTMLImageElement}|undefined;
@@ -305,6 +310,8 @@ function openBackpack(slot?:EquipmentSlot){
     view.prepend(status);
   }
   show(slot?'Mochila · '+slot:'Mochila',[view,...(slot?[button('Voltar ao Campeão',championPanel,'secondary')]:[])]);
+  const training=missionView(p,'preparando-campeao',serverNow());
+  if(!p.battle&&!p.dungeon&&training?.record&&training.state!=='claimed'&&!training.progress[0]) void act('missionBag');
 }
 function confirmBagExpansion(){
   const p=save!.state;
@@ -535,7 +542,7 @@ function openInn(title:string,target:Point){
       meter('HP',p.hp,maxHp,'hp'),meter('MP',p.mp,maxMp,'mp'),
       button('Descansar',()=>void act('rest',{},()=>open(true)))]);
   };
-  walkToService(target,open);
+  walkToService(target,()=>{open();recordMissionVisit('inn');});
 }
 
 function openForge(title:string){
@@ -549,6 +556,7 @@ function openForge(title:string){
   socket.prepend(forgeImage('socket'),' ');
   trade.prepend(forgeImage('hammer'),' ');
   show(title,[forgeImage('anvil','item-icon bag-preview'),upgrade,socket,trade]);
+  recordMissionVisit('forge');
 }
 
 function forgeList(mode:'upgrade'|'socket',back:()=>void){
@@ -891,6 +899,7 @@ function regionalService(id:Service,destination?:Region){
   if(!region) return;
   const title=services[id].label+' · '+region.name;
   const target=spot(region,id);
+  if(id==='quest'){goToMissionNpc(region.id);return;}
   if(id==='inn'){openInn(title,target);return;}
   const dungeon=id==='dungeon'?dungeonForRegion(region.id):undefined;
   if(dungeon&&!p.dungeon){
@@ -899,10 +908,7 @@ function regionalService(id:Service,destination?:Region){
   }
   if(id==='forge'){walkToService(target,()=>openForge(title));return;}
   if(id==='shop'){walkToService(target,()=>shop(title));return;}
-  if(isExpansion(region)){
-    if(id==='quest') walkToService(target,()=>show(title,[text('p','Local reservado para futuras missões.')]));
-    return;
-  }
+  if(isExpansion(region)) return;
   if(distance(p.pos,target)>1){
     show(title,[text('p','Aproxime-se para interagir.'),button('Aproximar-se',()=>{
       modal.close();void act('move',target,()=>regionalService(id));
@@ -913,17 +919,6 @@ function regionalService(id:Service,destination?:Region){
   const perform=(action:string,label:string)=>button(label,()=>void act(action,{},reopen));
   const resources=p.world?.resources?.[region.id]??0;
   if(id==='dungeon'){dungeonDialog(region.name,regionalDungeon(region),region.level);return;}
-  if(id==='quest'){
-    const progress=p.world?.quests?.[region.id];
-    const notes=[text('p','Derrote três inimigos da região. Recompensa: '+region.level*40+' XP e '+region.level*10+' ouro.')];
-    if(!progress) notes.push(perform('regionQuest','Aceitar expedição'));
-    else{
-      notes.push(meter('Inimigos',progress.kills,3,'xp'));
-      if(progress.claimed) notes.push(text('p','Recompensa resgatada.'));
-      else if(progress.kills>=3) notes.push(perform('regionClaim','Entregar expedição'));
-    }
-    show(title,notes);return;
-  }
   if(id==='collect'){show(title,[text('p',region.material+' · '+resources+' na mochila'),perform('collectRegion','Coletar')]);return;}
   if(id==='chest'||id==='secret'){
     const action=id==='chest'?'openChest':'openSecret';
@@ -997,28 +992,197 @@ function showVictory(reward:Reward,events:string[]){
   show('Vitória',notes,'Continuar aventura');
 }
 
-function journal(){
+const legacyMissionProgress=(p:Player,region:MissionRegion)=>region==='vale'?p.quest:
+  p.world?.quests?.[region as typeof regions[number]['id']];
+function legacyMission(region:MissionRegion,interact=false){
   const p=save!.state;
-  const status=questStatus(p);
-  const notes=[text('strong',quest.name),text('p','Derrote '+quest.count+' slimes e volte para falar com Lia.'),
-    text('p',quest.xp+' XP · '+quest.gold+' ouro · '+quest.potions+' poções')];
-  if(status==='available') notes.push(text('p','Disponível com Lia, perto do acampamento.'));
-  else notes.push(meter('Slimes',p.quest!.kills,quest.count,'xp'));
-  if(status==='ready') notes.push(text('p','Objetivo concluído. Entregue a missão a Lia.','gain'));
-  if(status==='claimed') notes.push(text('p','Recompensa resgatada.','gain'));
-  for(const region of regions){
-    const progress=p.world?.quests?.[region.id];
-    if(!progress) continue;
-    notes.push(text('strong','Expedição · '+region.name));
-    notes.push(progress.claimed?text('p','Recompensa resgatada.'):meter('Inimigos',progress.kills,3,'xp'));
+  const area=mapRegions.find(entry=>entry.id===region);
+  if(area&&isExpansion(area)) return;
+  const old=legacyMissionProgress(p,region);
+  if(!interact&&!old) return;
+  const count=region==='vale'?quest.count:3;
+  const name=region==='vale'?quest.name:'Expedição · '+area!.name;
+  const card=text('article','','quest-legacy');
+  card.append(text('strong',name),text('p',region==='vale'?'Derrote cinco slimes no Vale.':
+    'Derrote três inimigos da região.'),text('small',region==='vale'?
+      quest.xp+' XP · '+quest.gold+' ouro · '+quest.potions+' poções':area!.level*40+' XP · '+area!.level*10+' ouro'));
+  if(old) card.append(meter(region==='vale'?'Slimes':'Inimigos',old.kills,count,'xp'));
+  if(old?.claimed) card.append(text('p',missionStatus.claimed,'gain'));
+  else if(interact&&!old) card.append(button(region==='vale'?'Aceitar missão':'Aceitar expedição',()=>
+    void act(region==='vale'?'acceptQuest':'regionQuest',{},()=>questBoard(region))));
+  else if(old&&old.kills>=count){
+    if(interact) card.append(button(region==='vale'?'Entregar missão':'Entregar expedição',()=>
+      void act(region==='vale'?'claimQuest':'regionClaim',{},()=>questBoard(region))));
+    else card.append(text('p',missionStatus.ready,'gain'));
+  }else if(old) card.append(text('small',missionStatus.active));
+  return card;
+}
+
+type QuestTab=MissionCategory|'complete';
+const missionTabs:Record<QuestTab,string>={main:'Principais',side:'Secundárias',daily:'Diárias',complete:'Concluídas'};
+let questTab:QuestTab='main';
+const missionKindIcon=(view:MissionView)=>view.state==='claimed'?'objetivo_concluido':view.state==='ready'?'missao_entrega':
+  view.mission.category==='main'?'missao_principal':view.mission.category==='daily'?'ampulheta':'missao_secundaria';
+function missionCurrentGoal(view:MissionView){
+  const {mission,progress}=view;
+  const index=mission.objectives.findIndex((goal,index)=>progress[index]<goal.count);
+  const step=index<0?mission.objectives.length-1:index;
+  return mission.objectives[step].label+' · '+progress[step]+'/'+mission.objectives[step].count;
+}
+function missionCard(view:MissionView,back:()=>void){
+  const {key,mission,state}=view;
+  const card=button(mission.name,()=>questDetails(key,back),'secondary quest-card');
+  card.replaceChildren(questIcon(missionKindIcon(view)),text('strong',mission.name));
+  card.append(text('small',missionCategory[mission.category]+' · '+missionStatus[state],'quest-state'),
+    text('small',view.record?missionCurrentGoal(view):missionRegionName(mission.region)+' · Nível '+mission.level,'quest-card-goal'));
+  return card;
+}
+function journal(tab:QuestTab=questTab){
+  questTab=tab;
+  const p=save!.state,now=serverNow();
+  const tabs=text('nav','','quest-tabs');
+  tabs.setAttribute('aria-label','Categorias do diário');
+  for(const key of Object.keys(missionTabs) as QuestTab[]){
+    const tabButton=button(missionTabs[key],()=>journal(key),'secondary');
+    tabButton.setAttribute('aria-pressed',String(key===tab));
+    tabs.append(tabButton);
   }
-  show('Missões',notes);
+  const views=missionsFor(p,now);
+  const page=text('div','','quest-list');
+  const showOnPage=(view:MissionView)=>view.state!=='claimed'&&
+    (view.state!=='locked'||(view.mission.category==='side'&&view.mission.level<=p.level+2));
+  const entries=views.filter(view=>tab==='complete'?view.state==='claimed':
+    view.mission.category===tab&&(tab==='daily'?view.expires!==undefined:showOnPage(view)));
+  if(tab==='daily'){
+    const rotation=text('p','Renovação diária à meia-noite do servidor (00h UTC).','quest-renewal');
+    rotation.prepend(questIcon('ampulheta'));
+    page.append(rotation);
+    entries.sort((a,b)=>a.mission.name.localeCompare(b.mission.name));
+  }
+  for(const view of entries) page.append(missionCard(view,()=>journal(tab)));
+  if(tab==='daily'){
+    const pending=views.filter(view=>view.mission.category==='daily'&&view.expires===undefined&&view.state==='ready');
+    if(pending.length) page.append(text('h3','Recompensas de dias anteriores'),...pending.map(view=>missionCard(view,()=>journal(tab))));
+  }
+  if(tab==='side'||tab==='complete'){
+    for(const region of missionRegions){
+      const old=legacyMissionProgress(p,region);
+      if(!old||old.claimed!==(tab==='complete')) continue;
+      const legacy=legacyMission(region);
+      if(legacy) page.append(legacy);
+    }
+  }
+  if(!page.firstChild) page.append(text('p',tab==='main'?'Fale com Lia no Vale do Freixo.':'Nenhuma missão nesta categoria.'));
+  show('Diário de missões',[tabs,page]);
+}
+function goToMissionNpc(region:MissionRegion){
+  walkToService(missionNpc(region).position,()=>questBoard(region));
+}
+function questBoard(region:MissionRegion){
+  const p=save!.state;
+  if(!nearMissionNpc(p,region)) return;
+  const list=text('div','','quest-list');
+  const entries=missionsFor(p,serverNow()).filter(view=>view.mission.region===region&&view.state!=='claimed'&&
+    (view.state!=='locked'||view.mission.category==='side'&&view.mission.level<=p.level+2));
+  entries.sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready')||
+    Number(b.mission.category==='main')-Number(a.mission.category==='main'));
+  for(const view of entries) list.append(missionCard(view,()=>questBoard(region)));
+  const old=legacyMission(region,true);
+  if(old) list.append(old);
+  if(!list.firstChild) list.append(text('p','Volte aqui quando houver novas missões.'));
+  show(missionNpc(region).name,[text('p',missionRegionName(region)),list]);
+}
+function questDetails(key:string,back:()=>void){
+  const p=save!.state;
+  const view=missionView(p,key,serverNow());
+  if(!view){back();return;}
+  const {mission,state,progress}=view;
+  const reopen=()=>questDetails(key,back);
+  const perform=(action:string,label:string,secondary=false)=>
+    button(label,()=>void act(action,{id:key},reopen),secondary?'secondary':'');
+  const caption=text('p',missionCategory[mission.category]+' · '+missionStatus[state],'quest-renewal');
+  caption.prepend(questIcon(missionKindIcon(view)));
+  const goals=text('ul','','quest-goals');
+  mission.objectives.forEach((goal,index)=>{
+    const complete=progress[index]>=goal.count;
+    const line=text('li',goal.label+' · '+progress[index]+'/'+goal.count);
+    if(complete) line.prepend(questIcon('objetivo_concluido'));
+    goals.append(line);
+  });
+  const prizes=[mission.reward.xp+' XP',mission.reward.gold+' ouro',
+    ...missionRewardItems(mission,p.class).map(([id,amount])=>amount+' × '+stackDefinition(id)!.name)];
+  const notes:HTMLElement[]=[caption,text('p',mission.description),
+    text('small',missionNpc(mission.region).name+' · '+missionRegionName(mission.region)),
+    text('small','Nível recomendado '+mission.level+(mission.category==='daily'?' · Renova diariamente':' · Resgate único')),
+    ...view.missing.map(requirement=>text('p',requirement,'quest-requirement')),text('h3','Objetivos'),goals,
+    text('h3','Recompensas'),text('p',prizes.join(' · '))];
+  const near=nearMissionNpc(p,mission.region);
+  const remote=mission.category==='daily';
+  const npc=()=>button('Ir falar com '+missionNpc(mission.region).name,()=>goToMissionNpc(mission.region),'secondary');
+  if(state==='available') notes.push(near||remote?perform('missionAccept','Aceitar missão'):npc());
+  if(state==='ready') notes.push(near||remote?perform('missionClaim',remote?'Resgatar recompensa':'Entregar missão'):npc());
+  const tracked=p.missions?.tracked?.includes(key);
+  if(tracked) notes.push(perform('missionTrack','Parar de acompanhar',true));
+  else if(view.record&&state!=='claimed'){
+    if((p.missions?.tracked?.length??0)<missionBalance.trackLimit) notes.push(perform('missionTrack','Acompanhar',true));
+    else notes.push(text('small','Remova uma missão do acompanhamento para adicionar outra.'));
+  }
+  if(view.record&&state!=='claimed'&&mission.category==='side') notes.push(button('Abandonar missão',()=>{
+    show('Abandonar '+mission.name+'?',[text('p','Os objetivos serão reiniciados se você aceitar a missão novamente.'),
+      button('Confirmar abandono',()=>void act('missionAbandon',{id:key,confirm:true},back)),
+      button('Voltar',reopen,'secondary')]);
+  },'secondary'));
+  notes.push(button('Voltar',back,'secondary'));
+  show(mission.name,notes);
+}
+
+function inspectMissionObject(object:MissionObject){
+  walkToService(object.position,()=>{
+    if(!save||!activeMissionObjects(save.state).some(entry=>entry.id===object.id)) return;
+    const crystal=object.art==='fragmento_cristal';
+    const cooldown=crystal&&Number(save.state.world?.gathered?.gelo??0)>serverNow();
+    const pickup=button('Coletar',()=>void act(crystal?'collectRegion':'missionCollect',{id:object.id},()=>modal.close()));
+    pickup.disabled=cooldown;
+    show(object.name,[questIcon(object.art,'objetos'),text('p',cooldown?'O recurso ainda está se regenerando.':
+      object.art==='caixa_suprimentos'?'Suprimentos para seu primeiro aprimoramento.':'Objeto ligado ao objetivo da missão.'),pickup]);
+  });
+}
+function recordMissionVisit(kind:'inn'|'forge'){
+  const p=save?.state;
+  if(!p||p.dungeon||!missionsFor(p,serverNow()).some(view=>view.record&&view.state!=='claimed'&&
+    view.mission.objectives.some((goal,index)=>'event' in goal&&goal.event.kind===(kind==='inn'?'visitInn':'visitForge')&&
+      (!goal.event.region||goal.event.region===(regionAt(p.pos)?.id??'vale'))&&view.progress[index]<goal.count))) return;
+  void act('missionVisit',{id:kind});
+}
+function renderMissionTracker(p:Player){
+  const now=serverNow();
+  const tracked=(p.missions?.tracked??[]).flatMap(key=>{
+    const view=missionView(p,key,now);
+    return view?[view]:[];
+  });
+  if(!tracked.length) return;
+  const panel=text('aside','','quest-tracker');
+  panel.setAttribute('aria-label','Acompanhamento de missões');
+  const minimized=p.missions?.minimized??false;
+  const toggle=button(minimized?'Mostrar objetivos':'Minimizar objetivos',()=>
+    void act('missionTracker',{minimized:!minimized}),'secondary');
+  toggle.setAttribute('aria-expanded',String(!minimized));
+  panel.append(toggle);
+  if(!minimized) for(const view of tracked){
+    const entry=button(view.mission.name,()=>questDetails(view.key,()=>journal(view.mission.category)),'secondary quest-tracker-entry');
+    const complete=view.state==='ready'||view.state==='claimed';
+    if(complete) entry.prepend(questIcon('objetivo_concluido'));
+    entry.append(text('small',missionCurrentGoal(view)+(complete?' · '+missionStatus[view.state]:'')));
+    panel.append(entry);
+  }
+  return panel;
 }
 
 function openLandmark(id:Landmark){
   if(!save) return;
   const p=save.state;
   const spot=landmarks[id];
+  if(id==='ranger'){goToMissionNpc('vale');return;}
   if(id==='forge'){walkToService(spot,()=>openForge(spot.name));return;}
   if(id==='merchant'){walkToService(spot,()=>shop(spot.name));return;}
   if(id==='dungeon'&&!p.dungeon){
@@ -1030,17 +1194,6 @@ function openLandmark(id:Landmark){
       modal.close();
       void act('move',{x:spot.x,y:spot.y},()=>openLandmark(id));
     })]);
-    return;
-  }
-  if(id==='ranger'){
-    const status=questStatus(p);
-    const notes=[text('strong',quest.name),text('p','Os slimes se espalharam pelas trilhas. Derrote cinco para proteger o vale.'),
-      text('p',quest.xp+' XP · '+quest.gold+' ouro · '+quest.potions+' poções')];
-    if(status==='available') notes.push(button('Aceitar missão',()=>void act('acceptQuest',{},()=>openLandmark(id))));
-    else notes.push(meter('Slimes',p.quest!.kills,quest.count,'xp'));
-    if(status==='ready') notes.push(button('Entregar missão',()=>void act('claimQuest',{},()=>openLandmark(id))));
-    if(status==='claimed') notes.push(text('p','Recompensa resgatada.','gain'));
-    show(spot.name,notes);
     return;
   }
   dungeonDialog(spot.name,dungeonStages,10);
@@ -1601,6 +1754,7 @@ function render(path:Point[]=[]){
     };
     scene.onMonster=inspect;
     scene.onDungeonObject=inspectDungeonObject;
+    scene.onMissionObject=inspectMissionObject;
     scene.onLandmark=openLandmark;
     scene.onRegionService=regionalService;
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
@@ -1624,6 +1778,12 @@ function render(path:Point[]=[]){
     scene.updateState(p,path,serverNow());
   }
   const now=serverNow();
+  window.clearTimeout(missionTimer);
+  if(!p.battle) missionTimer=window.setTimeout(()=>{
+    if(!save||save.state.battle) return;
+    render();
+    if(modal.open&&modal.querySelector('#dialog-title')?.textContent==='Diário de missões') journal();
+  },nextMissionRenewal(now)-now+50);
   const respawns=Object.values(p.respawn).filter(t=>t>now);
   if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-now+25);
   const zoom=button('+',()=>scene?.zoom(1.28),'secondary');
@@ -1643,14 +1803,20 @@ function render(path:Point[]=[]){
   shortcuts.setAttribute('aria-label','Navegação do jogo');
   const character=battleButton('Campeão','♜',championPanel);
   for(const [label,glyph,run] of [
-    ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','◆',journal],
+    ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','',()=>journal()],
     ...(expedition?[]:[[p.dungeon?'Cripta':'Loja',p.dungeon?'◈':'◉',()=>regionAt(p.pos)?
       regionalService(p.dungeon?'dungeon':'shop'):openLandmark(p.dungeon?'dungeon':'merchant')]] as const),
     ['Menu','☰',openMapMenu],
-  ] as const) shortcuts.append(battleButton(label,glyph,run));
+  ] as const){
+    const shortcut=battleButton(label,glyph,run);
+    if(label==='Missões') shortcut.prepend(questIcon('diario_missoes'));
+    shortcuts.append(shortcut);
+  }
   shortcuts.prepend(character);
   controls.replaceChildren(shortcuts,camera);
-  if(!expedition&&p.quest&&!p.quest.claimed){
+  const tracker=!p.dungeon&&renderMissionTracker(p);
+  if(tracker) controls.prepend(tracker);
+  if(!expedition&&!tracker&&p.quest&&!p.quest.claimed){
     const objective=button(questStatus(p)==='ready'?'Entregue a missão a Lia':'Slimes · '+p.quest.kills+'/'+quest.count,journal,'secondary tracked-quest');
     controls.prepend(objective);
   }

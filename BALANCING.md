@@ -118,3 +118,22 @@ A tabela apresenta os valores base antes de efeitos, mitigação, acerto crític
 A primeira conclusão acrescenta 50% ao bônus de XP e ouro. A espera usa a hora do servidor e é calculada por masmorra, separadamente da recarga de chefões de mundo. Desistência e derrota aplicam cinco minutos. A experiência de cada luta usa a tabela do monstro e a fórmula de progressão existente. Cada chefe de masmorra usa o material especial e a tabela de equipamento do Prompt 12.
 
 O baú comum concede `8 + 2 × nível recomendado` em ouro, uma poção de vida pequena em 55% dos casos ou uma poção de mana pequena em 45%, e um fragmento de ferro. As três masmorras de nível 30 ou superior entregam dois fragmentos. O baú especial tenta conceder equipamento compatível em 60% das aberturas, livro em 22% e pedra em 18%. Quando o catálogo ou a rolagem do livro não oferece um item válido, entrega uma pedra apropriada ao nível. A chance de chave após vitória é 24% para monstros comuns, 42% para elites e 100% para minibosses. Cada primeira sala também tem uma chave recolhível.
+
+## Prompt 14/24 · Recompensas de missões
+
+| Missão ou grupo | XP | Ouro | Itens |
+| --- | ---: | ---: | --- |
+| Primeiros passos | 85 | 45 | 1 Poção de Vida Menor |
+| Preparando o campeão | 55 | 35 | |
+| Recuperando as forças | 70 | 40 | 1 Poção de Mana |
+| A arte do ferreiro | 125 | 70 | A caixa concede uma vez o custo de um aprimoramento +1 |
+| Ervas medicinais | 100 | 30 | 3 Poções de Vida Menor |
+| A mensagem perdida | 100 | 50 | |
+| Mapa antigo | 320 | 120 | 1 livro da classe da faixa regional 20 |
+| Cristais congelados | 490 | 210 | 2 Poções de Mana, mediante entrega de 3 cristais |
+| O amuleto perdido | 470 | 195 | 2 Poções de Vida Menor |
+| Caçadas regionais | Nível da região × 18 | Nível da região × 6 | 2 Poções de Vida Menor |
+| Chefões e minibosses | Nível do desafio × 27 | Nível do desafio × 10 | 2 Poções de Mana para chefões e 2 de Vida Menor para minibosses |
+| Conclusão de masmorra | 55% do bônus-base, arredondado para cima | 60% do bônus-base, arredondado para cima | 1 chave do tipo da masmorra |
+
+As diárias do Vale variam de 42 a 130 XP e de 20 a 60 ouro. Visitas regionais concedem nível da área × 8 em XP e × 3 em ouro. Cada missão de coleta regional exige três coletas no ponto da região e concede nível da área × 12 em XP e × 4 em ouro. A rotação é diária às 00h UTC. A fórmula de nível do campeão permanece a do documento de design.

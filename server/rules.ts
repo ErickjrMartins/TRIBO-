@@ -1,3 +1,6 @@
+import {applyMissionAction,recordMissionEvents,recordMissionRoute} from './missions.js';
+import {syncMissionDay,type MissionEvent} from '../shared/missions.js';
+import {enemyCategory} from '../shared/enemy-categories.js';
 import {closeExpedition,expeditionAction,expeditionSummary,finishExpedition,type ExpeditionResult} from './expeditions.js';
 import {dungeonInfo,dungeonKeys,dungeonRoom,expeditionBalance,roomPoints} from '../shared/dungeons.js';
 import {challengeBalance,challengeEffects,legacyBossKey} from '../shared/challenges.js';
@@ -158,6 +161,7 @@ function rollStrike(
 
 export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()) {
   const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward}={path:[],events:[],outcome:'',feedback:[]};
+  if(p.missions) syncMissionDay(p,now);
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
   const notifyUnlocks=(before:number)=>{
@@ -178,6 +182,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const recommendation=isExpansion(destination)?' · Nível recomendado '+recommendedRange(destination):'';
       result.events.push('Você chegou a '+destination.name+recommendation+'.');
     }
+    recordMissionRoute(p,[p.pos],now,result.events);
     return result;
   }
   const overflow:RecoveryEntry[]=[];
@@ -192,6 +197,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
     return false;
   };
+  if(applyMissionAction(p,input,now,result.events,award,notifyUnlocks)) return result;
   if(expeditionAction(p,input,now,random,result,award)) return result;
   const awardSupply=(key:Supply)=>{
     const stored=award({kind:'stack',id:supplyId(key),quantity:1});
@@ -239,6 +245,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       cooldowns[region.id]=now+30_000;
       award({kind:'stack',id:`region:${region.id}`,quantity:1});
       result.events.push('+1 '+region.material);
+      recordMissionEvents(p,[{kind:'gather',region:region.id}],now,result.events);
     }else if(regionalAction==='openChest'||regionalAction==='openSecret'){
       const key=region.id+'-'+regionalAction;
       const chests=world.chests??=[];
@@ -283,6 +290,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     result.path=route(p.pos,{x:input.x,y:input.y});
     insist(result.path.length,'Escolha um destino livre.');
     p.pos=result.path[result.path.length-1];
+    recordMissionRoute(p,result.path,now,result.events);
     const entered=regionAt(p.pos);
     if(entered&&entered!==region) result.events.push(entered.name+' · Nível recomendado '+recommendedRange(entered)+'.');
     for(const step of result.path){
@@ -338,6 +346,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       item.forgeBase=upgradeNumbers(item).base;
       item.upgrade=step+1;
       result.events.push(itemName(item)+' aprimorado.');
+      recordMissionEvents(p,[{kind:'visitForge',region:region?.id??'vale'},{kind:'forge',region:region?.id??'vale'}],now,result.events);
     }else{
       const key=input.gem;
       insist(isSocketGem(key),'Pedra inválida.');
@@ -441,6 +450,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     insist(near(innAt(p.pos)),'Aproxime-se da hospedaria.');
     [p.hp,p.mp]=stats(p,now);
     result.events.push('HP e MP restaurados.');
+    const site=region?.id??'vale';
+    recordMissionEvents(p,[{kind:'visitInn',region:site},{kind:'rest',region:site}],now,result.events);
     return result;
   }
   if(input.action==='equip'){
@@ -898,6 +909,21 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       potions,levels,questProgress,dungeonStage,dungeonComplete,dungeonKey,
       expedition:finish&&expedition?expeditionSummary(expedition,finish):undefined};
     if(!inDungeon&&!specialCategory) relocateEncounter(p,battle.spawn,random);
+    const missionEvents:MissionEvent[]=[];
+    if(!inDungeon){
+      const location=spawns[battle.spawn].regional?.region??spawns[battle.spawn].challenge?.region??battleRegion?.id??'vale';
+      const categories=units.map(unit=>enemyCategory(battleEncounter(unit).tier,unit.rank,spawns[unit.spawn].challenge?.category==='miniboss'));
+      if(categories.every(category=>category==='common')) missionEvents.push({kind:'win',region:location});
+      units.forEach((unit,index)=>{
+        const category=categories[index];
+        const named=spawns[unit.spawn].challenge;
+        if(named) missionEvents.push({kind:'challenge',region:location,id:named.id});
+        else missionEvents.push({kind:'kill',region:location,rare:category==='rare'||category==='elite'?true:undefined});
+      });
+    }
+    if(expedition&&lead.challenge) missionEvents.push({kind:'challenge',region:lead.challenge.region,id:lead.challenge.id});
+    if(finish&&expedition) missionEvents.push({kind:'dungeon',id:expedition.id,region:dungeonInfo(expedition.id).region});
+    recordMissionEvents(p,missionEvents,now,result.events);
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');

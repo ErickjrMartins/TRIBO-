@@ -1,3 +1,4 @@
+import {missionNpc,missionObjects} from '../shared/missions.js';
 import {dungeonInfo} from '../shared/dungeons.js';
 import {mapEntrance,spot} from '../shared/regions.js';
 import {expansionRegions} from '../shared/expansion-regions.js';
@@ -57,6 +58,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const starter=player.data.save.state.items[0];
     const legacy=player.data.save.state;
     delete legacy.backpack;
+    delete legacy.missions;
+    legacy.quest={kills:2,claimed:false};
+    legacy.world.quests={esmeralda:{kills:1,claimed:false}};
     legacy.items.push(...Array.from({length:40},(_,index)=>({...starter,id:'legado-'+index})));
     legacy.items[0]={...staffs[0].gear,id:starter.id,origin:'Loja'};
     const legendary={...legendaryStaffs[0].gear,id:'legado-39',origin:'Loja'};
@@ -80,6 +84,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(migrated.gems,{rubi:3});
     assert.equal(migrated.potions,3);
     assert.equal(migrated.gold,650);
+    assert.deepEqual(migrated.quest,{kills:2,claimed:false});
+    assert.deepEqual(migrated.world.quests,{esmeralda:{kills:1,claimed:false}});
+    assert.equal(migrated.missions.daily.ids.length,3);
 
     const act=(body:object)=>call('/player/action','POST',body);
     assert.equal((await act({action:'move',x:5,y:9,revision:0})).status,200);
@@ -386,6 +393,36 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(exit.data.save.state.dungeon,undefined);
     assert.deepEqual(exit.data.save.state.pos,entry);
     assert.equal((await act({action:'enterExpedition',id,revision:continued})).status,400);
+
+    const mission='mensagem-perdida';
+    const issuer=missionNpc('vale').position;
+    const letter=missionObjects.find(object=>object.id==='carta')!.position;
+    assert.equal((await act({action:'move',...issuer,revision:continued++})).status,200);
+    assert.equal((await act({action:'missionAccept',id:mission,revision:continued++})).status,200);
+    assert.equal((await act({action:'missionTrack',id:mission,revision:continued++})).status,200);
+    assert.equal((await act({action:'move',...letter,revision:continued++})).status,200);
+    const collect={action:'missionCollect',id:'carta',revision:continued++};
+    const picked=await Promise.all([act(collect),act(collect)]);
+    assert.deepEqual(picked.map(response=>response.status).sort(),[200,409]);
+    assert.equal((await act({action:'move',...issuer,revision:continued++})).status,200);
+    await stop();
+    await start();
+    const beforeDelivery=(await call('/player')).data.save;
+    assert.deepEqual(beforeDelivery.state.missions.tracked,[mission]);
+    assert.equal(beforeDelivery.state.missions.records[mission].items.carta_selada,1);
+    const claimMission={action:'missionClaim',id:mission,revision:continued++};
+    const deliveries=await Promise.all([act(claimMission),act(claimMission)]);
+    assert.deepEqual(deliveries.map(response=>response.status).sort(),[200,409]);
+    const delivered=deliveries.find(response=>response.status===200)!.data.save.state;
+    await stop();
+    await start();
+    const restoredMissions=(await call('/player')).data.save;
+    assert.equal(restoredMissions.revision,continued);
+    assert.equal(restoredMissions.state.gold,beforeDelivery.state.gold+50);
+    assert.equal(restoredMissions.state.xp,delivered.xp);
+    assert.equal(restoredMissions.state.missions.records[mission].items.carta_selada,0);
+    assert.ok(restoredMissions.state.missions.records[mission].claimedAt);
+    assert.equal((await act({...claimMission,revision:continued})).status,400);
 
 
 

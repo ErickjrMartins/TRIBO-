@@ -1,3 +1,5 @@
+import {activeMissionObjects,missionIndicator,missionNpc,missionRegions,missionsFor,type MissionRegion,type MissionObject} from '../shared/missions.js';
+import {preloadQuestArt,questTexture} from './quest-art.js';
 import {dungeonForRegion,roomObjects,roomPoints,roomSize,type DungeonInteract,type DungeonRun} from '../shared/dungeons.js';
 import {doorTexture,preloadDungeons} from './dungeon-art.js';
 import {drawDungeonRoom,indoorPoint,dungeonOffset} from './dungeon-room.js';
@@ -17,7 +19,7 @@ import campArt from './map-art/acampamento.webp';
 import shopArt from './map-art/mercador.webp';
 import cryptArt from './map-art/cripta.webp';
 import {dungeonSpawn,encounter,spawnRank, home, monsters, spawns, type Player, type Point} from '../shared/game.js';
-import {landmarks,questStatus,type Landmark,type Presence} from '../shared/adventure.js';
+import {landmarks,type Landmark,type Presence} from '../shared/adventure.js';
 import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js';
 
 const tile=32;
@@ -79,6 +81,11 @@ export class World extends Phaser.Scene {
   private grass=new Map<string,Phaser.GameObjects.Image>();
   private grassBounds='';
   onRegionService=(id:Service,region?:Region)=>{};
+  onMissionObject=(object:MissionObject)=>{};
+  private missionMarkers:Phaser.GameObjects.GameObject[]=[];
+  private missionPoints:MissionObject[]=[];
+  private missionNpcs:MissionRegion[]=[];
+  private missionSignature='';
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
   private visibleSpawns=new Map<number,Point>();
@@ -104,6 +111,7 @@ export class World extends Phaser.Scene {
     preloadRegionalMonsters(this.load);
     preloadChallenges(this.load);
     preloadDungeons(this.load);
+    preloadQuestArt(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
@@ -375,6 +383,20 @@ export class World extends Phaser.Scene {
       else this.onMove({x:tilePoint.x-dungeonOffset,y:tilePoint.y});
       return;
     }
+    const object=this.missionPoints.find(item=>{
+      const anchor=center(item.position);
+      return Math.abs(point.x-anchor.x)<=13&&point.y>=anchor.y-23&&point.y<=anchor.y+10;
+    });
+    if(object){this.onMissionObject(object);return;}
+    const issuer=this.missionNpcs.find(id=>{
+      const anchor=center(missionNpc(id).position);
+      return Math.abs(point.x-anchor.x)<=20&&point.y>=anchor.y-51&&point.y<=anchor.y-17;
+    });
+    if(issuer){
+      if(issuer==='vale') this.onLandmark('ranger');
+      else this.onRegionService('quest',mapRegions.find(area=>area.id===issuer));
+      return;
+    }
     const region=regionAt(tilePoint);
     if(region){
       for(const id of regionServices(region)){
@@ -564,13 +586,49 @@ export class World extends Phaser.Scene {
     this.indoorObjects=drawDungeonRoom(this,run,tile,{texture,name:encounter(id).name});
   }
 
+  private updateMissions(p:Player,now:number){
+    const views=this.interior?[]:missionsFor(p,now);
+    const npcs=this.interior?[]:missionRegions.flatMap(region=>{
+      const marker=missionIndicator(p,region,now,views);
+      return marker?[{region,marker}]:[];
+    });
+    const objects=this.interior?[]:activeMissionObjects(p);
+    const signature=[...npcs.map(({region,marker})=>region+'/'+marker.label),...objects.map(object=>object.id)].join(',');
+    if(signature===this.missionSignature) return;
+    this.missionSignature=signature;
+    for(const object of this.missionMarkers) object.destroy();
+    this.missionMarkers=[];
+    this.missionPoints=objects;
+    this.missionNpcs=npcs.map(({region})=>region);
+    for(const {region,marker} of npcs){
+      const {x,y}=center(missionNpc(region).position);
+      const icon=this.add.image(x,y-32,questTexture(marker.art)).setDepth(3600);
+      fitSprite(icon,18,21);
+      const caption=this.add.text(x,y-44,marker.label,{fontSize:'9px',color:'#fff1ce',stroke:'#131715',strokeThickness:3})
+        .setOrigin(.5,1).setDepth(3600);
+      this.missionMarkers.push(icon,caption);
+      if(marker.daily){
+        const timer=this.add.image(x+11,y-28,questTexture('ampulheta')).setDepth(3601);
+        fitSprite(timer,10,12);
+        this.missionMarkers.push(timer);
+      }
+    }
+    for(const object of objects){
+      const {x,y}=center(object.position);
+      const art=this.add.image(x,y-4,questTexture(object.art)).setOrigin(.5,.66).setDepth(y+.5);
+      fitSprite(art,23,26);
+      const mark=this.add.ellipse(x,y+7,23,8).setStrokeStyle(1,0xffdd8d,.78).setDepth(y);
+      this.missionMarkers.push(mark,art);
+    }
+  }
+
   updateState(p:Player,path:Point[]=[],now=Date.now()){
     const run=p.dungeon?.run;
     this.updateInterior(run);
     const position=run?indoorPoint(run.pos):p.pos;
     if(run) path=path.map(indoorPoint);
-    const status=questStatus(p);
-    this.landmarks.get('ranger')?.setText(status==='ready'?'✓ Entregar':status==='available'?'! Missão':'Lia');
+    this.updateMissions(p,now);
+    this.landmarks.get('ranger')?.setText('Lia');
     const key=figureKey(p.class,p.female);
     const spawn=center(position);
     const camera=this.cameras.main;

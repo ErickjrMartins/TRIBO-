@@ -1,3 +1,4 @@
+import {activeMissionObjects} from './missions.js';
 import {landmarks} from './adventure.js';
 import {distance,home,spawns,walkable,type Player,type Point} from './game.js';
 import {landscapeAt,mapRegions,regionAt,regionServices,spot,worldPortal} from './regions.js';
@@ -110,6 +111,7 @@ export function relocateEncounter(p:Player,id:number,random:()=>number){
   if(!group) return;
   const taken=new Set(spawns.flatMap((spawn,index)=>spawn.inside||perEnemy.get(index)===group?[]:[key(spawnPosition(p,index))]));
   taken.add(key(p.pos));
+  for(const object of activeMissionObjects(p)) taken.add(key(object.position));
   const previous=new Set(group.members.map(member=>key(spawnPosition(p,member))));
   const disjoint=(anchor:Point)=>group.members.every(member=>!previous.has(key(bind(member,group,anchor))));
   const valid=group.sites.filter(anchor=>disjoint(anchor)&&isAvailable(group,anchor,taken,false)&&group.members.every(member=>{
