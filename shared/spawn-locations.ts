@@ -9,7 +9,7 @@ const fixed=(id:number)=>spawns[id].dungeonOnly||spawns[id].challenge||spawns[id
 const reserved=[
   home,worldPortal,bridge,...Object.values(landmarks),
   ...mapRegions.flatMap(region=>regionServices(region).map(service=>spot(region,service))),
-  ...spawns.flatMap((spawn,id)=>fixed(id)?[spawn]:[]),
+  ...spawns.flatMap((spawn,id)=>fixed(id)&&!spawn.inside?[spawn]:[]),
 ];
 
 function roamTiles(){
@@ -66,7 +66,7 @@ const containsCell=(cells:Set<string>,point:Point,spacing:boolean)=>(
 const isAvailable=(group:Group,anchor:Point,cells:Set<string>,spacing:boolean)=>
   group.members.every(id=>!containsCell(cells,bind(id,group,anchor),spacing));
 
-const occupied=new Set(spawns.flatMap((spawn,id)=>!perEnemy.get(id)?.extra?[key(spawn)]:[]));
+const occupied=new Set(spawns.flatMap((spawn,id)=>!spawn.inside&&!perEnemy.get(id)?.extra?[key(spawn)]:[]));
 for(const group of groups.values()){
   if(!group.extra) continue;
   const pick=group.sites.filter(point=>isAvailable(group,point,occupied,true));
@@ -108,7 +108,7 @@ export function spawnPosition(p:Pick<Player,'spawnSites'>,id:number):Point{
 export function relocateEncounter(p:Player,id:number,random:()=>number){
   const group=perEnemy.get(id);
   if(!group) return;
-  const taken=new Set(spawns.flatMap((_,index)=>perEnemy.get(index)===group?[]:[key(spawnPosition(p,index))]));
+  const taken=new Set(spawns.flatMap((spawn,index)=>spawn.inside||perEnemy.get(index)===group?[]:[key(spawnPosition(p,index))]));
   taken.add(key(p.pos));
   const previous=new Set(group.members.map(member=>key(spawnPosition(p,member))));
   const disjoint=(anchor:Point)=>group.members.every(member=>!previous.has(key(bind(member,group,anchor))));

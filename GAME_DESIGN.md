@@ -1557,3 +1557,24 @@ Chefões e minibosses têm bases fixas, com marca vermelha ou laranja, respectiv
 No Pântano e no Cemitério, os chefões ocupam os locais preparados no Prompt 10. O Dragão Glacial reaproveita cadastro e base. Faraó e Dragão de Magma entram em novas bases nas mesmas regiões de Imperador Escorpião e Titã das Chamas. O Guardião do Freixo mantém sua base nas ruínas.
 
 A população passou de 114 para **228 inimigos móveis** em 11 áreas. Após derrotar um encontro, seus inimigos reaparecem juntos em outro ponto caminhável da mesma área, afastados de obstáculos e serviços. O servidor salva o ponto e o tempo restante por campeão. Os materiais do chefe são empilháveis na mochila e podem seguir para a caixa de recuperação. As receitas específicas continuam previstas. Os parâmetros e os atributos completos estão no [Balanceamento](BALANCING.md).
+
+## Prompt 13/24 · Masmorras e exploração especial
+
+| Masmorra | Região | Nível recomendado | Salas e encontros na ordem |
+| --- | --- | ---: | --- |
+| Caverna dos Ancestrais | Vale do Freixo | 6 | 3 · Slime, Javali Blindado, Rei da Floresta |
+| Gruta Venenosa | Pântano Sombrio | 18 | 4 · Sanguessuga Gigante, Sapo Venenoso, Cogumelo Venenoso Gigante, Hidra do Pântano |
+| Tumba do Faraó | Floresta do Esquecimento | 24 | 4 · Escorpião Gigante, Golem de Arenito, Escaravelho Imperial, Faraó de Arenito |
+| Caverna Glacial | Montanhas do Gelo Eterno | 34 | 5 · Lobo Branco, Aranha Glacial, Elemental de Gelo de elite, Yeti Glacial, Dragão Glacial |
+| Cripta dos Condenados | Cemitério das Almas | 35 | 5 · Espadachim Esqueleto, Espectro Sombrio, Mago Esqueleto, Cavaleiro Sem Cabeça, Rei dos Mortos |
+| Fortaleza de Magma | Terras da Cinza | 46 | 6 · Gosma de Magma, Morcego de Fogo, Cão de Obsidiana, Demônio de Basalto de elite, Minotauro de Obsidiana, Dragão de Magma |
+
+O jogador toca na entrada, caminha até ela e confirma a entrada. Nas regiões com criptas anteriores, **Etapas da cripta** permite iniciar o modo anterior. As tentativas antigas já em andamento continuam disponíveis. Todas as novas entradas são livres, com dificuldade e nível recomendado na ficha.
+
+Cada ambiente usa o mesmo controle de toque ou mouse do mapa. A vitória libera o portão. O jogador abre o portão diretamente ou aciona uma alavanca em uma sala específica. As passagens avançam mediante confirmação. Os baús comuns abrem livremente. Uma chave do tipo certo abre o baú especial e só é consumida após a confirmação bem-sucedida. As chaves são empilháveis e podem ser encontradas na primeira sala e em recompensas de combate.
+
+O santuário opcional recupera até metade da vida e da mana uma vez por tentativa nas cinco aventuras regionais após a Caverna dos Ancestrais. O herói conserva os recursos entre salas, com as regras de nível, poções, escudo e Fúria usuais. Os chefões reutilizam as técnicas, avisos e fase enfurecida do Prompt 12. Uma retirada de combate volta à sala. A desistência confirmada ou derrota encerra a tentativa com uma recarga de cinco minutos. O portal da sala final devolve o campeão à entrada.
+
+A tela de vitória final separa os ganhos da exploração do bônus de conclusão. A primeira conclusão de cada masmorra aumenta seu bônus. O servidor guarda a posição, a tentativa, o estado da batalha, recompensas, objetos usados, vitórias e prazos. A mochila e a caixa de recuperação continuam recebendo os itens. Menus, mochila e lojas têm fechamento visível no topo. As lojas mostram saldo e as poções de vida na barra fixa.
+
+Veja [Balanceamento](BALANCING.md) e [Assets](ASSETS.md) para probabilidades, recargas e arquivos.

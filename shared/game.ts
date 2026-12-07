@@ -1,3 +1,4 @@
+import {dungeonIds,dungeonInfo,type DungeonId,type DungeonKey,type DungeonRecord,type DungeonRun} from './dungeons.js';
 import {challengeSpawns,challengeStats,challengeEffects,glacialDragon,type BossMaterial,type ChallengeRecord} from './challenges.js';
 import {socketBonus,upgradeNumbers,type SocketGem} from './enhancements.js';
 import {battleBoosts,legacyBoosts,returnPoints,type BattleBoost,type Supply} from './consumables.js';
@@ -27,7 +28,7 @@ export const monsters = {
   guardian:{name:'Guardião do Freixo',level:10,hp:240,atk:32,def:20,res:15,agi:12,xp:200,gold:80,boss:true},
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
-export type Spawn=Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean;regional?:RegionalMonsterDefinition;challenge?:typeof glacialDragon;copyOf?:number};
+export type Spawn=Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean;regional?:RegionalMonsterDefinition;challenge?:typeof glacialDragon;copyOf?:number;inside?:{id:DungeonId;room:number}};
 const originalSpawns:readonly Spawn[] = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',creature:creatures.grayWolf,x:3,y:3},{kind:'skeleton',x:6,y:1,dungeonOnly:true},{kind:'guardian',x:5,y:1},
@@ -41,7 +42,16 @@ const originalSpawns:readonly Spawn[] = [
 const mobileCopies:Spawn[]=originalSpawns.flatMap((spawn,id)=>spawn.kind==='guardian'||spawn.dungeonOnly?[]:[
   {...spawn,copyOf:id,pack:spawn.pack?'extra-'+spawn.pack:undefined},
 ]);
-export const spawns:readonly Spawn[]=[...originalSpawns,...challengeSpawns,...mobileCopies];
+const worldSpawns:readonly Spawn[]=[...originalSpawns,...challengeSpawns,...mobileCopies];
+const expeditionSpawns=dungeonIds.flatMap(id=>dungeonInfo(id).rooms.map(({monster},room):Spawn=>{
+  const source='base' in monster?worldSpawns[monster.base]:'regional' in monster?
+    worldSpawns.find(spawn=>spawn.regional?.id===monster.regional):worldSpawns.find(spawn=>spawn.challenge?.id===monster.challenge);
+  if(!source) throw Error('Encontro ausente na masmorra '+id);
+  return {...source,pack:undefined,groupSize:undefined,dungeonOnly:true,inside:{id,room}};
+}));
+export const spawns:readonly Spawn[]=[...worldSpawns,...expeditionSpawns];
+export const dungeonSpawn=(run:Pick<DungeonRun,'id'|'room'>)=>
+  worldSpawns.length+expeditionSpawns.findIndex(spawn=>spawn.inside?.id===run.id&&spawn.inside.room===run.room);
 
 export function encounter(id:number,rank:RegionalRank='common'){
   const spawn=spawns[id];
@@ -100,7 +110,7 @@ export function encounterParty(id:number){
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId}};
+export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'forgeBase'|'socket'>){
   const values={...item.modifiers};

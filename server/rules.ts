@@ -1,3 +1,5 @@
+import {closeExpedition,expeditionAction,expeditionSummary,finishExpedition,type ExpeditionResult} from './expeditions.js';
+import {dungeonInfo,dungeonKeys,dungeonRoom,expeditionBalance,roomPoints} from '../shared/dungeons.js';
 import {challengeBalance,challengeEffects,legacyBossKey} from '../shared/challenges.js';
 import {relocateEncounter,spawnPosition} from '../shared/spawn-locations.js';
 import {challengeMove,enrageBoss,restoreBoss} from './challenge-combat.js';
@@ -21,7 +23,7 @@ import {bookDefinition,bookDrop,bookSkill,learnRestriction,questBook} from '../s
 import {activeSkills,advancedPeriodicRatio,knowsSkill,maxActiveSkills,skillDefinition,skillsFor} from '../shared/skills.js';
 import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/rarity.js';
 import { randomUUID } from 'node:crypto';
-import {battleEncounter,battleUnits,dropTier,spawnRank, enemyCombat, playerCombat, strikeChances, magicSkillStat, encounterParty, classes, damage, distance, encounter, furyBurn, furyCharge, furyPerAttack, home, isFuryAction, maxFury, migrateFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type BattleEnemy, type Class, type Item, type Player} from '../shared/game.js';
+import {battleEncounter,dungeonSpawn,battleUnits,dropTier,spawnRank, enemyCombat, playerCombat, strikeChances, magicSkillStat, encounterParty, classes, damage, distance, encounter, furyBurn, furyCharge, furyPerAttack, home, isFuryAction, maxFury, migrateFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type BattleEnemy, type Class, type Item, type Player} from '../shared/game.js';
 
 import {dungeonReward,dungeonStages,landmarks,materials,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
@@ -155,7 +157,7 @@ function rollStrike(
 }
 
 export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()) {
-  const result={path:[] as Player['pos'][],events:[] as string[],outcome:'',feedback:[] as TurnFeedback[],reward:undefined as Reward|undefined};
+  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward}={path:[],events:[],outcome:'',feedback:[]};
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
   const notifyUnlocks=(before:number)=>{
@@ -179,12 +181,18 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     return result;
   }
   const overflow:RecoveryEntry[]=[];
+  const expedition=p.dungeon?.run;
   const award=(entry:RecoveryEntry)=>{
+    if(expedition){
+      const name=entry.kind==='equipment'?entry.item.name:stackDefinition(entry.id)!.name;
+      expedition.loot[name]=(expedition.loot[name]??0)+(entry.kind==='stack'?entry.quantity:1);
+    }
     if(deliverReward(p,entry,now)) return true;
     overflow.push(entry);
     if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
     return false;
   };
+  if(expeditionAction(p,input,now,random,result,award)) return result;
   const awardSupply=(key:Supply)=>{
     const stored=award({kind:'stack',id:supplyId(key),quantity:1});
     result.events.push('Recompensa · '+supplies[key].name+(stored?'':' · Na caixa de recuperação')+'.');
@@ -501,8 +509,13 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   }
   let a=stats(p,now);
   const defeat=()=>{
-    p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
-    delete p.dungeon;
+    if(expedition){
+      closeExpedition(p,expedition,now);
+      result.events.push('A tentativa terminou. Você poderá voltar em 5 minutos.');
+    }else{
+      p.pos=p.dungeon?(region?spot(region,'dungeon'):{x:landmarks.dungeon.x,y:landmarks.dungeon.y}):region?arrival(region):{...home};
+      delete p.dungeon;
+    }
     p.hp=Math.ceil(a[0]/2);
     p.mp=Math.ceil(a[1]/2);
     migrateFury(p);
@@ -520,7 +533,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       }
       delete unit.mustRespond;
       const entry=spawns[unit.spawn];
-      const move=challengeMove(unit,result.events,opening,Boolean(p.dungeon));
+      const move=challengeMove(unit,result.events,opening,Boolean(p.dungeon&&!expedition));
       if(move===null) continue;
       const healFoe=(amount:number)=>{
         if(!amount) return;
@@ -608,7 +621,18 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     enemyTurn(false,true);
     return result;
   }
+  if(input.action==='expeditionFight'){
+    insist(expedition&&!p.battle&&!expedition.cleared.includes(expedition.room)&&distance(expedition.pos,roomPoints.enemy)<=1,
+      'O inimigo da sala precisa estar disponível e ao alcance.');
+    const spawn=dungeonSpawn(expedition);
+    const rank=dungeonRoom(expedition).elite?'elite':undefined;
+    const monster=encounter(spawn,rank);
+    p.battle={spawn,hp:monster.hp,poison:0,rank};
+    enemyTurn(false,true);
+    return result;
+  }
   if(input.action==='dungeon'){
+    insist(!expedition,'Você já está explorando uma masmorra.');
     insist(!region||!isExpansion(region),'A entrada desta masmorra está reservada.');
     insist(!p.battle&&near(region?spot(region,'dungeon'):landmarks.dungeon),'Aproxime-se da entrada da cripta.');
     p.dungeon??={stage:0,region:region?.id};
@@ -624,7 +648,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const m=battleEncounter(battle);
   const lead=spawns[battle.spawn];
   const inDungeon=Boolean(p.dungeon);
-  const challenge=inDungeon?undefined:lead.challenge;
+  const challenge=inDungeon&&!expedition?undefined:lead.challenge;
   const battleRegion=regions.find(entry=>entry.id===(lead.challenge?.region??lead.regional?.region??lead.region));
   const units=battleUnits(battle);
   const newlyPeriodic=new Set<string>();
@@ -640,7 +664,8 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     case 'flee':
       migrateFury(p);
       p.battle=null;
-      delete p.dungeon;
+      if(expedition) result.events.push('Você voltou à sala. A tentativa continua.');
+      else delete p.dungeon;
       result.outcome='Retirada';
       return result;
     case 'defend': result.events.push('Você assumiu uma posição defensiva.'); break;
@@ -787,7 +812,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     else for(const unit of units){
       award({kind:'stack',id:`material:${spawns[unit.spawn].kind}`,quantity:1});
     }
-    if(battleRegion){
+    if(battleRegion&&!expedition){
       const world=p.world??={};
       const progress=world.quests?.[battleRegion.id];
       if(progress&&!progress.claimed) progress.kills=Math.min(progress.kills+units.length,3);
@@ -798,9 +823,12 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     const specialMaterial=challenge?.material?`boss:${challenge.material}` as const:undefined;
     const bossMaterial=specialMaterial&&award({kind:'stack',id:specialMaterial,quantity:1})?specialMaterial:undefined;
-    const dungeonStage=p.dungeon?++p.dungeon.stage:undefined;
+    const dungeonStage=p.dungeon&&!expedition?++p.dungeon.stage:undefined;
     const dungeonComplete=dungeonStage===dungeonStages.length;
     if(dungeonComplete) delete p.dungeon;
+    if(expedition) expedition.cleared.push(expedition.room);
+    const finish=expedition&&expedition.room===dungeonInfo(expedition.id).rooms.length-1?finishExpedition(p,expedition,now):undefined;
+    const complete=dungeonComplete||Boolean(finish);
     let xp=units.reduce((total,unit)=>total+battleEncounter(unit).xp,0)+(dungeonComplete?dungeonReward.xp+(battleRegion?.level??0)*15:0);
     const experience=supplies.experience.effect;
     if((p.xpVictories??0)>0&&experience.kind==='xp'){
@@ -813,20 +841,24 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       xp+=Math.floor(xp*challengeEffects.firstVictory);
       gold+=Math.floor(gold*challengeEffects.firstVictory);
     }
-    p.gold+=gold;
+    p.gold+=gold+(finish?.bonusGold??0);
+    if(expedition){
+      expedition.xp+=xp;
+      expedition.gold+=gold;
+    }
     const before=p.level;
-    const levels=gainXp(p,xp);
+    const levels=gainXp(p,xp+(finish?.bonusXp??0));
     notifyUnlocks(before);
     const drops=units.flatMap(unit=>{
-      const item=loot(p.class,unit.spawn,random,unit.rank,!inDungeon);
+      const item=loot(p.class,unit.spawn,random,unit.rank,!inDungeon||Boolean(expedition));
       return item?[item]:[];
     });
     const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<smallHealthDropChance?1:0;
     if(potions) award({kind:'stack',id:'supply:health',quantity:potions});
     const extraRolls=[
-      (unit:BattleEnemy)=>armorLoot(p.class,unit.spawn,random,dungeonComplete,unit.rank),
-      (unit:BattleEnemy)=>accessoryLoot(unit.spawn,random,dungeonComplete,unit.rank),
+      (unit:BattleEnemy)=>armorLoot(p.class,unit.spawn,random,complete,unit.rank),
+      (unit:BattleEnemy)=>accessoryLoot(unit.spawn,random,complete,unit.rank),
     ];
     for(const roll of extraRolls){
       for(const unit of units){
@@ -841,18 +873,30 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     const stone=gemDrop(rewardTier,m.level,random);
     const gemId=stone?`gem:${stone}` as const:undefined;
     const gem=gemId&&award({kind:'stack',id:gemId,quantity:1})?gemId:undefined;
-    const foundBook=bookDrop(p.class,rewardTier,m.level,dungeonComplete,random);
+    const foundBook=bookDrop(p.class,rewardTier,m.level,complete,random);
     const book=foundBook&&award({kind:'stack',id:foundBook.id,quantity:1})?foundBook.id:undefined;
-    const bonusSupply=supplyDrop(dungeonComplete?'dungeon':rewardTier,m.level,random);
+    const bonusSupply=supplyDrop(complete?'dungeon':rewardTier,m.level,random);
     const consumable=bonusSupply&&award({kind:'stack',id:supplyId(bonusSupply),quantity:1})?supplyId(bonusSupply):undefined;
+    let dungeonKey:StackId|undefined;
+    if(expedition&&m.tier!=='boss'){
+      const chance=challenge?.category==='miniboss'?expeditionBalance.miniKey:
+        m.tier==='elite'?expeditionBalance.eliteKey:expeditionBalance.commonKey;
+      if(random()<chance){
+        const kind=dungeonInfo(expedition.id).key;
+        const key=`key:${kind}` as const;
+        if(award({kind:'stack',id:key,quantity:1})) dungeonKey=key;
+        result.events.push(dungeonKeys[kind].name+' encontrada.');
+      }
+    }
     let questProgress:number|undefined;
-    if(p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
+    if(!expedition&&p.quest&&!p.quest.claimed&&p.quest.kills<quest.count){
       const kills=units.filter(unit=>!spawns[unit.spawn].challenge&&!spawns[unit.spawn].regional&&spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
     result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
       material:battleRegion?.material??materials[kind],materialId,bossMaterial,firstBossVictory,gem,book,consumable,item:received[0],items:received,recovery:overflow,
-      potions,levels,questProgress,dungeonStage,dungeonComplete};
+      potions,levels,questProgress,dungeonStage,dungeonComplete,dungeonKey,
+      expedition:finish&&expedition?expeditionSummary(expedition,finish):undefined};
     if(!inDungeon&&!specialCategory) relocateEncounter(p,battle.spawn,random);
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
@@ -873,7 +917,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     const stunnedUnit=units.find(unit=>unit.spawn===stunned);
     if(stunnedUnit) result.events.push(battleEncounter(stunnedUnit).name+' ficou '+statusName+'.');
-    if(!inDungeon) for(const unit of units) enrageBoss(unit,result.events);
+    if(!inDungeon||expedition) for(const unit of units) enrageBoss(unit,result.events);
     enemyTurn(input.action==='defend',false,stunned);
   }
   return result;

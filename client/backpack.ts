@@ -52,7 +52,6 @@ type BackpackActions={
   recovery:()=>void;
   equipped:()=>void;
   expand:()=>void;
-  close:()=>void;
 };
 
 export function backpackView(p:Player,actions:BackpackActions){
@@ -64,9 +63,7 @@ export function backpackView(p:Player,actions:BackpackActions){
   header.className='bag-status';
   const balance=label(p.gold.toLocaleString('pt-BR')+' ouro','bag-balance');
   balance.prepend(icon('gold'));
-  const close=control('×',actions.close,'secondary bag-close');
-  close.setAttribute('aria-label','Fechar mochila');
-  header.append(icon('all'),label(used+'/'+capacity+' ocupados'),label(Math.max(0,capacity-used)+' disponíveis'),balance,close);
+  header.append(icon('all'),label(used+'/'+capacity+' ocupados'),label(Math.max(0,capacity-used)+' disponíveis'),balance);
   const next=nextBagTier(p);
   const buttons=document.createElement('div');
   buttons.className='bag-actions';

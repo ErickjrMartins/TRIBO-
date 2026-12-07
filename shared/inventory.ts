@@ -1,3 +1,4 @@
+import {dungeonKeys,type DungeonKey} from './dungeons.js';
 import {bossMaterials,type BossMaterial} from './challenges.js';
 import {equippedSlot} from './equipment.js';
 import {landmarks,materials} from './adventure.js';
@@ -27,17 +28,19 @@ export const backpackCategories={
 } as const;
 export type BackpackCategory=keyof typeof backpackCategories;
 type Material=keyof typeof materials;
-export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|`boss:${BossMaterial}`|BookId;
+export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|`boss:${BossMaterial}`|`key:${DungeonKey}`|BookId;
 type StackSource=
   | { kind:'supply'; key:Supply }
   | { kind:'material'; key:Material }
   | { kind:'gem'; key:Gem }
   | { kind:'book'; key:BookId; book:SkillBook }
   | { kind:'region'; key:RegionId }
-  | { kind:'boss'; key:BossMaterial; icon:string };
+  | { kind:'boss'; key:BossMaterial; icon:string }
+  | { kind:'dungeonKey'; key:DungeonKey };
 export type StackDefinition=StackSource & { id:StackId; name:string; description:string; upgrade?:UpgradeMaterial };
 
 export const stacks:readonly StackDefinition[]=[
+  ...(Object.keys(dungeonKeys) as DungeonKey[]).map(key=>({kind:'dungeonKey' as const,key,id:`key:${key}` as const,...dungeonKeys[key]})),
   ...(Object.keys(bossMaterials) as BossMaterial[]).map(key=>({kind:'boss' as const,key,id:`boss:${key}` as const,...bossMaterials[key],
     description:'Material especial de chefão. Reservado para futuras receitas do ferreiro.'})),
   ...(Object.keys(supplies) as Supply[]).map(key=>({kind:'supply' as const,key,id:`supply:${key}` as const,...supplies[key]})),
@@ -77,6 +80,7 @@ export function stackQuantity(p:Player,entry:StackDefinition){
   if(entry.kind==='material') return p.materials?.[entry.key]??0;
   if(entry.kind==='gem') return p.gems?.[entry.key]??0;
   if(entry.kind==='book') return p.books?.[entry.key]??0;
+  if(entry.kind==='dungeonKey') return p.dungeonKeys?.[entry.key]??0;
   if(entry.kind==='boss') return p.bossMaterials?.[entry.key]??0;
   if(entry.kind==='region') return p.world?.resources?.[entry.key]??0;
   if(entry.key==='health') return p.potions;

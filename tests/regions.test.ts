@@ -117,7 +117,7 @@ test('explorador de nível 1 caminha pelo mundo, mas enfrenta inimigos mais fort
   for(const [index,region] of regions.entries()){
     const boss=spawns.findIndex(spawn=>spawn.region===region.id&&spawn.index===5);
     assert.ok(encounter(boss).hp>encounter(firstEnemies[index]).hp);
-    assert.ok(spawns.every((spawn,id)=>spawn.region!==region.id||id===boss||encounter(id).atk<encounter(boss).atk));
+    assert.ok(spawns.every((spawn,id)=>spawn.inside||spawn.region!==region.id||id===boss||encounter(id).atk<encounter(boss).atk));
     assert.ok(loot('mago',boss,()=>.99));
   }
   const danger=spawns.findIndex(spawn=>spawn.region===last.id&&spawn.index===5);
@@ -149,7 +149,7 @@ test('espécies, ordem dos encontros e chefes correspondem às suas regiões',()
   ];
   const bosses=['Guardião Ancestral','Imperador Escorpião','Dragão Glacial','Titã das Chamas','Senhor do Abismo'];
   for(const [index,region] of regions.entries()){
-    const entries=spawns.flatMap((spawn,id)=>spawn.region===region.id&&spawn.copyOf===undefined?[{spawn,monster:encounter(id)}]:[]);
+    const entries=spawns.flatMap((spawn,id)=>spawn.region===region.id&&!spawn.inside&&spawn.copyOf===undefined?[{spawn,monster:encounter(id)}]:[]);
     assert.deepEqual(entries.filter(({spawn})=>spawn.index!==undefined&&spawn.index<5).map(({monster})=>monster.name),rosters[index].slice(0,5));
     const common=entries.filter(({monster})=>monster.tier!=='boss');
     assert.ok(common.every(({spawn})=>Boolean(spawn.creature)));

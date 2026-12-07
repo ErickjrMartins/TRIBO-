@@ -1,3 +1,4 @@
+import {dungeonInfo} from '../shared/dungeons.js';
 import {mapEntrance,spot} from '../shared/regions.js';
 import {expansionRegions} from '../shared/expansion-regions.js';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
 import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
 
-test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:20_000},async()=>{
+test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:35_000},async()=>{
   const dir=await mkdtemp(join(tmpdir(),'tribo-integration-'));
   const reservation=createServer();
   reservation.listen(0,'127.0.0.1');
@@ -346,6 +347,46 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(record.availableAt-record.lastDefeated,30*60_000);
     assert.equal(persisted.respawn[boss],record.availableAt);
     assert.equal((await act({action:'fight',spawn:boss,revision:continued})).status,400);
+
+    const id='caverna_ancestrais';
+    const entry=dungeonInfo(id).entry;
+    assert.equal((await act({action:'move',...entry,revision:continued++})).status,200);
+    const enteredDungeon=await act({action:'enterExpedition',id,revision:continued++});
+    assert.equal(enteredDungeon.status,200);
+    const dungeonAttempt=enteredDungeon.data.save.state.dungeon.run.attempt;
+    assert.equal((await act({action:'move',x:2,y:6,revision:continued++})).status,200);
+    const chestAction={action:'expeditionChest',revision:continued++};
+    const chests=await Promise.all([act(chestAction),act(chestAction)]);
+    assert.deepEqual(chests.map(reply=>reply.status).sort(),[200,409]);
+    const opened=chests.find(reply=>reply.status===200)!.data;
+    assert.deepEqual(opened.save.state.dungeon.run.chests,[0]);
+    assert.ok(opened.result.treasure.gold>0);
+    assert.equal((await act({action:'expeditionChest',revision:continued})).status,400);
+
+    assert.equal((await act({action:'move',x:4,y:5,revision:continued++})).status,200);
+    const dungeonFight=await act({action:'expeditionFight',revision:continued++});
+    assert.equal(dungeonFight.status,200);
+    await stop();
+    await start();
+    const reloaded=(await call('/player')).data.save;
+    assert.equal(reloaded.state.dungeon.run.attempt,dungeonAttempt);
+    assert.deepEqual(reloaded.state.dungeon.run.pos,{x:4,y:5});
+    assert.deepEqual(reloaded.state.dungeon.run.chests,[0]);
+    assert.deepEqual(reloaded.state.battle,dungeonFight.data.save.state.battle);
+
+    let didWin=false;
+    for(let turn=0;turn<5&&!didWin;turn++){
+      const response=await act({action:'attack',revision:continued++});
+      assert.equal(response.status,200);
+      didWin=response.data.result.outcome==='Vitória';
+    }
+    assert.ok(didWin);
+    const exit=await act({action:'leaveDungeon',confirm:true,revision:continued++});
+    assert.equal(exit.status,200);
+    assert.equal(exit.data.save.state.dungeon,undefined);
+    assert.deepEqual(exit.data.save.state.pos,entry);
+    assert.equal((await act({action:'enterExpedition',id,revision:continued})).status,400);
+
 
 
   }finally{

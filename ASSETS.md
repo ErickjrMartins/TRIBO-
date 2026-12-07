@@ -97,3 +97,9 @@ Os 12 sprites oficiais vieram de `TRIBO_Prompt_12_Assets.zip`, em PNG transparen
 Na arena, os seis chefões do ZIP usam WebPs suaves de 20 quadros, com 110 ms por quadro e movimento localizado, por exemplo nas asas ou nos chifres. O modo de movimento reduzido usa o PNG. No mapa e na confirmação, o retrato também vem do PNG. Os campeões preservam as sequências do Prompt 11.
 
 Os seis materiais especiais reutilizam os ícones de fragmento de ferro, esmeralda, cristal dourado, safira, ônix e rubi do catálogo visual existente.
+
+## Masmorras · Prompt 13/24
+
+Os 18 PNGs transparentes de `TRIBO_Prompt_13_Assets.zip` ficam em `client/dungeon-art/`. São seis entradas, quatro aparências de baús, dois estados do portão, três chaves, alavanca, santuário e portal de saída. O recorte retira as margens transparentes. A arte da chave também é usada na ficha da mochila.
+
+A cena Phaser reaproveita texturas de chão, rochas, vegetação, cogumelos, crânios e lamparinas dos mapas regionais. Cada interior usa uma paleta própria para piso, parede e obstáculos. Os monstros usam o mesmo catálogo de sprites e animações dos encontros externos. As arenas de batalha continuam usando seus cenários e posições originais.

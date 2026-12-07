@@ -103,3 +103,18 @@ A tabela apresenta os valores base antes de efeitos, mitigação, acerto crític
 - Cada vitória sobre um dos seis chefões da tabela concede seu material especial. A primeira vitória registrada por chefão no mundo inclui **50% de XP e ouro adicionais**. Existe rolagem independente pelas tabelas existentes para armadura, acessórios, gemas, livros de poder e consumíveis. Para minibosses e chefões, respectivamente, as chances adicionais são 16% e 22% de armadura, 14% e 20% de acessório, 32% e 55% de gema, 22% e 30% de livro e 22% e 35% de consumível. A poção de vida pequena tem 12% de chance em ambos. Essas rolagens dependem da disponibilidade de itens da fonte, do nível e da classe. Matar um chefe dentro da masmorra continua usando as regras da etapa da masmorra.
 - Os chefões ganham **15% de ataque** ao atingir **30% de vida**. Seus especiais deixam um intervalo de dois turnos básicos, e os dos minibosses deixam três. Os golpes anunciados são executados na resposta seguinte disponível. Veneno, frio, maldição e proteção duram dois turnos. Frio reduz agilidade. A maldição reduz ataque físico e mágico em **18%**. Proteção de chefe multiplica defesa e resistência por **1,5**. A Hidra restaura até **10% de HP** por regeneração. A drenagem do Rei dos Mortos restaura até **7% de HP**, limitada ao dano causado. Cada um pode se curar até duas vezes por batalha.
 - Inimigos móveis conservam as recargas já definidas. A escolha de um novo ponto é feita pelo servidor no momento da vitória. O personagem continua decidindo quando abrir a ficha e quando iniciar o combate.
+
+## Exploração de masmorras · Prompt 13/24
+
+| Masmorra | Espera após concluir | Bônus base de XP | Bônus base em ouro | Chave do baú especial |
+| --- | --- | ---: | ---: | --- |
+| Caverna dos Ancestrais | 15 min | 160 | 65 | Bronze |
+| Gruta Venenosa | 30 min | 390 | 150 | Bronze |
+| Tumba do Faraó | 30 min | 550 | 220 | Prata |
+| Caverna Glacial | 45 min | 880 | 350 | Prata |
+| Cripta dos Condenados | 45 min | 940 | 370 | Prata |
+| Fortaleza de Magma | 60 min | 1.500 | 580 | Dourada |
+
+A primeira conclusão acrescenta 50% ao bônus de XP e ouro. A espera usa a hora do servidor e é calculada por masmorra, separadamente da recarga de chefões de mundo. Desistência e derrota aplicam cinco minutos. A experiência de cada luta usa a tabela do monstro e a fórmula de progressão existente. Cada chefe de masmorra usa o material especial e a tabela de equipamento do Prompt 12.
+
+O baú comum concede `8 + 2 × nível recomendado` em ouro, uma poção de vida pequena em 55% dos casos ou uma poção de mana pequena em 45%, e um fragmento de ferro. As três masmorras de nível 30 ou superior entregam dois fragmentos. O baú especial tenta conceder equipamento compatível em 60% das aberturas, livro em 22% e pedra em 18%. Quando o catálogo ou a rolagem do livro não oferece um item válido, entrega uma pedra apropriada ao nível. A chance de chave após vitória é 24% para monstros comuns, 42% para elites e 100% para minibosses. Cada primeira sala também tem uma chave recolhível.

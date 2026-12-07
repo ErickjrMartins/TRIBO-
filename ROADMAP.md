@@ -20,3 +20,4 @@
 - [x] **10/24 · Expansão dos mapas e ferreiros**. Pântano Sombrio e Cemitério das Almas com conexões a pé, serviços e locais reservados. A Vila e os sete povoados regionais compartilham a arte da forja.
 - [x] **11/24 · Monstros regionais e animações de combate**. 20 encontros em cinco biomas, categorias com recarga e recompensas, seis técnicas de inimigos e quatro poses de espera extraídas dos vídeos oficiais.
 - [x] **12/24 · Chefões regionais, minibosses e reaparecimento**. Seis chefões e seis minibosses, fases, avisos de ataques fortes, recompensas e registro por personagem. A população de inimigos móveis dobrou e reaparece em outro ponto da própria área.
+- [x] **13/24 · Masmorras e exploração**. Seis aventuras com 27 salas navegáveis, portões, alavancas, baús, chaves, santuários, chefões e progresso retomável. Janelas com fechamento no topo e saldo fixo nas lojas.

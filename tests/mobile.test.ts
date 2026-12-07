@@ -483,7 +483,7 @@ test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!bas
     const item=await dialog.locator('.bag-card').first().boundingBox();
     const area=await dialog.boundingBox();
     assert.ok(item&&area&&item.y+item.height<=area.y+area.height);
-    await dialog.getByRole('button',{name:'Fechar mochila'}).click();
+    await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
     await dialog.waitFor({state:'hidden'});
   }finally{
     await browser.close();
@@ -1659,6 +1659,123 @@ test('chefão pede confirmação, sinaliza a fúria e conserva a arena nos dois 
     await modal.getByRole('heading',{name:'Retirada'}).waitFor();
     assert.equal(player.battle,null);
     assert.equal(player.fury,50);
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser.close();
+  }
+});
+
+test('a loja mantém saldo e fechar visíveis após rolar, e mochila e menu fecham pelo topo',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const state=newPlayer('Lia','mago',true);
+    state.pos={x:landmarks.merchant.x,y:landmarks.merchant.y-1};
+    state.gold=744;
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision:0,state}}}));
+    await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p13-loja'));
+    await page.goto(base!);
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    const modal=page.locator('dialog');
+    const header=modal.locator('.dialog-header');
+    const inspect=async()=>{
+      await header.getByText('744 ouro · 3 poções de vida').waitFor();
+      const before=await header.boundingBox();
+      const body=modal.locator('.dialog-body');
+      await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      const after=await header.boundingBox();
+      const panel=await modal.boundingBox();
+      const scroll=await body.evaluate(el=>el.scrollTop);
+      assert.ok(before&&after&&panel&&scroll>250);
+      assert.ok(Math.abs(before.y-after.y)<2&&after.y>=panel.y);
+      await header.getByRole('button',{name:'Fechar',exact:true}).click();
+      await modal.waitFor({state:'hidden'});
+    };
+    await page.getByRole('button',{name:'Loja',exact:true}).tap();
+    await inspect();
+    await page.setViewportSize({width:844,height:390});
+    await page.getByRole('button',{name:'Loja',exact:true}).click();
+    await inspect();
+    await page.getByRole('navigation').getByRole('button',{name:'Inventário',exact:true}).click();
+    await header.getByRole('button',{name:'Fechar',exact:true}).click();
+    await page.getByRole('navigation').getByRole('button',{name:'Menu',exact:true}).click();
+    await header.getByRole('button',{name:'Fechar',exact:true}).click();
+    await modal.waitFor({state:'hidden'});
+  }finally{
+    await browser.close();
+  }
+});
+
+test('uma entrada leva a pé à confirmação e a sala usa mapa, baú, combate e passagem manual',{skip:!base,timeout:55_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    page.setDefaultTimeout(9_000);
+    const state=newPlayer('Lume','mago',true);
+    state.pos={x:landmarks.dungeon.x,y:2};
+    state.level=6;
+    state.fury=50;
+    [state.hp,state.mp]=stats(state);
+    let revision=0;
+    const actions:string[]=[];
+    const errors:string[]=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error') errors.push(message.text());});
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+    await page.route('**/api/player/action',route=>{
+      const action=route.request().postDataJSON();
+      actions.push(action.action);
+      const result=apply(state,action,()=>.5);
+      return route.fulfill({json:{save:{revision:++revision,state},result}});
+    });
+    await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p13-masmorra'));
+    await page.goto(base!);
+    const canvas=page.locator('#world[aria-busy=false] canvas');
+    const modal=page.locator('dialog');
+    const tileTap=async(x:number,y:number,inside=true)=>{
+      await canvas.waitFor();
+      const bounds=await canvas.boundingBox();
+      assert.ok(bounds);
+      const zoom=inside?Math.min(1.28,Math.max(.65,(bounds.height-92)/320)):1.05;
+      await page.touchscreen.tap(bounds.x+bounds.width/2+x*32*zoom,bounds.y+bounds.height/2+y*32*zoom);
+    };
+    await tileTap(0,-4,false);
+    await modal.getByRole('heading',{name:'Caverna dos Ancestrais'}).waitFor();
+    assert.deepEqual(actions,['move']);
+    assert.deepEqual(state.pos,{x:landmarks.dungeon.x,y:landmarks.dungeon.y});
+    await modal.getByRole('button',{name:'Voltar',exact:true}).tap();
+    assert.equal(Boolean(state.dungeon),false);
+    await tileTap(0,0,false);
+    await modal.getByRole('button',{name:'Entrar',exact:true}).tap();
+    await modal.getByRole('button',{name:'Começar a explorar'}).tap();
+    await page.locator('.expedition-hud').getByText(/Sala 1\/3/).waitFor();
+    await tileTap(-2,.5);
+    await modal.getByRole('button',{name:'Abrir',exact:true}).tap();
+    await modal.getByRole('heading',{name:'Baú comum aberto'}).waitFor();
+    await modal.getByRole('button',{name:'Fechar',exact:true}).tap();
+    await tileTap(0,-.5);
+    await modal.getByRole('button',{name:'Enfrentar',exact:true}).tap();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    await arena.getByText('Caverna dos Ancestrais · Sala 1/3').waitFor();
+    await arena.locator('.hero .fighter-art').evaluate((image:HTMLImageElement)=>image.decode());
+    await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+    await modal.getByRole('heading',{name:'Vitória'}).waitFor();
+    await modal.getByRole('button',{name:'Continuar aventura'}).tap();
+    await tileTap(0,-3.5);
+    await modal.getByRole('button',{name:'Abrir portão'}).tap();
+    await tileTap(0,-3.5);
+    await modal.getByRole('button',{name:'Avançar'}).tap();
+    await page.locator('.expedition-hud').getByText(/Sala 2\/3/).waitFor();
+    assert.equal(state.fury,75);
+    const attempt=state.dungeon?.run?.attempt;
+    await page.reload();
+    await page.locator('.expedition-hud').getByText(/Sala 2\/3/).waitFor();
+    assert.equal(state.dungeon?.run?.attempt,attempt);
+    await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
+    await page.locator('.expedition-hud').getByRole('button',{name:'Sair',exact:true}).click();
+    await modal.getByRole('button',{name:'Continuar explorando'}).click();
+    assert.equal(state.dungeon?.run?.attempt,attempt);
     assert.deepEqual(errors,[]);
   }finally{
     await browser.close();

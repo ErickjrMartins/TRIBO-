@@ -8,9 +8,8 @@ import type {Class,Item} from '../shared/game.js';
 
 const equipment=[...weaponCatalog,...armorCatalog,...accessoryCatalog];
 
-export function challengeEquipment(role:Class,level:number,category:'boss'|'miniboss',origin:string,random:()=>number):Item|undefined{
+export function challengeEquipment(role:Class,level:number,category:'boss'|'miniboss',origin:string,random:()=>number,roll=random()):Item|undefined{
   const balance=challengeBalance[category];
-  const roll=random();
   if(roll>=balance.gear) return;
   const desired=roll<balance.legendary?4:roll<balance.legendary+balance.epic?3:2;
   const eligible=equipment.map(({gear})=>gear).filter(gear=>

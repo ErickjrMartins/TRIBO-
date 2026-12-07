@@ -43,8 +43,8 @@ export function walkable(p:Point){
   return land!=='rock'&&land!=='water'&&land!=='vegetation';
 }
 
-export function route(from:Point,to:Point):Point[]{
-  if(!walkable(from)||!walkable(to)) return [];
+export function route(from:Point,to:Point,canWalk=walkable):Point[]{
+  if(!canWalk(from)||!canWalk(to)) return [];
   const start=key(from);
   const goal=key(to);
   const queue=[from];
@@ -58,7 +58,7 @@ export function route(from:Point,to:Point):Point[]{
     }
     for(const next of [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}]){
       const id=key(next);
-      if(parent.has(id)||!walkable(next)) continue;
+      if(parent.has(id)||!canWalk(next)) continue;
       parent.set(id,p);
       queue.push(next);
     }
