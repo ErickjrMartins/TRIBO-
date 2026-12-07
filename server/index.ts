@@ -1,3 +1,4 @@
+import {syncMissionDay} from '../shared/missions.js';
 import {migrateFury} from '../shared/game.js';
 import {migrateSupplyEffects} from './consumables.js';
 import 'dotenv/config';
@@ -46,6 +47,7 @@ async function load(owner:string):Promise<Save|null>{
     migrateLearnedSkills(save.state);
     migrateSupplyEffects(save.state);
     inventoryState(save.state);
+    syncMissionDay(save.state,Date.now());
   }
   return save??null;
 }
@@ -148,6 +150,7 @@ api.post('/api/player',async(req,res)=>{
   }
   const owner=res.locals.owner;
   const player=newPlayer(name.trim(),job as Class,female);
+  syncMissionDay(player,Date.now());
   const raw=JSON.stringify(player);
   const inserted=postgres?
     (await postgres.query('INSERT INTO characters(owner,state) VALUES($1,$2) ON CONFLICT DO NOTHING',[owner,raw])).rowCount:

@@ -1578,3 +1578,26 @@ O santuário opcional recupera até metade da vida e da mana uma vez por tentati
 A tela de vitória final separa os ganhos da exploração do bônus de conclusão. A primeira conclusão de cada masmorra aumenta seu bônus. O servidor guarda a posição, a tentativa, o estado da batalha, recompensas, objetos usados, vitórias e prazos. A mochila e a caixa de recuperação continuam recebendo os itens. Menus, mochila e lojas têm fechamento visível no topo. As lojas mostram saldo e as poções de vida na barra fixa.
 
 Veja [Balanceamento](BALANCING.md) e [Assets](ASSETS.md) para probabilidades, recargas e arquivos.
+
+## Prompt 14/24 · Missões principais, secundárias e diárias
+
+As missões do diário passam por seis estados: Bloqueada, Disponível, Aceita, Em andamento, Objetivos concluídos e Recompensa resgatada. Ao tocar no NPC, o campeão caminha até o raio de interação. O indicador de entrega tem prioridade sobre os indicadores de novas missões. O diário permite filtrar por Principais, Secundárias, Diárias e Concluídas. Até três missões podem ficar acompanhadas no mapa. O botão de minimizar e as escolhas são salvos por campeão.
+
+### Missões cadastradas
+
+| Área e NPC | Missões |
+| --- | --- |
+| Vale do Freixo · Lia, a Patrulheira | **Principais, em ordem:** Primeiros passos (3 batalhas comuns), Preparando o campeão (mochila e arma equipada), Recuperando as forças (hospedaria e descanso), A arte do ferreiro (visita e aprimoramento com Dorian). **Secundárias:** Ervas medicinais (5 ervas), A mensagem perdida (carta e entrega), A ameaça da floresta (Rei da Floresta), Segredos subterrâneos (Caverna dos Ancestrais). |
+| Floresta Esmeralda · Patrulheira Esmeralda | Ronda Esmeralda (5 monstros). |
+| Pântano Sombrio · Patrulheira do Pântano | Criaturas do pântano (5 monstros), O veneno da gruta (Cogumelo Venenoso Gigante), A ameaça da Hidra (Hidra do Pântano), Exploração venenosa (Gruta Venenosa). |
+| Floresta do Esquecimento · Vigia do Deserto | Perigos da areia (5 monstros), Mapa antigo (pergaminho), Segredos do Faraó (Faraó de Arenito), A tumba esquecida (Tumba do Faraó). |
+| Montanhas do Gelo Eterno · Batedora do Gelo | Sobrevivendo ao frio (5 monstros), Cristais congelados (3 cristais glaciais), O terror das montanhas (Dragão Glacial), Expedição glacial (Caverna Glacial). |
+| Cemitério das Almas · Vigia das Almas | Almas inquietas (5 mortos-vivos), O amuleto perdido (pingente), O reino dos mortos (Rei dos Mortos), A cripta proibida (Cripta dos Condenados). |
+| Terras da Cinza · Patrulheiro da Cinza | Criaturas das chamas (5 monstros), As forças da obsidiana (Minotauro de Obsidiana), O senhor do magma (Dragão de Magma), Fortaleza em chamas (Fortaleza de Magma). |
+| Reino das Sombras · Vigia das Sombras | Patrulha do Abismo (5 monstros). |
+
+As secundárias exigem o nível da região, do chefe ou da masmorra, conforme o caso. Os NPCs apresentam os requisitos das missões próximas ao nível do campeão. As expedições regionais anteriores e **A infestação de slimes** continuam disponíveis com o progresso existente. Ao abandonar uma secundária, uma confirmação antecede a remoção do progresso e dos objetos protegidos dessa missão. Itens normais continuam na mochila.
+
+Três diárias ficam disponíveis a cada período de 00h UTC a 00h UTC. A rotação considera o nível do campeão. Combates no Vale, descanso e visitas à hospedaria estão entre as opções iniciais. Raros, elites, o Javali Blindado, a Caverna dos Ancestrais, visitas regionais e pontos de coleta entram conforme o nível recomendado. Aceitação e resgate das diárias ficam disponíveis no diário. Após a renovação, as tarefas incompletas encerram e as recompensas prontas continuam disponíveis.
+
+As recompensas combinam XP e ouro com poções, chaves e, em **Mapa antigo**, um livro próprio da classe. O material de entrega utiliza os cristais glaciais existentes. Os demais objetos ficam protegidos no diário até a entrega. Suprimentos para o primeiro aprimoramento ficam em uma caixa ao lado da forja. Recompensas que excedem a capacidade da mochila vão para a caixa de recuperação. Consulte os valores no [Balanceamento](BALANCING.md).

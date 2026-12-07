@@ -1781,3 +1781,103 @@ test('uma entrada leva a pé à confirmação e a sala usa mapa, baú, combate e
     await browser.close();
   }
 });
+
+test('diário, indicador de Lia e objetivos funcionam com toque e mouse nos dois formatos',{skip:!base,timeout:45_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    for(const mobile of [true,false]){
+      const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1200,height:800},isMobile:mobile,hasTouch:mobile});
+      try{
+        await context.addInitScript(()=>sessionStorage.setItem('tribo.session','mock-missoes'));
+        const page=await context.newPage();
+        page.setDefaultTimeout(8000);
+        const errors:string[]=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        page.on('console',message=>{if(message.type()==='error') errors.push(message.text());});
+        const state=newPlayer('Iara','mago',true);
+        state.pos={x:5,y:9};
+        const now=Date.parse('2026-12-06T18:00:00Z');
+        let revision=0;
+        const actions:string[]=[];
+        const reply=()=>({save:{revision,state},serverNow:now});
+        await page.route('**/api/player',request=>request.fulfill({json:reply()}));
+        await page.route('**/api/player/action',request=>{
+          const input=request.request().postDataJSON();
+          actions.push(input.action);
+          try{
+            const result=apply(state,input,()=>.5,now);
+            revision++;
+            return request.fulfill({json:{...reply(),result}});
+          }catch(error){
+            return request.fulfill({status:400,json:{error:(error as Error).message}});
+          }
+        });
+        await page.goto(base!);
+        const canvas=page.locator('#world[aria-busy=false] canvas');
+        await canvas.waitFor();
+        const click=async(element:ReturnType<typeof page.locator>)=>mobile?element.tap():element.click();
+        const dialog=page.getByRole('dialog');
+        const heading=(name:string)=>dialog.getByRole('heading',{name,exact:true});
+        const entry=(name:string)=>dialog.getByRole('button',{name:new RegExp('^'+name)});
+        await click(page.getByRole('button',{name:'Missões',exact:true}));
+        await heading('Diário de missões').waitFor();
+        await click(entry('Diárias'));
+        assert.equal(await dialog.locator('.quest-card').count(),3);
+        await dialog.getByText(/00h UTC/).waitFor();
+        await click(entry('Concluídas'));
+        await dialog.getByText('Nenhuma missão nesta categoria.').waitFor();
+        await click(entry('Principais'));
+        assert.equal(await dialog.locator('.quest-card').count(),1);
+        await click(entry('Primeiros passos'));
+        await heading('Primeiros passos').waitFor();
+        await dialog.getByText(/85 XP · 45 ouro/).waitFor();
+        assert.equal(await dialog.getByRole('button',{name:'Aceitar missão',exact:true}).count(),0);
+        await click(dialog.getByRole('button',{name:'Fechar',exact:true}));
+        const box=await canvas.boundingBox();
+        assert.ok(box);
+        const x=box.x+box.width/2-3*32*1.05,y=box.y+box.height/2-32*1.05;
+        if(mobile) await page.touchscreen.tap(x,y);
+        else await page.mouse.click(x,y);
+        await heading('Lia, a Patrulheira').waitFor();
+        assert.equal(actions[0],'move');
+        await click(entry('Primeiros passos'));
+        await click(dialog.getByRole('button',{name:'Voltar',exact:true}));
+        await heading('Lia, a Patrulheira').waitFor();
+        await click(entry('Primeiros passos'));
+        await click(dialog.getByRole('button',{name:'Aceitar missão',exact:true}));
+        await dialog.getByText('Principal · Aceita').waitFor();
+        await click(dialog.getByRole('button',{name:'Acompanhar',exact:true}));
+        await dialog.getByRole('button',{name:'Parar de acompanhar',exact:true}).waitFor();
+        await click(dialog.getByRole('button',{name:'Fechar',exact:true}));
+        const tracker=page.getByRole('complementary',{name:'Acompanhamento de missões'});
+        await tracker.getByText(/Vença batalhas.*0\/3/).waitFor();
+        await click(tracker.getByRole('button',{name:'Minimizar objetivos'}));
+        await tracker.getByRole('button',{name:'Mostrar objetivos'}).waitFor();
+        assert.equal(await tracker.locator('.quest-tracker-entry').count(),0);
+        await click(tracker.getByRole('button',{name:'Mostrar objetivos'}));
+        await tracker.getByText(/Vença batalhas.*0\/3/).waitFor();
+        if(mobile) await page.setViewportSize({width:844,height:390});
+        else await click(page.getByRole('button',{name:'Girar para horizontal'}));
+        await click(page.getByRole('button',{name:'Missões',exact:true}));
+        await heading('Diário de missões').waitFor();
+        await click(entry('Secundárias'));
+        await click(entry('Ervas medicinais'));
+        await click(dialog.getByRole('button',{name:'Aceitar missão',exact:true}));
+        await dialog.getByText('Secundária · Aceita').waitFor();
+        await click(dialog.getByRole('button',{name:'Abandonar missão',exact:true}));
+        await click(dialog.getByRole('button',{name:'Voltar',exact:true}));
+        await heading('Ervas medicinais').waitFor();
+        await click(dialog.getByRole('button',{name:'Abandonar missão',exact:true}));
+        await click(dialog.getByRole('button',{name:'Confirmar abandono',exact:true}));
+        await heading('Diário de missões').waitFor();
+        assert.equal(state.missions?.records['ervas-medicinais'],undefined);
+        await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.quest-icon')]
+          .every(img=>img.complete&&img.naturalWidth>0));
+        const layout=await dialog.boundingBox();
+        assert.ok(layout&&layout.x>=0&&layout.y>=0);
+        assert.ok(layout.x+layout.width<=page.viewportSize()!.width&&layout.y+layout.height<=page.viewportSize()!.height);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    }
+  }finally{await browser.close();}
+});

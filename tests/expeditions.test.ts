@@ -1,3 +1,4 @@
+import {missionNpc,missionView} from '../shared/missions.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
@@ -172,10 +173,15 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
   p.fury=50;
   [p.hp,p.mp]=stats(p);
   const id='caverna_ancestrais',info=dungeonInfo(id);
+  const quest='segredos-subterraneos',bossQuest='ameaca-floresta';
+  p.pos={...missionNpc('vale').position};
+  apply(p,{action:'missionAccept',id:quest},roll,start);
+  apply(p,{action:'missionAccept',id:bossQuest},roll,start);
   const clear=(now:number,first:boolean)=>{
     enter(p,id,now);
     for(let room=0;room<info.rooms.length-1;room++){
       assert.equal(defeatRoom(p,now).outcome,'Vitória');
+      if(first) assert.equal(missionView(p,quest,now)?.state,'accepted');
       advance(p,now);
     }
     const reward=defeatRoom(p,now).reward;
@@ -192,6 +198,11 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
     assert.equal(p.dungeon,undefined);
   };
   clear(start,true);
+  assert.equal(missionView(p,quest,start)?.state,'ready');
+  assert.equal(missionView(p,bossQuest,start)?.state,'ready');
+  p.pos={...missionNpc('vale').position};
+  apply(p,{action:'missionClaim',id:quest},roll,start);
+  assert.equal(missionView(p,quest,start)?.state,'claimed');
   assert.equal(p.dungeonLog?.caverna_ancestrais?.availableAt,start+info.cooldown);
   assert.throws(()=>enter(p,id,start+info.cooldown-1),/recarga/);
   enter(p,'gruta_venenosa',start);

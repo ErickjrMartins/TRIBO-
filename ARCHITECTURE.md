@@ -25,3 +25,9 @@ O catálogo de masmorras em `shared/dungeons.ts` contém as salas, referências 
 As regras de `server/expeditions.ts` validam proximidade e estado antes de iniciar uma ação. Vitória, abertura de baú, consumo de chave, recuperação, primeira conclusão e prazo de retorno persistem na revisão do personagem. A tentativa ativa guarda os objetos já usados, monstros vencidos, passagens, recompensas e totais. O arquivo de salvamento anterior continua compatível. As etapas das criptas antigas conservam os seus índices e o fluxo de combate.
 
 As janelas usam um cabeçalho fixo com título e fechamento. As lojas reutilizam o cabeçalho para apresentar ouro disponível durante a rolagem e após transações.
+
+## Prompt 14/24 · Diário e eventos de missão
+
+`shared/missions.ts` contém dados e seletores de missões, objetos, indicadores e rotação. `server/missions.ts` consome eventos validados de combate, caminhadas, descanso, aprimoramento, coleta e exploração. Objetivos de estado consultam o inventário atual. O cliente usa a mesma projeção para produzir fichas, indicadores e acompanhamento.
+
+O campo opcional `missions` do personagem salva aceitação, objetivos, objetos protegidos, acompanhamento, período diário e resgates. A leitura fornece registros iniciais para saves antigos, que mantêm os campos anteriores de missões. O período usa dia UTC do servidor. Após a renovação, registros incompletos expiram e recompensas concluídas ficam no diário. SQLite e PostgreSQL usam a revisão existente para gravar consumo, prêmio e resgate na mesma atualização. Prêmios de inventário usam a caixa de recuperação existente.

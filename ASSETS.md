@@ -103,3 +103,7 @@ Os seis materiais especiais reutilizam os ícones de fragmento de ferro, esmeral
 Os 18 PNGs transparentes de `TRIBO_Prompt_13_Assets.zip` ficam em `client/dungeon-art/`. São seis entradas, quatro aparências de baús, dois estados do portão, três chaves, alavanca, santuário e portal de saída. O recorte retira as margens transparentes. A arte da chave também é usada na ficha da mochila.
 
 A cena Phaser reaproveita texturas de chão, rochas, vegetação, cogumelos, crânios e lamparinas dos mapas regionais. Cada interior usa uma paleta própria para piso, parede e obstáculos. Os monstros usam o mesmo catálogo de sprites e animações dos encontros externos. As arenas de batalha continuam usando seus cenários e posições originais.
+
+## Prompt 14/24 · Diário, indicadores e objetos
+
+`client/quest-art/` guarda os 12 PNGs RGBA de 264 × 264 enviados em `TRIBO_Prompt_14_Assets.zip`. `indicadores/` contém o diário, as exclamações principal e secundária, a interrogação de entrega, a confirmação de objetivo e a ampulheta. `objetos/` contém a carta, o mapa antigo, a erva, o fragmento glacial, o pingente e a caixa de suprimentos. O cristal continua usando a coleta existente. Os NPCs regionais reaproveitam a figura humana de patrulha.
