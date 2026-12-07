@@ -1,3 +1,5 @@
+import {dungeonForRegion,dungeonInfo} from '../shared/dungeons.js';
+import {doorTexture} from './dungeon-art.js';
 import type Phaser from 'phaser';
 import {coastMargin,containsRegion,isExpansion,landscapeAt,regionServices,regions,services,spot,type EncounterRegion,type Region} from '../shared/regions.js';
 import {expansionDecorationAt,isSwampBridge} from '../shared/expansion-regions.js';
@@ -91,6 +93,7 @@ export class RegionalMap{
       const point=spot(region,id);
       const x=(point.x+.5)*tile,y=(point.y+.5)*tile;
       const expansion=isExpansion(region);
+      const dungeon=id==='dungeon'?dungeonForRegion(region.id):undefined;
       if(id==='forge'){
         this.stations.push(...drawMapForge(this.scene,x,y,52));
       }else if(id==='quest'&&!expansion){
@@ -98,7 +101,7 @@ export class RegionalMap{
         person.setScale(30/person.height);
         this.stations.push(person);
       }else if(id!=='quest'){
-        const key=!expansion?region.id+'/'+serviceArt[id]:
+        const key=dungeon?doorTexture(dungeon):!expansion?region.id+'/'+serviceArt[id]:
           id==='portal'?'freixo-crypt':id==='shop'?'freixo-shop':
           id==='inn'?(region.id==='pantano'?region.id+'/cabana':'freixo-camp'):
           id==='dungeon'&&region.id==='cemiterio'?region.id+'/entrada_cripta':
@@ -108,12 +111,13 @@ export class RegionalMap{
           const sprite=this.scene.add.image(x,y+8,key).setOrigin(.5,.84).setDepth(y);
           const size=id==='boss'?72:id==='collect'||id==='chest'||id==='secret'?34:54;
           sprite.setScale(Math.min(size/sprite.width,size/sprite.height));
+          if(id==='boss'&&expansion) sprite.setY(y-20).setDepth(y-1);
           this.stations.push(sprite);
         }
       }
-      if(id!=='secret'){
-        const reserved=expansion&&(id==='quest'||id==='dungeon'||id==='boss');
-        const caption=reserved?(id==='boss'?'Local de chefão':id==='quest'?'Futuras missões':'Cripta fechada'):
+      if(id!=='secret'&&!(id==='boss'&&expansion)){
+        const reserved=expansion&&id==='quest';
+        const caption=dungeon?dungeonInfo(dungeon).name:reserved?'Futuras missões':
           (id==='quest'?'! ':'')+services[id].label;
         const label=this.scene.add.text(x,y+13,caption,
           {fontSize:'11px',color:reserved?'#dbdbc8':'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);

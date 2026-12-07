@@ -483,7 +483,7 @@ test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!bas
     const item=await dialog.locator('.bag-card').first().boundingBox();
     const area=await dialog.boundingBox();
     assert.ok(item&&area&&item.y+item.height<=area.y+area.height);
-    await dialog.getByRole('button',{name:'Fechar mochila'}).click();
+    await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
     await dialog.waitFor({state:'hidden'});
   }finally{
     await browser.close();
@@ -1084,7 +1084,7 @@ test('os 12 consumíveis carregam com toque e mouse e funcionam na loja, na moch
           });
           assert.equal(new Set(images).size,12);
           if(hasTouch){
-            await press('Fechar mochila',true);
+            await press('Fechar',true);
             await press('Loja');
             await press(/^Poção de vida média.*35 ouro/,true);
             await dialog.locator('img.consumable-icon.bag-preview').waitFor();
@@ -1301,8 +1301,14 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
             const key=role+(female?'-f':'');
             const basePose=female?'guarda':role==='arqueiro'?'(guarda|mira)':'(guarda|preparo)';
             const still=new RegExp('/'+key+'-'+basePose+'-');
-            const expected=female?new RegExp('/'+key+'-guarda-animada-'):still;
+            const expected=new RegExp('/'+key+(female?'-guarda-animada-':'-espera-'));
+            const poster=female?still:new RegExp('/'+key+'-espera-quadro-');
             assert.match(await sprite.evaluate((image:HTMLImageElement)=>image.currentSrc),expected);
+            if(!female){
+              const waiting=await sprite.screenshot();
+              await page.waitForTimeout(240);
+              assert.notDeepEqual(await sprite.screenshot(),waiting);
+            }
             const stage=arena.locator('.battle-stage');
             const effects=await stage.evaluateHandle(container=>{
               const report={poses:[] as string[],arrow:0,slash:0,baseline:0,attackBottom:0};
@@ -1347,7 +1353,7 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
             await page.waitForFunction(pattern=>{
               const url=document.querySelector<HTMLImageElement>('.hero .fighter-art')?.currentSrc??'';
               return new RegExp(pattern).test(url)&&!url.includes('guarda-animada');
-            },still.source);
+            },poster.source);
             const hp=state.battle!.hp;
             await attack.click();
             await page.waitForFunction(value=>Number(document.querySelector('#battle .boss-health progress')?.getAttribute('value'))<value,hp);
@@ -1510,3 +1516,268 @@ test('o mapa-múndi conduz a pé às regiões novas e suas hospedarias funcionam
       await browser.close();
     }
   });
+
+test('monstros regionais mostram categoria e arte no mapa e a espera dos magos continua depois da magia',
+  {skip:!base,timeout:40_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      for(const female of [true,false]){
+        const viewport=female?{width:390,height:844}:{width:844,height:390};
+        const context=await browser.newContext({viewport,isMobile:female,hasTouch:female,reducedMotion:'no-preference'});
+        try{
+          const page=await context.newPage();
+          page.setDefaultTimeout(8000);
+          const id=spawns.findIndex(entry=>entry.regional?.id==='sanguessuga_gigante');
+          const {x,y}=spawns[id];
+          const state=newPlayer('Lume','mago',female);
+          state.level=12;
+          state.pos={x:x-1,y};
+          state.fury=50;
+          [state.hp,state.mp]=stats(state);
+          let revision=0;
+          const errors:string[]=[];
+          page.on('pageerror',error=>errors.push(error.message));
+          page.on('console',message=>{
+            if(message.type()==='error') errors.push(message.text());
+          });
+          await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+          await page.route('**/api/player/action',route=>{
+            const result=apply(state,route.request().postDataJSON(),()=>.5);
+            return route.fulfill({json:{save:{revision:++revision,state},result}});
+          });
+          await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p11-mapa-teste'));
+          await page.goto(base!);
+          const canvas=page.locator('#world[aria-busy=false] canvas');
+          await canvas.waitFor();
+          const bounds=await canvas.boundingBox();
+          assert.ok(bounds);
+          const tapX=bounds.x+bounds.width/2+32*1.05;
+          const tapY=bounds.y+bounds.height/2;
+          if(female) await page.touchscreen.tap(tapX,tapY);
+          else await page.mouse.click(tapX,tapY);
+          const dialog=page.locator('dialog');
+          await dialog.getByRole('heading',{name:/Sanguessuga Gigante/}).waitFor();
+          await dialog.getByText(/^(Comum|Raro|Elite) · (Fácil|Normal|Difícil|Perigoso)$/).waitFor();
+          const portrait=await dialog.locator('img.encounter-art').evaluate(async(image:HTMLImageElement)=>{
+            await image.decode();
+            return image.currentSrc;
+          });
+          assert.match(portrait,/sanguessuga_gigante-.*\.png/);
+          await dialog.getByRole('button',{name:'Enfrentar'}).click();
+          const arena=page.getByRole('main',{name:'Batalha'});
+          await arena.locator('.foe img').evaluate(async(image:HTMLImageElement)=>image.decode());
+          assert.equal(await arena.locator('.foe img').evaluate((image:HTMLImageElement)=>image.currentSrc),portrait);
+          const hero=arena.locator('.hero .fighter-art');
+          const source=await hero.evaluate(async(image:HTMLImageElement)=>{
+            await image.decode();
+            return image.currentSrc;
+          });
+          assert.match(source,female?/maga-feminina-espera-/:/mago-masculino-espera-/);
+          const position=await hero.boundingBox();
+          const frame=await hero.screenshot();
+          await page.waitForTimeout(260);
+          assert.notDeepEqual(await hero.screenshot(),frame);
+          await arena.getByRole('button',{name:/Bola de Fogo/}).click();
+          await arena.locator('.battle-log').filter({hasText:'Bola de Fogo atingiu Sanguessuga Gigante'}).waitFor();
+          assert.equal(state.fury,75);
+          assert.equal(await hero.evaluate((image:HTMLImageElement)=>image.currentSrc),source);
+          assert.deepEqual(await hero.boundingBox(),position);
+          await arena.getByRole('button',{name:'Fugir',exact:true}).click();
+          await dialog.getByRole('heading',{name:'Retirada'}).waitFor();
+          assert.equal(state.fury,75);
+          assert.deepEqual(errors,[]);
+        }finally{
+          await context.close();
+        }
+      }
+    }finally{
+      await browser.close();
+    }
+  });
+
+test('chefão pede confirmação, sinaliza a fúria e conserva a arena nos dois formatos',{skip:!base,timeout:35_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    page.setDefaultTimeout(8_000);
+    const id=spawns.findIndex(entry=>entry.challenge?.id==='rei-floresta');
+    const boss=spawns[id];
+    const player=newPlayer('Lume','guerreiro',false);
+    player.pos={x:boss.x-1,y:boss.y};
+    player.fury=50;
+    let revision=0;
+    const errors:string[]=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error') errors.push(message.text());});
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state:player}}}));
+    await page.route('**/api/player/action',route=>{
+      const action=route.request().postDataJSON();
+      const result=apply(player,action,()=>.5);
+      return route.fulfill({json:{save:{revision:++revision,state:player},result}});
+    });
+    await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p12-confirmacao'));
+    await page.goto(base!);
+    const canvas=page.locator('#world[aria-busy=false] canvas');
+    const openBoss=async()=>{
+      await canvas.waitFor();
+      const bounds=await canvas.boundingBox();
+      assert.ok(bounds);
+      await page.touchscreen.tap(bounds.x+bounds.width/2+32*1.05,bounds.y+bounds.height/2);
+    };
+    const modal=page.locator('dialog');
+    await openBoss();
+    await modal.getByRole('heading',{name:'Rei da Floresta · Nv. 8'}).waitFor();
+    await modal.getByText(/Atenção! Este inimigo é mais poderoso/).waitFor();
+    const portrait=modal.locator('.encounter-art');
+    await portrait.evaluate((image:HTMLImageElement)=>image.decode());
+    assert.match(await portrait.getAttribute('src')??'',/rei_floresta-/);
+    await modal.getByRole('button',{name:'Voltar'}).tap();
+    assert.equal(player.battle,null);
+    assert.equal(revision,0);
+
+    player.level=15;
+    [player.hp,player.mp]=stats(player);
+    await page.reload();
+    await openBoss();
+    await modal.getByRole('button',{name:'Enfrentar'}).tap();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    await arena.getByRole('heading',{name:'Rei da Floresta'}).waitFor();
+    const bossBar=arena.getByRole('progressbar',{name:'Vida do chefão'});
+    const max=Number(await bossBar.getAttribute('max'));
+    player.battle!.hp=Math.floor(max*.3);
+    await arena.getByRole('button',{name:'Defender',exact:true}).tap();
+    await arena.getByText('Chefão · Nv. 8 · Enfurecido',{exact:true}).waitFor();
+    await arena.getByRole('button',{name:'Espada da Justiça · Fúria 50%'}).waitFor();
+    await arena.locator('.foe img').evaluate((image:HTMLImageElement)=>image.decode());
+    await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
+    const bar=await bossBar.boundingBox();
+    const foe=await arena.locator('.foe .fighter-art').boundingBox();
+    const actions=await arena.getByRole('navigation').boundingBox();
+    assert.ok(bar&&foe&&actions&&bar.y+bar.height<foe.y&&foe.y+foe.height<actions.y);
+    await arena.getByRole('button',{name:'Fugir',exact:true}).click();
+    await modal.getByRole('heading',{name:'Retirada'}).waitFor();
+    assert.equal(player.battle,null);
+    assert.equal(player.fury,50);
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser.close();
+  }
+});
+
+test('a loja mantém saldo e fechar visíveis após rolar, e mochila e menu fecham pelo topo',{skip:!base,timeout:30_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const state=newPlayer('Lia','mago',true);
+    state.pos={x:landmarks.merchant.x,y:landmarks.merchant.y-1};
+    state.gold=744;
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision:0,state}}}));
+    await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p13-loja'));
+    await page.goto(base!);
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    const modal=page.locator('dialog');
+    const header=modal.locator('.dialog-header');
+    const inspect=async()=>{
+      await header.getByText('744 ouro · 3 poções de vida').waitFor();
+      const before=await header.boundingBox();
+      const body=modal.locator('.dialog-body');
+      await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      const after=await header.boundingBox();
+      const panel=await modal.boundingBox();
+      const scroll=await body.evaluate(el=>el.scrollTop);
+      assert.ok(before&&after&&panel&&scroll>250);
+      assert.ok(Math.abs(before.y-after.y)<2&&after.y>=panel.y);
+      await header.getByRole('button',{name:'Fechar',exact:true}).click();
+      await modal.waitFor({state:'hidden'});
+    };
+    await page.getByRole('button',{name:'Loja',exact:true}).tap();
+    await inspect();
+    await page.setViewportSize({width:844,height:390});
+    await page.getByRole('button',{name:'Loja',exact:true}).click();
+    await inspect();
+    await page.getByRole('navigation').getByRole('button',{name:'Inventário',exact:true}).click();
+    await header.getByRole('button',{name:'Fechar',exact:true}).click();
+    await page.getByRole('navigation').getByRole('button',{name:'Menu',exact:true}).click();
+    await header.getByRole('button',{name:'Fechar',exact:true}).click();
+    await modal.waitFor({state:'hidden'});
+  }finally{
+    await browser.close();
+  }
+});
+
+test('uma entrada leva a pé à confirmação e a sala usa mapa, baú, combate e passagem manual',{skip:!base,timeout:55_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    page.setDefaultTimeout(9_000);
+    const state=newPlayer('Lume','mago',true);
+    state.pos={x:landmarks.dungeon.x,y:2};
+    state.level=6;
+    state.fury=50;
+    [state.hp,state.mp]=stats(state);
+    let revision=0;
+    const actions:string[]=[];
+    const errors:string[]=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',message=>{if(message.type()==='error') errors.push(message.text());});
+    await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
+    await page.route('**/api/player/action',route=>{
+      const action=route.request().postDataJSON();
+      actions.push(action.action);
+      const result=apply(state,action,()=>.5);
+      return route.fulfill({json:{save:{revision:++revision,state},result}});
+    });
+    await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p13-masmorra'));
+    await page.goto(base!);
+    const canvas=page.locator('#world[aria-busy=false] canvas');
+    const modal=page.locator('dialog');
+    const tileTap=async(x:number,y:number,inside=true)=>{
+      await canvas.waitFor();
+      const bounds=await canvas.boundingBox();
+      assert.ok(bounds);
+      const zoom=inside?Math.min(1.28,Math.max(.65,(bounds.height-92)/320)):1.05;
+      await page.touchscreen.tap(bounds.x+bounds.width/2+x*32*zoom,bounds.y+bounds.height/2+y*32*zoom);
+    };
+    await tileTap(0,-4,false);
+    await modal.getByRole('heading',{name:'Caverna dos Ancestrais'}).waitFor();
+    assert.deepEqual(actions,['move']);
+    assert.deepEqual(state.pos,{x:landmarks.dungeon.x,y:landmarks.dungeon.y});
+    await modal.getByRole('button',{name:'Voltar',exact:true}).tap();
+    assert.equal(Boolean(state.dungeon),false);
+    await tileTap(0,0,false);
+    await modal.getByRole('button',{name:'Entrar',exact:true}).tap();
+    await modal.getByRole('button',{name:'Começar a explorar'}).tap();
+    await page.locator('.expedition-hud').getByText(/Sala 1\/3/).waitFor();
+    await tileTap(-2,.5);
+    await modal.getByRole('button',{name:'Abrir',exact:true}).tap();
+    await modal.getByRole('heading',{name:'Baú comum aberto'}).waitFor();
+    await modal.getByRole('button',{name:'Fechar',exact:true}).tap();
+    await tileTap(0,-.5);
+    await modal.getByRole('button',{name:'Enfrentar',exact:true}).tap();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    await arena.getByText('Caverna dos Ancestrais · Sala 1/3').waitFor();
+    await arena.locator('.hero .fighter-art').evaluate((image:HTMLImageElement)=>image.decode());
+    await arena.getByRole('button',{name:/Bola de Fogo/}).tap();
+    await modal.getByRole('heading',{name:'Vitória'}).waitFor();
+    await modal.getByRole('button',{name:'Continuar aventura'}).tap();
+    await tileTap(0,-3.5);
+    await modal.getByRole('button',{name:'Abrir portão'}).tap();
+    await tileTap(0,-3.5);
+    await modal.getByRole('button',{name:'Avançar'}).tap();
+    await page.locator('.expedition-hud').getByText(/Sala 2\/3/).waitFor();
+    assert.equal(state.fury,75);
+    const attempt=state.dungeon?.run?.attempt;
+    await page.reload();
+    await page.locator('.expedition-hud').getByText(/Sala 2\/3/).waitFor();
+    assert.equal(state.dungeon?.run?.attempt,attempt);
+    await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>document.documentElement.dataset.layout==='landscape');
+    await page.locator('.expedition-hud').getByRole('button',{name:'Sair',exact:true}).click();
+    await modal.getByRole('button',{name:'Continuar explorando'}).click();
+    assert.equal(state.dungeon?.run?.attempt,attempt);
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser.close();
+  }
+});

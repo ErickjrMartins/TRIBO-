@@ -1468,6 +1468,23 @@ As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a
 O descanso e as caminhadas mantêm o saldo de Fúria. Os locais para missões, monstros, chefões e masmorras ficam identificados e reservados. A construção e o NPC do ferreiro usam o visual de Dorian em todos os povoados. Os sete ferreiros regionais ficam em suas estações, com o mesmo atendimento de comércio, aprimoramento e encaixe.
 
 
+### Prompt 11/24 · Monstros regionais e espera em combate
+
+| Região do jogo | Nível base dos novos encontros | Criaturas |
+| --- | --- | --- |
+| Pântano Sombrio | 15 a 18 | Sanguessuga Gigante, Crocodilo do Musgo, Sapo Venenoso e Guardião do Pântano |
+| Floresta do Esquecimento | 20 a 23 | Escorpião Gigante, Víbora do Deserto, Saqueador Esquelético e Golem de Arenito |
+| Montanhas do Gelo Eterno | 30 a 33 | Lobo Branco, Aranha Glacial, Elemental de Gelo e Troll das Neves |
+| Cemitério das Almas | 30 a 35 | Espadachim Esqueleto, Espectro Sombrio, Cervo Zumbi e Mago Esqueleto |
+| Terras da Cinza | 40 a 43 | Gosma de Magma, Cão de Obsidiana, Morcego de Fogo e Demônio de Basalto |
+
+A ficha de encontro mostra nome, nível, categoria e dificuldade em relação ao campeão. Raros e elites têm indicação própria no mapa. Cada criatura fica acessível pela caminhada e inicia o combate pela ficha de aproximação. Os locais reservados para missões, masmorras e chefões no Pântano e no Cemitério continuam reservados. Cervo Zumbi e Mago Esqueleto reaproveitam os cadastros existentes. O Lobo Branco tem uma cabeça e é uma espécie distinta do Lobo Branco de Duas Cabeças.
+
+Guerreiro, Arqueiro, Mago e Maga usam os ciclos de espera dos vídeos oficiais na arena. As poses de ataque e os efeitos de habilidades continuam sendo executados pelo fluxo de turno. O modo de movimento reduzido carrega um quadro estático. Cajados com arte de batalha própria usam a animação do equipamento.
+
+Os novos encontros concedem XP, ouro e itens pela mesma operação de vitória dos encontros existentes. A categoria e o progresso da luta continuam no save ao recarregar. Os itens excedentes são encaminhados à recuperação da mochila. Veja [Balanceamento](BALANCING.md) e [Assets](ASSETS.md) para as tabelas.
+
+
 ## Equipamentos e consumíveis na loja
 
 É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
@@ -1508,3 +1525,56 @@ Os quatro cajados de mago de nível 50 aumentam de 105 a 165 MAG e de 16% a 32% 
 | Reino das Sombras | Ciclope, Cervo Zumbi, Mago Esqueleto, Corvo de Três Olhos, Aranha Gigante e Cobra Monstro |
 
 O Esqueleto aparece na Cripta do Freixo. Na arena, o campeão usa um sprite 20% mais alto, com os pés na mesma linha de chão.
+
+## Prompt 12/24 · Chefões regionais e minibosses
+
+| Área | Chefão e nível | Miniboss e nível | Material do chefão |
+| --- | --- | --- | --- |
+| Vale do Freixo | Rei da Floresta · 8 | Javali Blindado · 5 | Fragmento Ancestral |
+| Pântano Sombrio | Hidra do Pântano · 19 | Cogumelo Venenoso Gigante · 16 | Escama da Hidra |
+| Floresta do Esquecimento | Faraó de Arenito · 27 | Escaravelho Imperial · 23 | Selo do Faraó |
+| Montanhas do Gelo Eterno | Dragão Glacial · 39 | Yeti Glacial · 34 | Cristal Glacial |
+| Cemitério das Almas | Rei dos Mortos · 36 | Cavaleiro Sem Cabeça · 33 | Essência Sombria |
+| Terras da Cinza | Dragão de Magma · 50 | Minotauro de Obsidiana · 43 | Escama de Magma |
+
+| Criatura | Técnicas |
+| --- | --- |
+| Rei da Floresta | Investida ancestral, Proteção da floresta, Fúria da natureza |
+| Javali Blindado | Investida brutal, Couro resistente |
+| Hidra do Pântano | Mordida venenosa, Ataque triplo, Regeneração |
+| Cogumelo Venenoso Gigante | Esporos tóxicos, Nuvem venenosa |
+| Faraó de Arenito | Maldição antiga, Armadura de pedra, Impacto do deserto |
+| Escaravelho Imperial | Mandíbulas de bronze, Carapaça reforçada |
+| Dragão Glacial | Sopro congelante, Ataque com garras, Barreira de gelo |
+| Yeti Glacial | Golpe congelante, Fúria das montanhas |
+| Rei dos Mortos | Explosão sombria, Drenagem de vida, Maldição espectral |
+| Cavaleiro Sem Cabeça | Espada espectral, Defesa sombria |
+| Dragão de Magma | Sopro de fogo, Erupção vulcânica, Fúria de magma |
+| Minotauro de Obsidiana | Machado flamejante, Investida de obsidiana |
+
+Chefões e minibosses têm bases fixas, com marca vermelha ou laranja, respectivamente. A ficha permite voltar ao mapa sem iniciar a luta e indica a dificuldade, as principais recompensas, as vitórias e o prazo de retorno. Chefões têm uma fase enfurecida independente da Fúria do campeão. As técnicas mais fortes dão oportunidade de reagir quando anunciadas. Níveis recomendados, portais, estruturas das regiões e pontos dos chefões anteriores permanecem válidos.
+
+No Pântano e no Cemitério, os chefões ocupam os locais preparados no Prompt 10. O Dragão Glacial reaproveita cadastro e base. Faraó e Dragão de Magma entram em novas bases nas mesmas regiões de Imperador Escorpião e Titã das Chamas. O Guardião do Freixo mantém sua base nas ruínas.
+
+A população passou de 114 para **228 inimigos móveis** em 11 áreas. Após derrotar um encontro, seus inimigos reaparecem juntos em outro ponto caminhável da mesma área, afastados de obstáculos e serviços. O servidor salva o ponto e o tempo restante por campeão. Os materiais do chefe são empilháveis na mochila e podem seguir para a caixa de recuperação. As receitas específicas continuam previstas. Os parâmetros e os atributos completos estão no [Balanceamento](BALANCING.md).
+
+## Prompt 13/24 · Masmorras e exploração especial
+
+| Masmorra | Região | Nível recomendado | Salas e encontros na ordem |
+| --- | --- | ---: | --- |
+| Caverna dos Ancestrais | Vale do Freixo | 6 | 3 · Slime, Javali Blindado, Rei da Floresta |
+| Gruta Venenosa | Pântano Sombrio | 18 | 4 · Sanguessuga Gigante, Sapo Venenoso, Cogumelo Venenoso Gigante, Hidra do Pântano |
+| Tumba do Faraó | Floresta do Esquecimento | 24 | 4 · Escorpião Gigante, Golem de Arenito, Escaravelho Imperial, Faraó de Arenito |
+| Caverna Glacial | Montanhas do Gelo Eterno | 34 | 5 · Lobo Branco, Aranha Glacial, Elemental de Gelo de elite, Yeti Glacial, Dragão Glacial |
+| Cripta dos Condenados | Cemitério das Almas | 35 | 5 · Espadachim Esqueleto, Espectro Sombrio, Mago Esqueleto, Cavaleiro Sem Cabeça, Rei dos Mortos |
+| Fortaleza de Magma | Terras da Cinza | 46 | 6 · Gosma de Magma, Morcego de Fogo, Cão de Obsidiana, Demônio de Basalto de elite, Minotauro de Obsidiana, Dragão de Magma |
+
+O jogador toca na entrada, caminha até ela e confirma a entrada. Nas regiões com criptas anteriores, **Etapas da cripta** permite iniciar o modo anterior. As tentativas antigas já em andamento continuam disponíveis. Todas as novas entradas são livres, com dificuldade e nível recomendado na ficha.
+
+Cada ambiente usa o mesmo controle de toque ou mouse do mapa. A vitória libera o portão. O jogador abre o portão diretamente ou aciona uma alavanca em uma sala específica. As passagens avançam mediante confirmação. Os baús comuns abrem livremente. Uma chave do tipo certo abre o baú especial e só é consumida após a confirmação bem-sucedida. As chaves são empilháveis e podem ser encontradas na primeira sala e em recompensas de combate.
+
+O santuário opcional recupera até metade da vida e da mana uma vez por tentativa nas cinco aventuras regionais após a Caverna dos Ancestrais. O herói conserva os recursos entre salas, com as regras de nível, poções, escudo e Fúria usuais. Os chefões reutilizam as técnicas, avisos e fase enfurecida do Prompt 12. Uma retirada de combate volta à sala. A desistência confirmada ou derrota encerra a tentativa com uma recarga de cinco minutos. O portal da sala final devolve o campeão à entrada.
+
+A tela de vitória final separa os ganhos da exploração do bônus de conclusão. A primeira conclusão de cada masmorra aumenta seu bônus. O servidor guarda a posição, a tentativa, o estado da batalha, recompensas, objetos usados, vitórias e prazos. A mochila e a caixa de recuperação continuam recebendo os itens. Menus, mochila e lojas têm fechamento visível no topo. As lojas mostram saldo e as poções de vida na barra fixa.
+
+Veja [Balanceamento](BALANCING.md) e [Assets](ASSETS.md) para probabilidades, recargas e arquivos.

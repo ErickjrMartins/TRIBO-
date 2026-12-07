@@ -1,3 +1,14 @@
+import {
+  dungeonForRegion,dungeonInfo,dungeonKeys,dungeonObjective,dungeonRoom,dungeonRoute,gateStatus,roomObjects,roomPoints,
+  type DungeonId,type DungeonInteract,type DungeonRun,type DungeonTreasure,
+} from '../shared/dungeons.js';
+import {dungeonImage} from './dungeon-art.js';
+import {roomObjectLabel} from './dungeon-room.js';
+import {bossMaterials,legacyBossKey} from '../shared/challenges.js';
+import {enemyCategories,enemyCategory} from '../shared/enemy-categories.js';
+import {spawnPosition} from '../shared/spawn-locations.js';
+import {challengeImage} from './challenge-art.js';
+import {regionalMonsterArt} from './regional-monster-art.js';
 import {animatePhysicalAttack} from './physical-attacks.js';
 import {canSocket,canUpgrade,itemName,socketBonus,socketKeys,socketPrice,upgradeLevel,upgradeNumbers,type SocketGem} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
@@ -17,11 +28,11 @@ import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook
 import {activeSkills,guardDuration,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleUnits,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {animateFury} from './fury-effects.js';
-import {foeBattleArt,heroBattleArt,regionalBossBattleArt} from './battle-art.js';
+import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {accessoryImage,equipmentIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
@@ -38,7 +49,7 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;reward?:Reward;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;reward?:Reward;tutorial?:true;treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
 let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
@@ -49,6 +60,8 @@ let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let serviceArrival:(()=>void)|undefined;
 let respawnTimer:number|undefined;
+let serverClockOffset=0;
+const serverNow=()=>Date.now()+serverClockOffset;
 let battleHero:{key:string;element:HTMLPictureElement|HTMLImageElement}|undefined;
 let battleFoe:typeof battleHero;
 type Layout='portrait'|'landscape';
@@ -89,6 +102,7 @@ document.querySelector('header')!.append(orientationButton());
 async function api(path:string,method='GET',body?:object):Promise<Reply>{
   const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
   const data=await response.json();
+  if(Number.isFinite(data.serverNow)) serverClockOffset=data.serverNow-Date.now();
   if(response.status===401&&path.startsWith('/player')){
     token='';
     serviceArrival=undefined;
@@ -127,10 +141,26 @@ function inform(message:string){
   const battleLog=arena.querySelector('.battle-log');
   if(battleLog) battleLog.textContent=message;
 }
-function show(title:string,content:HTMLElement[],closeLabel='Fechar'){
+function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:number,potions?:number){
   if(modal.open) modal.close();
-  modal.replaceChildren(text('h2',title),...content,button(closeLabel,()=>modal.close(),'secondary'));
+  const heading=text('h2',title);
+  heading.id='dialog-title';
+  const close=button(closeLabel,()=>modal.close(),'secondary dialog-close');
+  close.setAttribute('aria-label',closeLabel);
+  const header=text('div','','dialog-header');
+  header.append(heading,close);
+  if(balance!==undefined){
+    const gold=text('div','','dialog-balance');
+    gold.append(itemIcon('gold'),text('strong','Saldo'),text('span',balance.toLocaleString('pt-BR')+' ouro'+
+      (potions===undefined?'':' · '+potions+' poções de vida')));
+    header.append(gold);
+  }
+  const body=text('div','','dialog-body');
+  body.append(...content);
+  modal.setAttribute('aria-labelledby',heading.id);
+  modal.replaceChildren(header,body);
   modal.showModal();
+  body.scrollTop=0;
 }
 async function run(action:()=>Promise<void>){
   if(working) return;
@@ -143,7 +173,7 @@ async function run(action:()=>Promise<void>){
       modal.querySelector('.dialog-error')?.remove();
       const alert=text('p',message,'dialog-error');
       alert.setAttribute('role','alert');
-      modal.append(alert);
+      modal.querySelector('.dialog-body')?.prepend(alert);
     }
   }
   finally{working=false;}
@@ -152,17 +182,21 @@ let targetEnemy:number|undefined;
 async function act(action:string,data:object={},after?:()=>void){
   await run(async()=>{
     const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
+    const starting=action==='fight'||action==='dungeon'||action==='expeditionFight';
+    const prepared=starting&&save?preloadHeroBattleArt(save.state):undefined;
     const reply=await api('/player/action','POST',{action,revision:save!.revision,target,...data});
     const result=reply.result!;
-    const nextBattle=reply.save?.state.battle;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
     if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
+    await prepared;
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
     render(result.path);
-    if((action==='fight'||action==='dungeon')&&result.feedback.length&&!arena.hidden) void animateTurn(action,result.feedback);
+    if(starting&&result.feedback.length&&!arena.hidden) void animateTurn(action,result.feedback);
     if(result.events.length) inform(result.events.join(' '));
     if(result.reward) showVictory(result.reward,result.events);
+    else if(result.treasure) showTreasure(result.treasure);
+    else if(result.tutorial) showDungeonTutorial();
     else if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
     after?.();
   });
@@ -263,7 +297,7 @@ function openBackpack(slot?:EquipmentSlot){
     slot,
     equipment:item=>itemDetails(item,slot?{slot,lockedSlot:true,back:()=>openBackpack(slot),onEquip:championPanel}:undefined),
     stack:stackDetails,stackIcon:inventoryStackIcon,
-    recovery:recoveryBox,equipped:championPanel,expand:confirmBagExpansion,close:()=>modal.close(),
+    recovery:recoveryBox,equipped:championPanel,expand:confirmBagExpansion,
   });
   if(active.length){
     const status=text('div','','bag-effects');
@@ -283,6 +317,8 @@ function confirmBagExpansion(){
 }
 function inventoryStackIcon(stack:StackDefinition){
   if(stack.kind==='book') return bookIcon(stack.book.image);
+  if(stack.kind==='dungeonKey') return dungeonImage('interativos/chave_'+stack.key,'item-icon');
+  if(stack.kind==='boss') return accessoryImage('pedras/'+stack.icon,'item-icon gem-icon');
   if(stack.upgrade) return accessoryImage('pedras/'+stack.upgrade.image,'item-icon gem-icon');
   return stack.kind==='supply'?supplyIcon(stack.key):itemIcon('material');
 }
@@ -323,7 +359,7 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
   const details=text('p',' · Quantidade '+quantity);
   details.prepend(rarityBadge(rarity));
   show(stack.name,[icon,text('p',stack.description),details,...notes,...actions,
-    favoriteButton(stack.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')]);
+    favoriteButton(stack.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')],'Fechar',shopView?p.gold:undefined);
 }
 function bookInfo(book:SkillBook){
   const skill=bookSkill(book);
@@ -356,7 +392,7 @@ function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
     notes.push(sell(1,'Vender 1'));
     if(quantity>1) notes.push(sell(quantity,'Vender pilha'));
   }
-  show(book.name,[...notes,learn,favoriteButton(book.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')]);
+  show(book.name,[...notes,learn,favoriteButton(book.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')],'Fechar',shopView?p.gold:undefined);
 }
 function recoveryBox(){
   const p=save!.state;
@@ -442,7 +478,7 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
     ...(favorite?[text('small','Favorito · Protegido contra venda','gain')]:[]),
     ...equipmentBreakdown(item),...notes,...actions,
     favoriteButton(equipmentKey(item),()=>itemDetails(item,options)),
-    button(shop?'Voltar à loja':'Voltar',back,'secondary')]);
+    button(shop?'Voltar à loja':'Voltar',back,'secondary')],'Fechar',shop?p.gold:undefined);
 }
 
 function equipmentBreakdown(item:Item){
@@ -463,21 +499,29 @@ function equipmentBreakdown(item:Item){
   return [...rows,...itemStats(item).map(([index,bonus])=>text('p',prefix+statLabel(index,bonus),'gain'))];
 }
 
-function walkToService(target:Point,open:()=>void){
+function walkToService(target:Point,open:()=>void,inside?:DungeonRun){
   const p=save?.state;
   if(!p||working||serviceArrival) return;
-  if(p.battle||p.dungeon){
+  if(p.battle||p.dungeon&&!inside){
     inform('Termine a batalha ou saia da masmorra primeiro.');
     return;
   }
-  if(distance(p.pos,target)<=1){
+  const position=(state:Player)=>inside?state.dungeon?.run?.pos??inside.pos:state.pos;
+  if(distance(position(p),target)<=1){
     if(board.dataset.walking==='true') serviceArrival=open;
     else open();
     return;
   }
+  let destination=target;
+  if(inside){
+    const route=[{x:target.x,y:target.y+1},{x:target.x-1,y:target.y},{x:target.x+1,y:target.y},{x:target.x,y:target.y-1}]
+      .map(point=>dungeonRoute(inside,point)).filter(path=>path.length).sort((a,b)=>a.length-b.length)[0];
+    if(!route){inform('Escolha um caminho livre até o objeto.');return;}
+    destination=route[route.length-1];
+  }
   if(modal.open) modal.close();
-  void act('move',target,()=>{
-    if(!save||distance(save.state.pos,target)>1) return;
+  void act('move',destination,()=>{
+    if(!save||distance(position(save.state),target)>1) return;
     if(board.dataset.walking==='true') serviceArrival=open;
     else open();
   });
@@ -633,7 +677,7 @@ function shop(title:string,backToForge?:()=>void){
       const current=save!.state;
       const buy=button('Comprar · '+book.cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
       buy.disabled=current.gold<book.cost||!canAddToBag(current,stackDefinition(book.id));
-      show(book.name,[...bookInfo(book),text('p',current.gold+' ouro disponíveis'),buy,button('Voltar à loja',reopen,'secondary')]);
+      show(book.name,[...bookInfo(book),buy,button('Voltar à loja',reopen,'secondary')],'Fechar',current.gold);
     },'inventory-item');
     applyRarity(details,book.rarity);
     details.prepend(bookIcon(book.image));
@@ -654,9 +698,9 @@ function shop(title:string,backToForge?:()=>void){
     grid.append(details);
   }
   if(backToForge){
-    show(title,[text('p',p.gold+' ouro'),text('h3','Comprar'),products,
+    show(title,[text('h3','Comprar'),products,
       text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
-      button('Voltar ao ferreiro',backToForge,'secondary')]);
+      button('Voltar ao ferreiro',backToForge,'secondary')],'Fechar',p.gold);
     return;
   }
   const materialsForSale=text('div','','inventory-grid');
@@ -673,12 +717,12 @@ function shop(title:string,backToForge?:()=>void){
     if(isFavorite(p,stack.id)) details.append(text('small','Favorito','equipped-badge'));
     (stack.kind==='book'?booksForSale:stack.kind==='supply'?suppliesForSale:materialsForSale).append(details);
   }
-  show(title,[text('p',p.gold+' ouro · '+p.potions+' poções de vida'),text('h3','Comprar'),products,
+  show(title,[text('h3','Comprar'),products,
     text('h3','Comprar livros'),booksForPurchase,
     text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
     ...(suppliesForSale.childElementCount?[text('h3','Vender consumíveis'),suppliesForSale]:[]),
     ...(booksForSale.childElementCount?[text('h3','Vender livros'),booksForSale]:[]),
-    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[])]);
+    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[])],'Fechar',p.gold,p.potions);
 }
 
 function supplyIcon(key:Supply){
@@ -735,7 +779,7 @@ function purchaseSupplyDetails(key:Supply,back:()=>void){
   update();
   show(product.name,[icon,rarityBadge(product.rarity),text('p',product.description),
     text('p','Nível '+product.level+' · '+product.cost+' ouro por unidade'),label,quantity,total,buy,
-    button('Voltar à loja',back,'secondary')]);
+    button('Voltar à loja',back,'secondary')],'Fechar',p.gold);
 }
 function purchaseDetails(gear:Omit<Item,'id'|'origin'>,cost:number,equipped:boolean,back:()=>void){
   const p=save!.state;
@@ -758,7 +802,7 @@ function purchaseDetails(gear:Omit<Item,'id'|'origin'>,cost:number,equipped:bool
   const reason=restriction||(!canAddToBag(p)?'Mochila cheia.':'')||(p.gold<cost?'Ouro insuficiente.':'');
   buy.disabled=!!reason;
   if(reason) notes.push(text('small',reason));
-  show(gear.name,[icon,...notes,text('p',p.gold+' ouro disponíveis'),buy,button('Voltar à loja',back,'secondary')]);
+  show(gear.name,[icon,...notes,buy,button('Voltar à loja',back,'secondary')],'Fechar',p.gold);
 }
 
 function championPanel(){
@@ -848,11 +892,15 @@ function regionalService(id:Service,destination?:Region){
   const title=services[id].label+' · '+region.name;
   const target=spot(region,id);
   if(id==='inn'){openInn(title,target);return;}
+  const dungeon=id==='dungeon'?dungeonForRegion(region.id):undefined;
+  if(dungeon&&!p.dungeon){
+    walkToService(target,()=>expeditionDoor(dungeon));
+    return;
+  }
   if(id==='forge'){walkToService(target,()=>openForge(title));return;}
   if(id==='shop'){walkToService(target,()=>shop(title));return;}
   if(isExpansion(region)){
-    const messages={quest:'Local reservado para futuras missões.',dungeon:'A entrada permanece fechada.',boss:'Local reservado para um futuro chefão.'};
-    if(id==='quest'||id==='dungeon'||id==='boss') walkToService(target,()=>show(title,[text('p',messages[id])]));
+    if(id==='quest') walkToService(target,()=>show(title,[text('p','Local reservado para futuras missões.')]));
     return;
   }
   if(distance(p.pos,target)>1){
@@ -903,6 +951,10 @@ function showVictory(reward:Reward,events:string[]){
   const material=stackDefinition(reward.materialId);
   rewards.append(rewardTile('XP',reward.xp,itemIcon('xp')),rewardTile('Ouro',reward.gold,itemIcon('gold')),
     rewardTile(reward.material,reward.materialCount??1,material?inventoryStackIcon(material):itemIcon('material'),material?.upgrade?.rarity));
+  const key=stackDefinition(reward.dungeonKey);
+  if(key) rewards.append(rewardTile(key.name,1,inventoryStackIcon(key),'Incomum'));
+  const bossMaterial=stackDefinition(reward.bossMaterial);
+  if(bossMaterial) rewards.append(rewardTile(bossMaterial.name,1,inventoryStackIcon(bossMaterial),'Épico'));
   const gem=stackDefinition(reward.gem);
   if(gem?.upgrade) rewards.append(rewardTile(gem.name,1,inventoryStackIcon(gem),gem.upgrade.rarity));
   const book=stackDefinition(reward.book);
@@ -917,8 +969,8 @@ function showVictory(reward:Reward,events:string[]){
     if(entry.kind==='equipment') addEquipment(entry.item,true);
     else{
       const stack=stackDefinition(entry.id);
-      if(stack?.kind==='book'||stack?.kind==='gem'||stack?.kind==='supply') rewards.append(rewardTile(stack.name+' · Na caixa',
-        entry.quantity,inventoryStackIcon(stack),stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.upgrade?.rarity));
+      if(stack?.kind==='book'||stack?.kind==='gem'||stack?.kind==='supply'||stack?.kind==='boss'||stack?.kind==='dungeonKey') rewards.append(rewardTile(stack.name+' · Na caixa',
+        entry.quantity,inventoryStackIcon(stack),stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.kind==='boss'?'Épico':stack.upgrade?.rarity));
     }
   }
   if(reward.potions&&!reward.recovery?.some(entry=>entry.kind==='stack'&&entry.id===supplyId('health'))){
@@ -927,6 +979,7 @@ function showVictory(reward:Reward,events:string[]){
   const foundSupply=stackDefinition(reward.consumable);
   if(foundSupply?.kind==='supply') rewards.append(rewardTile(foundSupply.name,1,supplyIcon(foundSupply.key),supplies[foundSupply.key].rarity));
   const notes=[text('p',reward.monster+' derrotado.'),rewards];
+  if(reward.firstBossVictory) notes.unshift(text('p','Primeira vitória · +50% de XP e ouro','gain'));
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
   for(const event of events.filter(event=>event.includes('Mochila cheia')||event.startsWith('Portal liberado'))) notes.push(text('p',event));
@@ -939,7 +992,8 @@ function showVictory(reward:Reward,events:string[]){
     notes.push(text('strong','Nível '+p.level,'level-reward'),text('p',gains.join(' · '),'gain'));
   }
   if(p.level<50) notes.push(meter('XP',p.xp,xpRequired(p.level),'xp'));
-  if(p.dungeon) notes.push(button('Ver próxima etapa',()=>regionAt(p.pos)?regionalService('dungeon'):openLandmark('dungeon')));
+  if(reward.expedition) notes.push(expeditionCompletion(reward.expedition));
+  if(p.dungeon&&!p.dungeon.run) notes.push(button('Ver próxima etapa',()=>regionAt(p.pos)?regionalService('dungeon'):openLandmark('dungeon')));
   show('Vitória',notes,'Continuar aventura');
 }
 
@@ -967,6 +1021,10 @@ function openLandmark(id:Landmark){
   const spot=landmarks[id];
   if(id==='forge'){walkToService(spot,()=>openForge(spot.name));return;}
   if(id==='merchant'){walkToService(spot,()=>shop(spot.name));return;}
+  if(id==='dungeon'&&!p.dungeon){
+    walkToService(spot,()=>expeditionDoor(dungeonForRegion('vale')!));
+    return;
+  }
   if(distance(p.pos,spot)>1){
     show(spot.name,[text('p','Aproxime-se para interagir.'),button('Aproximar-se',()=>{
       modal.close();
@@ -987,6 +1045,125 @@ function openLandmark(id:Landmark){
   }
   dungeonDialog(spot.name,dungeonStages,10);
 }
+function expeditionDoor(id:DungeonId){
+  const p=save!.state;
+  const info=dungeonInfo(id);
+  const run=p.dungeon?.run;
+  const record=p.dungeonLog?.[id];
+  const remaining=Math.max(0,(record?.availableAt??0)-serverNow());
+  const boss=encounter(dungeonSpawn({id,room:info.rooms.length-1}));
+  const region=regionAt(info.entry);
+  const begin=button(run?'Continuar':'Entrar',()=>{
+    modal.close();
+    void act('enterExpedition',{id});
+  });
+  begin.disabled=!run&&remaining>0;
+  const notes=[
+    dungeonImage('entradas/'+id,'encounter-art'),text('p',info.description),
+    text('p','Nível recomendado '+info.level+' · '+info.difficulty+' · '+info.rooms.length+' salas'),
+    text('p','Chefão final · '+boss.name),text('p','Bônus de conclusão · '+info.xp+' XP · '+info.gold+' ouro'),
+    text('p','Entrada livre. '+dungeonKeys[info.key].name+' abre os baús especiais.'),
+    text('p',remaining>0?'Disponível em '+Math.ceil(remaining/60_000)+' min':'Disponível agora'),begin,
+  ];
+  if(!run&&(!region||!isExpansion(region))){
+    notes.push(button('Etapas da cripta',()=>region?
+      dungeonDialog(region.name,regionalDungeon(region),region.level):dungeonDialog(landmarks.dungeon.name,dungeonStages,10),'secondary'));
+  }
+  show(info.name,notes,'Voltar');
+}
+
+function showDungeonTutorial(){
+  show('Sua primeira masmorra',[
+    text('p','Ande até o inimigo e escolha Enfrentar. A vitória libera a passagem.'),
+    text('p','Abra baús para encontrar recompensas e use as poções da mochila quando precisar.'),
+    text('p','Derrote o chefão final e use o portal para voltar ao mapa.'),
+  ],'Começar a explorar');
+}
+
+function expeditionCompletion(result:NonNullable<Reward['expedition']>){
+  const summary=text('section','','expedition-completion');
+  summary.append(text('h3',result.name+' concluída'),
+    text('p',result.rooms+' salas · '+result.xp+' XP · '+result.gold+' ouro na exploração'),
+    text('p','Bônus '+(result.first?'da primeira conclusão':'de conclusão')+' · +'+result.bonusXp+' XP · +'+result.bonusGold+' ouro','gain'));
+  const loot=document.createElement('details');
+  loot.append(text('summary','Itens encontrados'));
+  for(const [name,quantity] of Object.entries(result.loot)) loot.append(text('p',name+' ×'+quantity));
+  summary.append(loot,text('small','Use o portal da sala para voltar ao mapa.'));
+  return summary;
+}
+
+function showTreasure(treasure:DungeonTreasure){
+  const grid=text('div','','reward-grid');
+  if(treasure.gold) grid.append(rewardTile('Ouro',treasure.gold,itemIcon('gold')));
+  for(const entry of treasure.items){
+    const stack=stackDefinition(entry.id);
+    const icon=stack?inventoryStackIcon(stack):entry.item?equipmentIcon(entry.item):itemIcon('material');
+    grid.append(rewardTile(entry.name+(entry.stored?'':' · Na caixa'),entry.quantity,icon));
+  }
+  show(treasure.title,[grid]);
+}
+
+function leaveExpedition(){
+  const run=save?.state.dungeon?.run;
+  if(!run) return;
+  if(run.complete){
+    inform('Use o portal de saída da última sala.');
+    return;
+  }
+  show('Sair da masmorra?',[
+    text('p','Deseja sair da masmorra? Os itens já conquistados serão mantidos, mas o progresso desta tentativa será encerrado.'),
+    button('Sair',()=>{modal.close();void act('leaveDungeon',{confirm:true});}),
+  ],'Continuar explorando');
+}
+
+function inspectDungeonObject(id:DungeonInteract){
+  const run=save?.state.dungeon?.run;
+  if(!run||!roomObjects(run).includes(id)) return;
+  walkToService(roomPoints[id],()=>{
+    const state=save?.state;
+    const current=state?.dungeon?.run;
+    if(!state||!current||current.attempt!==run.attempt||current.room!==run.room) return;
+    const info=dungeonInfo(current.id);
+    const room=dungeonRoom(current);
+    const gate=gateStatus(current);
+    const perform=(label:string,action:string,data={})=>button(label,()=>{modal.close();void act(action,data);});
+    if(id==='enemy'){
+      const index=dungeonSpawn(current);
+      const enemy=encounter(index,room.elite?'elite':undefined);
+      const image=encounterArt(index);
+      image.className='encounter-art';
+      show(enemy.name+' · Nv. '+enemy.level,[
+        image,text('p','Sala '+(current.room+1)+'/'+info.rooms.length+' · '+dungeonObjective(current)),
+        perform('Enfrentar','expeditionFight'),
+      ],'Voltar');
+    }else if(id==='door'||id==='lever'){
+      const notes=[text('p',dungeonObjective(current))];
+      if(id==='door'&&gate==='open') notes.push(perform('Avançar','expeditionGate'));
+      else if(gate==='ready'&&Boolean(room.lever)===(id==='lever'))
+        notes.push(perform(id==='lever'?'Acionar':'Abrir portão','expeditionGate',{open:true}));
+      show(roomObjectLabel(current,id),notes,'Voltar');
+    }else if(id==='chest'){
+      const opened=current.chests.includes(current.room);
+      const special=room.chest==='special';
+      const key=stackDefinition('key:'+info.key)!;
+      const open=perform('Abrir','expeditionChest');
+      open.disabled=special&&stackQuantity(state,key)<1;
+      show(roomObjectLabel(current,id),opened?[text('p','Você já recolheu a recompensa deste baú.')]:
+        [text('p',special?'Requer '+key.name+'. Você tem '+stackQuantity(state,key)+'.':'Contém ouro, uma poção e material.'),open],'Voltar');
+    }else if(id==='shrine'){
+      const restore=perform('Usar santuário','expeditionShrine');
+      const [hp,mp]=stats(state);
+      restore.disabled=state.hp===hp&&state.mp===mp;
+      show('Santuário de recuperação',current.shrineUsed?[text('p','Já utilizado nesta tentativa.')]:
+        [text('p','Recupera até 50% da sua vida e mana. Disponível uma vez por tentativa.'),restore],'Voltar');
+    }else if(id==='key'){
+      show(dungeonKeys[info.key].name,[perform('Recolher','expeditionKey')],'Voltar');
+    }else{
+      show('Portal de saída',[perform('Voltar ao mapa','expeditionExit')],'Voltar');
+    }
+  },run);
+}
+
 function dungeonDialog(title:string,stages:readonly number[],level:number){
   const p=save!.state;
   const region=regionAt(p.pos);
@@ -1041,6 +1218,13 @@ function openSkillTree(){
 }
 function encounterArt(id:number){
   const spawn=spawns[id];
+  if(spawn.challenge){
+    const image=new Image();
+    image.src=challengeImage(spawn.challenge.image);
+    image.alt='';
+    return image;
+  }
+  if(spawn.regional) return regionalMonsterArt(spawn.regional);
   if(spawn.creature) return creatureArt(spawn.creature);
   return spawn.region&&spawn.index===5?regionBossArt(spawn.region):figure(spawn.kind);
 }
@@ -1048,17 +1232,21 @@ function encounterArt(id:number){
 function inspect(id:number){
   if(!save||working) return;
   const spawn=spawns[id];
-  const m=encounter(id);
-  const gap=distance(save.state.pos,spawn);
+  const player=save.state;
+  const rank=spawnRank(player,id);
+  const m=encounter(id,rank);
+  const position=spawnPosition(player,id);
+  const gap=distance(player.pos,position);
   const fight=button(gap<=1?'Enfrentar':'Aproximar-se',()=>{
     modal.close();
     if(gap<=1) void act('fight',{spawn:id});
-    else void act('move',{x:spawn.x,y:spawn.y}).then(()=>inspect(id));
+    else void act('move',position).then(()=>inspect(id));
   });
   const portrait=encounterArt(id);
+  void preloadHeroBattleArt(player);
   portrait.className='encounter-art';
   const boss=m.tier==='boss';
-  const party=encounterParty(id).map(encounter);
+  const party=encounterParty(id).map(member=>encounter(member,spawnRank(player,member)));
   const heroProfile=playerCombat(save.state);
   const enemyProfile=enemyCombat(m);
   const odds=text('p','Seus golpes: '+oddsLabel(strikeChances(heroProfile,enemyProfile))
@@ -1071,7 +1259,30 @@ function inspect(id:number){
       text('p',party.reduce((sum,member)=>sum+member.xp,0)+' XP · '+party.reduce((sum,member)=>sum+member.gold,0)+' ouro'),fight]);
     return;
   }
-  show(m.name+' · Nv. '+m.level,[portrait,text('p',(boss?'Chefão':m.tier==='elite'?'Elite':'Monstro comum')+' · '+(m.level>save.state.level+2?'Difícil':m.level+2<save.state.level?'Fácil':'Moderado')),text('p',m.xp+' XP · '+m.gold+' ouro · '+(boss?'equipamento garantido':'possibilidade de equipamento')),odds,fight]);
+  const category=enemyCategory(m.tier,rank,spawn.challenge?.category==='miniboss');
+  const tag=enemyCategories[category];
+  const specialEncounter=boss||category==='miniboss';
+  const gapInLevels=m.level-player.level;
+  const challenge=gapInLevels+(specialEncounter?2:0);
+  const difficulty=challenge>=7?'Perigoso':challenge>=3?'Difícil':challenge<=-3?'Fácil':'Normal';
+  const material=spawn.challenge?.material;
+  const info=text('p',tag.name+' · '+difficulty,'enemy-category');
+  info.style.color=tag.color;
+  if(tag.icon) info.prepend(tag.icon+' ');
+  const rewards=[m.xp+' XP',m.gold+' ouro',...(material?[bossMaterials[material].name]:[]),
+    boss&&!spawn.challenge?'equipamento garantido':'chance de equipamento'];
+  const notes=[portrait,info,text('p',rewards.join(' · ')),odds];
+  if(specialEncounter&&gapInLevels>=5) notes.push(text('p',
+    'Atenção! Este inimigo é mais poderoso que seu campeão. Melhore seu nível e equipamentos antes de enfrentá-lo.','enemy-warning'));
+  if(specialEncounter){
+    const record=player.challengeLog?.[spawn.challenge?.id??legacyBossKey(spawn.region)];
+    if(record) notes.push(text('p','Vitórias do campeão · '+record.wins));
+    else if(boss) notes.push(text('p','Bônus da primeira vitória · +50% de XP e ouro'));
+  }
+  const remaining=(player.respawn[id]??0)-serverNow();
+  if(remaining>0) notes.push(text('p','Disponível novamente em '+Math.ceil(remaining/60_000)+' min.'));
+  else notes.push(fight);
+  show(m.name+' · Nv. '+m.level,notes,specialEncounter?'Voltar':'Fechar');
 }
 function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   const action=button(label,run,'battle-action'+(primary?' primary':''));
@@ -1091,13 +1302,13 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
   const struck=feedback.find(event=>event.target==='foe')?.enemy;
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
-  const hitEvents=feedback.filter(event=>event.target==='foe'&&!event.effect&&event.enemy!==undefined);
+  const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
   const physical=!reduced&&!rage&&offensive&&player&&player.class!=='mago'
     ?animatePhysicalAttack(stage,player,hitEvents.map(event=>event.enemy!))
     :undefined;
   if(physical) animations.push(physical.finished);
   if(!reduced&&rage&&role){
-    const targets=feedback.flatMap(event=>event.target==='foe'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
+    const targets=feedback.flatMap(event=>event.target==='foe'&&event.kind!=='heal'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
     await animateFury(stage,role,[...new Set(targets)]);
   }else if(!reduced&&offensive&&role==='mago'){
     if(!(action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck))){
@@ -1152,10 +1363,9 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   await Promise.all(animations);
 }
 function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
-  const spawn=spawns[battle.spawn];
-  arena.dataset.terrain=terrainAt(spawn)??'forest';
+  arena.dataset.terrain=terrainAt(spawnPosition(p,battle.spawn))??'forest';
   if(p.dungeon&&!regionAt(p.pos)) arena.dataset.terrain='ruins';
-  const foe=encounter(battle.spawn);
+  const foe=battleEncounter(battle);
   const boss=foe.tier==='boss';
   const a=stats(p);
   const content=text('div','','battle-content');
@@ -1175,9 +1385,11 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   specialPanel.append(orb,name);
   tools.append(specialPanel,orientationButton());
   top.append(tools);
-  if(p.dungeon) top.append(text('small','Cripta do Freixo · '+(p.dungeon.stage+1)+'/'+dungeonStages.length));
+  const expedition=p.dungeon?.run;
+  if(expedition) top.append(text('small',dungeonInfo(expedition.id).name+' · Sala '+(expedition.room+1)+'/'+dungeonInfo(expedition.id).rooms.length));
+  else if(p.dungeon) top.append(text('small','Cripta do Freixo · '+(p.dungeon.stage+1)+'/'+dungeonStages.length));
   if(boss){
-    top.append(text('span','Chefão · Nv. '+foe.level,'battle-tag'),
+    top.append(text('span','Chefão · Nv. '+foe.level+(battle.enraged?' · Enfurecido':''),'battle-tag'+(battle.enraged?' enraged':'')),
       text('h1',foe.name),meter('Vida do chefão',battle.hp,foe.hp,'hp boss-health'));
   }
   const units=battleUnits(battle);
@@ -1192,10 +1404,12 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   heroArt.setAttribute('aria-hidden','true');
   const heroBody=text('div','','fighter-body');
   heroBody.append(heroArt);
-  if(battle.power||battle.heroPoison||Object.values(battle.potionEffects??{}).some(Boolean)){
+  if(battle.power||battle.heroPoison||battle.heroChill||battle.heroCurse||Object.values(battle.potionEffects??{}).some(Boolean)){
     const effects=text('small',[
       ...(battle.power?['Ataque ↑ '+battle.power.turns]:[]),
       ...(battle.heroPoison?['Envenenado '+battle.heroPoison.turns]:[]),
+      ...(battle.heroChill?['Agilidade ↓ '+battle.heroChill]:[]),
+      ...(battle.heroCurse?['Maldição '+battle.heroCurse]:[]),
       ...(['strength','defense','magic'] as const).flatMap((key,index)=>{
         const effect=battle.potionEffects?.[key];
         return effect?[['ATQ','DEF','MAG'][index]+' ↑ '+effect.turns]:[];
@@ -1215,13 +1429,18 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const formation=group?text('div','','foe-stack'):stage;
   if(group) formation.dataset.count=String(units.length);
   for(const unit of units){
-    const enemy=encounter(unit.spawn);
+    const enemy=battleEncounter(unit);
     const entry=spawns[unit.spawn];
-    const opponent=text('div','','fighter foe'+(boss?' boss':enemy.tier==='elite'?' elite':''));
+    const category=enemyCategory(enemy.tier,unit.rank,entry.challenge?.category==='miniboss');
+    const opponent=text('div','','fighter foe '+category+(unit.enraged?' enraged':''));
     opponent.dataset.enemy=String(unit.spawn);
-    const foeKey=entry.region&&entry.index===5?entry.region:entry.kind;
+    const foeKey=entry.challenge?.id??(entry.region&&entry.index===5?entry.region:entry.kind);
     let foeArt;
-    if(entry.creature) foeArt=creatureArt(entry.creature);
+    if(entry.challenge){
+      if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:challengeBattleArt(entry.challenge.image)};
+      foeArt=battleFoe.element;
+    }else if(entry.regional) foeArt=regionalMonsterArt(entry.regional);
+    else if(entry.creature) foeArt=creatureArt(entry.creature);
     else if(group) foeArt=foeBattleArt(entry.kind);
     else{
       if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:entry.region&&entry.index===5?regionalBossBattleArt(entry.region):foeBattleArt(entry.kind)};
@@ -1238,9 +1457,11 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
       body.append(status);
     }
     if(unit.bleed&&unit.hp>0) body.append(text('small','Sangramento · '+unit.bleed.turns,'technique-status'));
+    if(unit.pendingSkill!==undefined) body.append(text('small','Preparando especial','technique-status enemy-warning'));
+    if(unit.hardened&&unit.hp>0) body.append(text('small','Defesa ↑ '+unit.hardened,'technique-status'));
     opponent.append(body);
     if(!boss){
-      const name=enemy.name+' · Nv. '+enemy.level;
+      const name=enemy.name+' · Nv. '+enemy.level+(category!=='common'?' · '+enemyCategories[category].name:'');
       if(group){
         const select=button(name,()=>{
           if(working) return;
@@ -1303,16 +1524,17 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   arena.replaceChildren(content);
 }
 function openMapMenu(){
+  const inExpedition=Boolean(save?.state.dungeon?.run);
   show('Menu do mapa',[
-    button('Mapa-múndi',worldMap,'secondary'),
+    ...(inExpedition?[]:[button('Mapa-múndi',worldMap,'secondary')]),
     button('Árvore de habilidades',openSkillTree,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
-    button('Hospedaria',()=>{
+    ...(inExpedition?[]:[button('Hospedaria',()=>{
       const position=save!.state.pos;
       const region=regionAt(position);
       openInn('Hospedaria · '+(region?.name??'Vale do Freixo'),innAt(position));
-    },'secondary'),
+    },'secondary')]),
     button('Sair',()=>{modal.close();logout();},'secondary'),
   ]);
 }
@@ -1347,6 +1569,7 @@ function render(path:Point[]=[]){
   if(!token){login();return;}
   if(!save){choose();return;}
   const p=save.state;
+  const expedition=p.dungeon?.run;
   const heading=text('div','','summary');
   const role=classes[p.class];
   const identity=text('div','','map-identity');
@@ -1356,15 +1579,28 @@ function render(path:Point[]=[]){
   avatar.className='map-avatar';
   heading.append(avatar,identity,text('span','◈ '+p.gold+' ouro'));
   screen.replaceChildren(heading,p.level<50?meter('XP',p.xp,xpRequired(p.level),'xp'):text('small','Nível máximo'));
+  if(expedition){
+    const info=dungeonInfo(expedition.id);
+    const hud=text('div','','expedition-hud');
+    hud.append(text('strong',info.name),text('small','Sala '+(expedition.room+1)+'/'+info.rooms.length+' · '+dungeonObjective(expedition)),
+      button(expedition.complete?'Portal':'Sair',()=>expedition.complete?inspectDungeonObject('exit'):leaveExpedition(),'secondary'));
+    screen.replaceChildren(hud);
+  }
   if(!scene){
     board.setAttribute('aria-busy','true');
     scene=new World();
     scene.onMove=pt=>{
       if(serviceArrival) return;
+      const run=save?.state.dungeon?.run;
+      if(run){
+        if(dungeonRoute(run,pt).length) void act('move',pt);
+        return;
+      }
       if(!areaAt(pt)){inform('Fim da área explorável.');return;}
       if(save&&distance(save.state.pos,pt)) void act('move',pt);
     };
     scene.onMonster=inspect;
+    scene.onDungeonObject=inspectDungeonObject;
     scene.onLandmark=openLandmark;
     scene.onRegionService=regionalService;
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
@@ -1378,17 +1614,18 @@ function render(path:Point[]=[]){
     };
     scene.onReady=()=>{
       ready=true;
-      if(save&&!save.state.battle) scene?.updateState(save.state);
+      if(save&&!save.state.battle) scene?.updateState(save.state,[],serverNow());
       board.setAttribute('aria-busy','false');
       scene?.scale.refresh();
     };
     mapGame=mountWorld(scene);
   }else if(ready){
     if(wasBattling||boardWasHidden) scene.scale.refresh();
-    scene.updateState(p,path);
+    scene.updateState(p,path,serverNow());
   }
-  const respawns=Object.values(p.respawn).filter(t=>t>Date.now());
-  if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-Date.now()+25);
+  const now=serverNow();
+  const respawns=Object.values(p.respawn).filter(t=>t>now);
+  if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-now+25);
   const zoom=button('+',()=>scene?.zoom(1.28),'secondary');
   zoom.setAttribute('aria-label','Aproximar mapa');
   const unzoom=button('−',()=>scene?.zoom(1/1.28),'secondary');
@@ -1407,12 +1644,13 @@ function render(path:Point[]=[]){
   const character=battleButton('Campeão','♜',championPanel);
   for(const [label,glyph,run] of [
     ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','◆',journal],
-    [p.dungeon?'Cripta':'Loja',p.dungeon?'◈':'◉',()=>regionAt(p.pos)?regionalService(p.dungeon?'dungeon':'shop'):openLandmark(p.dungeon?'dungeon':'merchant')],
+    ...(expedition?[]:[[p.dungeon?'Cripta':'Loja',p.dungeon?'◈':'◉',()=>regionAt(p.pos)?
+      regionalService(p.dungeon?'dungeon':'shop'):openLandmark(p.dungeon?'dungeon':'merchant')]] as const),
     ['Menu','☰',openMapMenu],
   ] as const) shortcuts.append(battleButton(label,glyph,run));
   shortcuts.prepend(character);
   controls.replaceChildren(shortcuts,camera);
-  if(p.quest&&!p.quest.claimed){
+  if(!expedition&&p.quest&&!p.quest.claimed){
     const objective=button(questStatus(p)==='ready'?'Entregue a missão a Lia':'Slimes · '+p.quest.kills+'/'+quest.count,journal,'secondary tracked-quest');
     controls.prepend(objective);
   }

@@ -1,3 +1,4 @@
+import type {DungeonCompletion} from './dungeons.js';
 import {supplies} from './consumables.js';
 import type {RecoveryEntry,StackId} from './inventory.js';
 import type {Item,Player,Point} from './game.js';
@@ -24,5 +25,5 @@ export function questStatus(p:Player){
 }
 
 export type TurnFeedback={target:'hero'|'foe';amount:number;enemy?:number;critical?:boolean;kind:'hit'|'heal'|'miss';effect?:'burn'|'bleed'|'poison'};
-export type Reward={monster:string;xp:number;gold:number;material:string;materialCount?:number;materialId?:StackId;gem?:StackId;book?:StackId;consumable?:StackId;item?:Item;items?:Item[];recovery?:RecoveryEntry[];potions:number;levels:number;questProgress?:number;dungeonStage?:number;dungeonComplete?:boolean};
+export type Reward={monster:string;xp:number;gold:number;material:string;materialCount?:number;materialId?:StackId;bossMaterial?:StackId;firstBossVictory?:boolean;gem?:StackId;book?:StackId;consumable?:StackId;item?:Item;items?:Item[];recovery?:RecoveryEntry[];potions:number;levels:number;questProgress?:number;dungeonStage?:number;dungeonComplete?:boolean;expedition?:DungeonCompletion;dungeonKey?:StackId};
 export type Presence=Pick<Player,'name'|'class'|'female'|'level'> & {id:string;pos:Point};
