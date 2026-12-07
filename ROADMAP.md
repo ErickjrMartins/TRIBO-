@@ -22,3 +22,4 @@
 - [x] **12/24 · Chefões regionais, minibosses e reaparecimento**. Seis chefões e seis minibosses, fases, avisos de ataques fortes, recompensas e registro por personagem. A população de inimigos móveis dobrou e reaparece em outro ponto da própria área.
 - [x] **13/24 · Masmorras e exploração**. Seis aventuras com 27 salas navegáveis, portões, alavancas, baús, chaves, santuários, chefões e progresso retomável. Janelas com fechamento no topo e saldo fixo nas lojas.
 - [x] **14/24 · Missões principais, secundárias e diárias**. 30 missões permanentes em oito áreas, três diárias por período, entrega a NPCs, objetos protegidos, diário e acompanhamento persistente no mapa. As missões anteriores conservam seus registros.
+- [x] **15/24 · NPCs, história e áudio**. Doze NPCs, seis capítulos de Eldrath vinculados às missões existentes, duas trilhas, efeitos por arma, habilidade e criatura, e ajustes de áudio persistentes.

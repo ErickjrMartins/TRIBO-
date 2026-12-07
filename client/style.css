@@ -577,3 +577,20 @@ body.in-world:has(.quest-tracker) #notice{bottom:auto;top:76px}
 @media (min-width:520px){
   .quest-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+.npc-dialogue{display:grid;grid-template-columns:minmax(76px,108px) 1fr;gap:10px;align-items:center;margin-bottom:12px}
+.npc-portrait{height:126px;width:100%;object-fit:contain;background:#201d17;border:1px solid #96764a80;border-radius:7px}
+.npc-lines strong{font-size:.8rem;color:#dfc18a}
+.npc-lines p{margin:.45rem 0 0;line-height:1.4}
+.npc-options{display:grid;gap:7px}
+.npc-options button{text-align:left}
+.story-chapter{display:grid;text-align:left;gap:4px}
+.story-chapter small{color:#dfc18a}
+@media (min-width:520px){.npc-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.audio-settings{display:grid;gap:11px}
+.audio-volume{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
+.audio-volume input{grid-column:1/-1;width:100%;accent-color:#d8ac6f}
+.audio-volume output{color:#e4c391;font-variant-numeric:tabular-nums}
+.audio-mute{display:flex;align-items:center;gap:9px}
+.audio-mute input{width:18px;height:18px;accent-color:#d8ac6f}

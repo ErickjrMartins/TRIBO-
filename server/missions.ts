@@ -2,7 +2,7 @@ import {landmarks} from '../shared/adventure.js';
 import {forgeLevels} from '../shared/enhancements.js';
 import {distance,type Player} from '../shared/game.js';
 import {stackDefinition,type RecoveryEntry} from '../shared/inventory.js';
-import {activeMissionObjects,missionBalance,missionRewardItems,missionView,missionsFor,nearMissionNpc,syncMissionDay,
+import {activeMissionObjects,missionBalance,missionRewardItems,missionView,missionsFor,nearMissionIssuer,syncMissionDay,
   type MissionEvent,type MissionView} from '../shared/missions.js';
 import {regionAt} from '../shared/regions.js';
 import {innAt} from '../shared/services.js';
@@ -57,7 +57,7 @@ type Award=(entry:RecoveryEntry)=>boolean;
 function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award,notifyUnlocks:(before:number)=>void){
   const {mission,record,progress}=view;
   insist(record&&record.claimedAt===undefined,'Recompensa indisponível.');
-  if(mission.category!=='daily') insist(nearMissionNpc(p,mission.region),'Aproxime-se do NPC para entregar a missão.');
+  if(mission.category!=='daily') insist(nearMissionIssuer(p,mission),'Aproxime-se do NPC para entregar a missão.');
   const incomplete=mission.objectives.findIndex((goal,index)=>!('delivery' in goal)&&progress[index]<goal.count);
   if(incomplete!==-1){
     const goal=mission.objectives[incomplete];
@@ -76,7 +76,7 @@ function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award,n
   notes.push('Recompensa recebida · '+mission.name+' · +'+mission.reward.xp+' XP · +'+mission.reward.gold+' ouro');
   if(levels) notes.push('Você chegou ao nível '+p.level+'!');
   if(missionsFor(p,now).some(next=>next.mission.after===mission.id&&next.state==='available'))
-    notes.push('Nova missão disponível com '+landmarks.ranger.name+'!');
+    notes.push('Nova missão disponível no Vale do Freixo!');
 }
 
 export function applyMissionAction(p:Player,input:Record<string,unknown>,now:number,notes:string[],
@@ -131,7 +131,7 @@ export function applyMissionAction(p:Player,input:Record<string,unknown>,now:num
   const {key,mission,state}=view;
   if(action==='missionAccept'){
     insist(state==='available',view.missing.join(' ')||'Missão indisponível para aceitar.');
-    if(mission.category!=='daily') insist(nearMissionNpc(p,mission.region),'Aproxime-se do NPC para aceitar a missão.');
+    if(mission.category!=='daily') insist(nearMissionIssuer(p,mission),'Aproxime-se do NPC para aceitar a missão.');
     journal.records[key]={acceptedAt:now,progress:mission.objectives.map(()=>0)};
     notes.push('Missão aceita · '+mission.name);
   }else if(action==='missionClaim'){

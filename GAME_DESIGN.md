@@ -1601,3 +1601,22 @@ As secundárias exigem o nível da região, do chefe ou da masmorra, conforme o 
 Três diárias ficam disponíveis a cada período de 00h UTC a 00h UTC. A rotação considera o nível do campeão. Combates no Vale, descanso e visitas à hospedaria estão entre as opções iniciais. Raros, elites, o Javali Blindado, a Caverna dos Ancestrais, visitas regionais e pontos de coleta entram conforme o nível recomendado. Aceitação e resgate das diárias ficam disponíveis no diário. Após a renovação, as tarefas incompletas encerram e as recompensas prontas continuam disponíveis.
 
 As recompensas combinam XP e ouro com poções, chaves e, em **Mapa antigo**, um livro próprio da classe. O material de entrega utiliza os cristais glaciais existentes. Os demais objetos ficam protegidos no diário até a entrega. Suprimentos para o primeiro aprimoramento ficam em uma caixa ao lado da forja. Recompensas que excedem a capacidade da mochila vão para a caixa de recuperação. Consulte os valores no [Balanceamento](BALANCING.md).
+
+## Prompt 15/24 · NPCs, história de Eldrath e áudio
+
+Seis tribos guardavam as relíquias de Eldrath. A Ruptura enfraqueceu as relíquias, corrompeu os guardiões e espalhou criaturas pelos territórios. O campeão investiga o ocorrido a partir do Vale do Freixo. As três classes seguem a mesma história.
+
+| Região | NPCs e serviços | Capítulo | Marco de conclusão |
+| --- | --- | --- | --- |
+| Vale do Freixo | Aldren, história e missões principais. Elara, coleta e loja de consumíveis. | O despertar do campeão | A arte do ferreiro |
+| Pântano Sombrio | Thoren, caça e avisos sobre veneno. Mirella, travessias e Gruta Venenosa. | A corrupção do pântano | Criaturas do pântano ou A ameaça da Hidra |
+| Floresta do Esquecimento | Rashan, loja e entrega do pergaminho. Naima, relíquias e Tumba do Faraó. | Os segredos da areia | Mapa antigo ou Segredos do Faraó |
+| Montanhas do Gelo Eterno | Bjorn, proteção das rotas. Freya, cristais, loja de livros e aprendizado. | O silêncio das montanhas | Sobrevivendo ao frio ou O terror das montanhas |
+| Cemitério das Almas | Morvan, mortos-vivos e Cripta dos Condenados. Selene, pingente e investigação da corrupção. | As almas esquecidas | O amuleto perdido ou O reino dos mortos |
+| Terras da Cinza | Darius, criaturas vulcânicas e chefões. Lyra, Fortaleza de Magma e tesouros. | As chamas da Ruptura | O senhor do magma |
+
+Os nomes das regiões seguem os mapas atuais. O menu do mapa dá acesso a **História de Eldrath**. A entrega de um marco revela a descoberta do capítulo e abre o próximo capítulo disponível. O histórico identifica os resgates existentes, e visitar, lutar ou participar de masmorras segue as regras próprias do mapa. Lia e os outros postos mantêm o atendimento e os registros existentes. O mesmo registro de missão é exibido nos NPCs autorizados.
+
+Os diálogos abrem após a caminhada até o raio de interação. A introdução pode ser pulada e fica registrada por campeão. Falas de retorno indicam entregas pendentes, dão instruções de jogo ou reconhecem capítulos concluídos. Os postos novos têm ícones para missão disponível, em andamento e pronta para entrega.
+
+No menu do mapa, **Configurações de áudio** expõe volume geral, música e efeitos, iniciados em 70%, 35% e 65%, além de silenciamentos independentes. A preferência é salva no navegador. A trilha de exploração acompanha mapa, diálogos, lojas e masmorras fora de combate. Na batalha, ela pausa com uma transição suave. A faixa de exploração retoma do ponto anterior. A reprodução começa após interação e pausa quando a página fica oculta.

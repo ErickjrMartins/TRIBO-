@@ -1,3 +1,6 @@
+import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedback.js';
+import {isNpcId,npcDefinition,type TradeStock} from '../shared/npcs.js';
+import {storyProgress} from '../shared/story.js';
 import {applyMissionAction,recordMissionEvents,recordMissionRoute} from './missions.js';
 import {syncMissionDay,type MissionEvent} from '../shared/missions.js';
 import {enemyCategory} from '../shared/enemy-categories.js';
@@ -160,7 +163,7 @@ function rollStrike(
 }
 
 export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now()) {
-  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward}={path:[],events:[],outcome:'',feedback:[]};
+  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true}={path:[],events:[],outcome:'',feedback:[]};
   if(p.missions) syncMissionDay(p,now);
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
@@ -197,7 +200,18 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     if(overflow.length===1) result.events.push('Mochila cheia. Recompensas guardadas na caixa de recuperação.');
     return false;
   };
-  if(applyMissionAction(p,input,now,result.events,award,notifyUnlocks)) return result;
+  if(input.action==='npcTalk'){
+    insist(isNpcId(input.id)&&!p.battle&&!p.dungeon&&near(npcDefinition(input.id).position),'Aproxime-se do personagem para conversar.');
+    const met=p.npcsMet??=[];
+    if(!met.includes(input.id)) met.push(input.id);
+    return result;
+  }
+  const chapter=input.action==='missionClaim'?storyProgress(p).findIndex(entry=>entry.state==='current'):-1;
+  if(applyMissionAction(p,input,now,result.events,award,notifyUnlocks)){
+    const progressed=chapter>=0?storyProgress(p)[chapter]:undefined;
+    if(progressed?.state==='complete') result.events.push('Capítulo concluído · '+progressed.title);
+    return result;
+  }
   if(expeditionAction(p,input,now,random,result,award)) return result;
   const awardSupply=(key:Supply)=>{
     const stored=award({kind:'stack',id:supplyId(key),quantity:1});
@@ -367,7 +381,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'||input.action==='sellBook'||input.action==='sellSupply'){
     const gearPurchase=input.action==='purchase'&&shopGear.some(entry=>entry.gear.definition===input.id);
     const equipmentTrade=gearPurchase||input.action==='sell';
-    insist(equipmentTrade?atEquipmentTrader(p):atMerchant(p),'Aproxime-se da loja ou do comerciante apropriado.');
+    const stock:TradeStock=input.action==='sellBook'?'books':input.action==='sellMaterial'?'materials':
+      input.action==='sellSupply'||input.action==='buyPotion'?'supplies':bookDefinition(input.id)?'books':
+      supplyKey(input.id)?'supplies':'materials';
+    insist(equipmentTrade?atEquipmentTrader(p):atMerchant(p,stock),'Aproxime-se da loja ou do comerciante apropriado.');
     if(input.action==='purchase'||input.action==='buyPotion'){
       const id=input.action==='buyPotion'?'health':input.id;
       insist(typeof id==='string','Produto inválido.');
@@ -577,7 +594,10 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
       const mitigation=enemyPhaseStats[magic?5:4]+(entry.region?p.level*12:0);
       const chances=strikeChances(enemyCombat(m),playerCombat(p,enemyPhaseStats));
       const multiplier=(move?.power??technique?.power??1)*(unit.enraged?challengeEffects.furyAttack:1);
+      const style=move?enemyTechniqueSound(move):technique&&skillId?regionalTechniqueSound(skillId):'physical';
       const label=move?.name??technique?.name;
+      const shield=p.items.some(item=>item.id===p.equipped['Mão secundária']&&item.slot==='Mão secundária'&&item.stat===4);
+      const blocked=battle.guard&&p.class==='mago'?'magic':(guard||battle.guard)&&shield?'physical':undefined;
       const attacker=label?m.name+' · '+label:m.name;
       let landed=false;
       let dealt=0;
@@ -589,7 +609,9 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
         landed||=strike.kind==='hit';
         result.events.push(strike.kind==='miss'?attacker+' errou o ataque.':
           attacker+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
-        result.feedback.push({target:'hero',enemy:unit.spawn,...strike});
+        result.feedback.push({target:'hero',enemy:unit.spawn,...strike,attackStyle:style,strikeStart:hit===0,
+          ...(blocked&&strike.kind==='hit'?{blocked}:{}),
+        });
       }
       const defense=battle.potionEffects?.defense;
       if(defense&&--defense.turns===0) delete battle.potionEffects!.defense;
@@ -943,7 +965,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
     }
     const stunnedUnit=units.find(unit=>unit.spawn===stunned);
     if(stunnedUnit) result.events.push(battleEncounter(stunnedUnit).name+' ficou '+statusName+'.');
-    if(!inDungeon||expedition) for(const unit of units) enrageBoss(unit,result.events);
+    if(!inDungeon||expedition) for(const unit of units) if(enrageBoss(unit,result.events)) result.bossEnraged=true;
     enemyTurn(input.action==='defend',false,stunned);
   }
   return result;

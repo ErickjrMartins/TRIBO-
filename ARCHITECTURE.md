@@ -31,3 +31,11 @@ As janelas usam um cabeçalho fixo com título e fechamento. As lojas reutilizam
 `shared/missions.ts` contém dados e seletores de missões, objetos, indicadores e rotação. `server/missions.ts` consome eventos validados de combate, caminhadas, descanso, aprimoramento, coleta e exploração. Objetivos de estado consultam o inventário atual. O cliente usa a mesma projeção para produzir fichas, indicadores e acompanhamento.
 
 O campo opcional `missions` do personagem salva aceitação, objetivos, objetos protegidos, acompanhamento, período diário e resgates. A leitura fornece registros iniciais para saves antigos, que mantêm os campos anteriores de missões. O período usa dia UTC do servidor. Após a renovação, registros incompletos expiram e recompensas concluídas ficam no diário. SQLite e PostgreSQL usam a revisão existente para gravar consumo, prêmio e resgate na mesma atualização. Prêmios de inventário usam a caixa de recuperação existente.
+
+## Prompt 15/24 · NPCs, narrativa e som
+
+`shared/npcs.ts` guarda os identificadores permanentes e os pontos de interação. O servidor valida proximidade em conversa, compra, venda e resgate. A lista opcional `npcsMet` registra introduções já apresentadas. `shared/story.ts` lê os registros resgatados do diário para projetar os seis capítulos. Nenhuma missão é duplicada para a história.
+
+`client/audio.ts` usa Web Audio para separar os canais de música e efeitos, carregar recursos locais, respeitar bloqueio de reprodução automática e limitar a sobreposição. Salva o volume em `tribo.audio` no navegador. O contexto sonoro acompanha mapa, arena, visibilidade e conectividade. Os dois loops alternam com atenuação de aproximadamente 440 ms, sem sobreposição.
+
+`shared/combat-feedback.ts` e os metadados opcionais de feedback informam o estilo de um ataque do inimigo e se o golpe foi bloqueado. O cliente usa as fases que já existem nas poses físicas, nos projéteis e nas animações de impacto para disparar os efeitos. O áudio roda de forma assíncrona e falhas de arquivo não afetam combate, dano, mana ou turnos.

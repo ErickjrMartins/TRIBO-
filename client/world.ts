@@ -1,4 +1,6 @@
-import {activeMissionObjects,missionIndicator,missionNpc,missionRegions,missionsFor,type MissionRegion,type MissionObject} from '../shared/missions.js';
+import {npcDefinition,npcIds,type NpcId} from '../shared/npcs.js';
+import {npcTexture,preloadNpcs} from './npc-art.js';
+import {activeMissionObjects,missionIndicator,missionNpc,missionRegions,missionsFor,storyNpcIndicator,type MissionRegion,type MissionObject} from '../shared/missions.js';
 import {preloadQuestArt,questTexture} from './quest-art.js';
 import {dungeonForRegion,roomObjects,roomPoints,roomSize,type DungeonInteract,type DungeonRun} from '../shared/dungeons.js';
 import {doorTexture,preloadDungeons} from './dungeon-art.js';
@@ -85,6 +87,8 @@ export class World extends Phaser.Scene {
   private missionMarkers:Phaser.GameObjects.GameObject[]=[];
   private missionPoints:MissionObject[]=[];
   private missionNpcs:MissionRegion[]=[];
+  private people:(Phaser.GameObjects.Ellipse|Phaser.GameObjects.Image|Phaser.GameObjects.Text)[]=[];
+  onNpc=(id:NpcId)=>{};
   private missionSignature='';
   private playerShadow?:Phaser.GameObjects.Ellipse;
   private moving?:Phaser.Tweens.TweenChain;
@@ -112,6 +116,7 @@ export class World extends Phaser.Scene {
     preloadChallenges(this.load);
     preloadDungeons(this.load);
     preloadQuestArt(this.load);
+    preloadNpcs(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
@@ -122,6 +127,7 @@ export class World extends Phaser.Scene {
   }
   create(){
     this.makeGrassTexture();
+    this.drawStoryNpcs();
     const ground=this.add.graphics().setDepth(-1_000_000);
     const decoration=new Phaser.Math.RandomDataGenerator(['vale-expandido']);
     for(const area of [...areas].reverse()){
@@ -397,6 +403,11 @@ export class World extends Phaser.Scene {
       else this.onRegionService('quest',mapRegions.find(area=>area.id===issuer));
       return;
     }
+    const person=npcIds.find(id=>{
+      const anchor=center(npcDefinition(id).position);
+      return Math.abs(point.x-anchor.x)<=15&&point.y>=anchor.y-49&&point.y<=anchor.y+11;
+    });
+    if(person){this.onNpc(person);return;}
     const region=regionAt(tilePoint);
     if(region){
       for(const id of regionServices(region)){
@@ -586,28 +597,47 @@ export class World extends Phaser.Scene {
     this.indoorObjects=drawDungeonRoom(this,run,tile,{texture,name:encounter(id).name});
   }
 
+  private drawStoryNpcs(){
+    for(const id of npcIds){
+      const npc=npcDefinition(id);
+      const {x,y}=center(npc.position);
+      const shade=this.add.ellipse(x,y+8,24,9,0x101715,.7).setDepth(y-1);
+      const figure=this.add.image(x,y+7,npcTexture(id)).setOrigin(.5,.94).setDepth(y);
+      fitSprite(figure,31,40);
+      const label=this.add.text(x,y+12,npc.name,{fontSize:'9px',color:'#ffe0a0',stroke:'#101b14',strokeThickness:3})
+        .setOrigin(.5,0).setDepth(3500);
+      this.people.push(shade,figure,label);
+    }
+  }
+
   private updateMissions(p:Player,now:number){
     const views=this.interior?[]:missionsFor(p,now);
-    const npcs=this.interior?[]:missionRegions.flatMap(region=>{
+    const old=this.interior?[]:missionRegions.flatMap(region=>{
       const marker=missionIndicator(p,region,now,views);
-      return marker?[{region,marker}]:[];
+      return marker?[{region,id:region,position:missionNpc(region).position,marker}]:[];
     });
+    const added=this.interior?[]:npcIds.flatMap(id=>{
+      const marker=storyNpcIndicator(views,id);
+      return marker?[{id,position:npcDefinition(id).position,marker}]:[];
+    });
+    const npcs=[...old,...added];
     const objects=this.interior?[]:activeMissionObjects(p);
-    const signature=[...npcs.map(({region,marker})=>region+'/'+marker.label),...objects.map(object=>object.id)].join(',');
+    const signature=[Boolean(this.interior),...npcs.map(({id,marker})=>id+'/'+marker.label),...objects.map(object=>object.id)].join(',');
     if(signature===this.missionSignature) return;
     this.missionSignature=signature;
+    for(const npc of this.people) npc.setVisible(!this.interior);
     for(const object of this.missionMarkers) object.destroy();
     this.missionMarkers=[];
     this.missionPoints=objects;
-    this.missionNpcs=npcs.map(({region})=>region);
-    for(const {region,marker} of npcs){
-      const {x,y}=center(missionNpc(region).position);
-      const icon=this.add.image(x,y-32,questTexture(marker.art)).setDepth(3600);
-      fitSprite(icon,18,21);
-      const caption=this.add.text(x,y-44,marker.label,{fontSize:'9px',color:'#fff1ce',stroke:'#131715',strokeThickness:3})
+    this.missionNpcs=old.map(({region})=>region);
+    for(const {position,marker} of npcs){
+      const {x,y}=center(position);
+      const icon=this.add.image(x,y-35,questTexture(marker.art)).setDepth(3600);
+      fitSprite(icon,18,19);
+      const caption=this.add.text(x,y-46,marker.label,{fontSize:'9px',color:'#fff1ce',stroke:'#131715',strokeThickness:3})
         .setOrigin(.5,1).setDepth(3600);
       this.missionMarkers.push(icon,caption);
-      if(marker.daily){
+      if('daily' in marker&&marker.daily){
         const timer=this.add.image(x+11,y-28,questTexture('ampulheta')).setDepth(3601);
         fitSprite(timer,10,12);
         this.missionMarkers.push(timer);

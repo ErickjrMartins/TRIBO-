@@ -1,3 +1,4 @@
+import {npcDefinition,type NpcId} from './npcs.js';
 import {landmarks,quest as legacyValeQuest} from './adventure.js';
 import {questBook} from './books.js';
 import {challenges} from './challenges.js';
@@ -215,6 +216,29 @@ export function activeMissionObjects(p:Player){
 
 export const nearMissionNpc=(p:Player,region:MissionRegion)=>distance(p.pos,missionNpc(region).position)<=1;
 
+const assignments:Readonly<Partial<Record<string,readonly NpcId[]>>>={
+  'primeiros-passos':['aldren'],'preparando-campeao':['aldren'],'recuperando-forcas':['aldren'],'arte-ferreiro':['aldren'],
+  'ervas-medicinais':['elara'],'mensagem-perdida':['aldren'],'ameaca-floresta':['aldren'],'segredos-subterraneos':['aldren'],
+  'criaturas-pantano':['thoren'],'veneno-gruta':['thoren'],'ameaca-hidra':['thoren','mirella'],'exploracao-venenosa':['mirella'],
+  'perigos-areia':['rashan'],'mapa-antigo':['rashan','naima'],'segredos-farao':['naima'],'tumba-esquecida':['naima'],
+  'sobrevivendo-frio':['bjorn'],'cristais-congelados':['freya'],'terror-montanhas':['bjorn'],'expedicao-glacial':['bjorn'],
+  'almas-inquietas':['morvan'],'amuleto-perdido':['selene'],'reino-mortos':['selene','morvan'],'cripta-proibida':['morvan'],
+  'criaturas-chamas':['darius'],'forcas-obsidiana':['darius'],'senhor-magma':['darius'],'fortaleza-chamas':['lyra'],
+};
+export const missionIssuers=(id:string)=>assignments[id]??[];
+export function nearMissionIssuer(p:Player,mission:Mission){
+  return nearMissionNpc(p,mission.region)||missionIssuers(mission.id).some(id=>distance(p.pos,npcDefinition(id).position)<=1);
+}
+export function storyNpcIndicator(views:MissionView[],id:NpcId){
+  const assigned=views.filter(view=>missionIssuers(view.mission.id).includes(id));
+  if(assigned.some(view=>view.state==='ready')) return {art:'missao_entrega',label:'Entrega'};
+  if(assigned.some(view=>view.state==='available'&&view.mission.category==='main'))
+    return {art:'missao_principal',label:'Principal'};
+  if(assigned.some(view=>view.state==='available')) return {art:'missao_secundaria',label:'Secundária'};
+  if(assigned.some(view=>view.state==='active'||view.state==='accepted')) return {art:'diario_missoes',label:'Em andamento'};
+}
+
+
 export function missionIndicator(p:Player,region:MissionRegion,now:number,views=missionsFor(p,now)){
   const relevant=views.filter(view=>view.mission.region===region);
   const area=region==='vale'?undefined:regionsById.get(region);
@@ -228,4 +252,5 @@ export function missionIndicator(p:Player,region:MissionRegion,now:number,views=
     return {art:'missao_secundaria',label:'Secundária'};
   if(relevant.some(view=>view.state==='available'&&view.mission.category==='daily'))
     return {art:'missao_secundaria',label:'Diária',daily:true};
+  if(relevant.some(view=>view.state==='active'||view.state==='accepted')) return {art:'diario_missoes',label:'Em andamento'};
 }

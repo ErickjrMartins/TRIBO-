@@ -1,9 +1,10 @@
+import type {EnemyAttackStyle} from './adventure.js';
 import {mapRegions,regions,spot,type MapRegionId} from './regions.js';
 import type {Point} from './game.js';
 
 export type Technique={
   name:string;kind:'physical'|'magic'|'poison'|'chill'|'guard'|'heal'|'drain'|'curse';power?:number;
-  charged?:true;hits?:number;
+  charged?:true;hits?:number;attackStyle?:EnemyAttackStyle;
 };
 type Challenge={
   id:string;name:string;region:MapRegionId|'vale';level:number;category:'miniboss'|'boss';
@@ -46,19 +47,19 @@ export const challenges:readonly Challenge[]=[
     image:'deserto_esquecidos/escaravelho_imperial',skills:[firstAttack('Mandíbulas de bronze',1.3),shield('Carapaça reforçada')]},
   {id:'dragao-glacial',name:'Dragão Glacial',category:'boss',region:'gelo',level:39,position:bossSite('gelo'),
     image:'montanhas_congeladas/dragao_glacial',material:'glacier',
-    skills:[{name:'Sopro congelante',kind:'chill',power:1.12,charged:true},firstAttack('Ataque com garras',1.22),shield('Barreira de gelo')]},
+    skills:[{name:'Sopro congelante',kind:'chill',power:1.12,charged:true,attackStyle:'breath-ice'},firstAttack('Ataque com garras',1.22),shield('Barreira de gelo')]},
   {id:'yeti-glacial',name:'Yeti Glacial',category:'miniboss',region:'gelo',level:34,position:regionPoint('gelo',28,32),
     image:'montanhas_congeladas/yeti_glacial',skills:[{name:'Golpe congelante',kind:'chill',power:1.05},firstAttack('Fúria das montanhas',1.38)]},
   {id:'rei-mortos',name:'Rei dos Mortos',category:'boss',region:'cemiterio',level:36,position:bossSite('cemiterio'),
     image:'cemiterio_almas/rei_mortos',material:'dark',
-    skills:[magic('Explosão sombria',1.45,true),{name:'Drenagem de vida',kind:'drain',power:1.12},{name:'Maldição espectral',kind:'curse',power:1.02}]},
+    skills:[{...magic('Explosão sombria',1.45,true),attackStyle:'shadow'},{name:'Drenagem de vida',kind:'drain',power:1.12},{name:'Maldição espectral',kind:'curse',power:1.02}]},
   {id:'cavaleiro-sem-cabeca',name:'Cavaleiro Sem Cabeça',category:'miniboss',region:'cemiterio',level:33,position:regionPoint('cemiterio',18,31),
-    image:'cemiterio_almas/cavaleiro_sem_cabeca',skills:[magic('Espada espectral',1.24),shield('Defesa sombria')]},
+    image:'cemiterio_almas/cavaleiro_sem_cabeca',skills:[{...magic('Espada espectral',1.24),attackStyle:'shadow'},shield('Defesa sombria')]},
   {id:'dragao-magma',name:'Dragão de Magma',category:'boss',region:'cinza',level:50,position:regionPoint('cinza',40,32),
     image:'terras_vulcanicas/dragao_magma',material:'magma',
-    skills:[magic('Sopro de fogo',1.18),magic('Erupção vulcânica',1.55,true)],fury:magic('Fúria de magma',1.6,true)},
+    skills:[{...magic('Sopro de fogo',1.18),attackStyle:'breath-fire'},{...magic('Erupção vulcânica',1.55,true),attackStyle:'fire'}],fury:{...magic('Fúria de magma',1.6,true),attackStyle:'fire'}},
   {id:'minotauro-obsidiana',name:'Minotauro de Obsidiana',category:'miniboss',region:'cinza',level:43,position:regionPoint('cinza',18,31),
-    image:'terras_vulcanicas/minotauro_obsidiana',skills:[magic('Machado flamejante',1.2),firstAttack('Investida de obsidiana',1.38)]},
+    image:'terras_vulcanicas/minotauro_obsidiana',skills:[{...magic('Machado flamejante',1.2),attackStyle:'fire'},firstAttack('Investida de obsidiana',1.38)]},
 ];
 export const glacialDragon=challenges.find(c=>c.id==='dragao-glacial')!;
 export const challengeSpawns=challenges.filter(c=>c!==glacialDragon).map(challenge=>({

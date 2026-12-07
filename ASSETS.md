@@ -107,3 +107,31 @@ A cena Phaser reaproveita texturas de chão, rochas, vegetação, cogumelos, cr�
 ## Prompt 14/24 · Diário, indicadores e objetos
 
 `client/quest-art/` guarda os 12 PNGs RGBA de 264 × 264 enviados em `TRIBO_Prompt_14_Assets.zip`. `indicadores/` contém o diário, as exclamações principal e secundária, a interrogação de entrega, a confirmação de objetivo e a ampulheta. `objetos/` contém a carta, o mapa antigo, a erva, o fragmento glacial, o pingente e a caixa de suprimentos. O cristal continua usando a coleta existente. Os NPCs regionais reaproveitam a figura humana de patrulha.
+
+## Prompt 15/24 · NPCs e áudio
+
+- `client/npcs/` contém os 12 PNGs RGBA de 264 × 264 enviados no ZIP do Prompt 15. Cada sprite aparece no mapa e no diálogo do NPC correspondente.
+- `client/audio/musicas/` contém `exploracao.ogg` (43,64 s) e `batalha.ogg` (27,43 s), ambas instrumentais e usadas em loop.
+- `client/audio/sfx/` contém os 37 efeitos OGG fornecidos e quatro variantes derivadas do material original para os impactos de fogo, gelo, eletricidade e barreira mágica. As faixas e os efeitos têm equivalentes MP3 para navegadores sem suporte a OGG.
+
+| Família | Movimento ou conjuração | Impacto ou reação |
+| --- | --- | --- |
+| Espada, machado | Corte metálico | Impacto de espada ou pancada pesada |
+| Flail | Corrente | Impacto de Flail |
+| Morning Star, martelo | Movimento pesado | Impacto abafado ou pedra |
+| Arco e besta de mão | Corda ou disparo mecânico, com voo da flecha | Flecha atingindo o alvo |
+| Flechas elementais | Disparo com fogo, gelo ou veneno | Impacto por acerto real |
+| Bola de Fogo e Meteoro | Fogo | Explosão de fogo |
+| Lança de Gelo e Tempestade de Gelo | Gelo | Impacto congelante |
+| Raio Elétrico | Eletricidade | Impacto elétrico |
+| Drenagem de Vida | Sombra | Ataque sombrio e som harmônico quando cura |
+| Escudo Mágico | Formação da barreira | Versão grave quando bloqueia |
+| Ataque básico de mago | Arcano | Arcano |
+| Especiais | Fúria com espada, flechas ou fogo | Pedra, flecha ou fogo conforme a classe |
+| Animais e feras | Rosnado | Mordida ou garras |
+| Esqueletos, mortos-vivos e espectros | Ossos ou magia sombria | Golpe físico ou sombra |
+| Golems, guardiões e criaturas de pedra | Movimento pesado | Choque de pedra |
+| Aranhas, escorpiões e feras venenosas | Ataque rápido ou magia tóxica | Ferrão ou veneno |
+| Dragões e chefões | Rugido, técnica elemental e sinal de fúria | Sopro, elemento ou golpe pesado |
+
+Os demais efeitos são clique, baú, recompensa de missão, vitória, derrota, dano, crítico, esquiva, poção, cura e bloqueio físico. A lista compilada e as associações ficam em `client/audio.ts` e `client/combat-audio.ts`.

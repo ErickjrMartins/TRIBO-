@@ -1,3 +1,4 @@
+import {npcDefinition} from '../shared/npcs.js';
 import {missionNpc,missionObjects} from '../shared/missions.js';
 import {dungeonInfo} from '../shared/dungeons.js';
 import {mapEntrance,spot} from '../shared/regions.js';
@@ -423,6 +424,16 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(restoredMissions.state.missions.records[mission].items.carta_selada,0);
     assert.ok(restoredMissions.state.missions.records[mission].claimedAt);
     assert.equal((await act({...claimMission,revision:continued})).status,400);
+
+    assert.equal((await act({action:'npcTalk',id:'aldren',revision:continued})).status,400);
+    assert.equal((await act({action:'move',...npcDefinition('aldren').position,revision:continued++})).status,200);
+    assert.equal((await act({action:'npcTalk',id:'aldren',revision:continued++})).status,200);
+    await stop();
+    await start();
+    const met=(await call('/player')).data.save;
+    assert.equal(met.revision,continued);
+    assert.deepEqual(met.state.npcsMet,['aldren']);
+    assert.ok(met.state.missions.records[mission].claimedAt);
 
 
 

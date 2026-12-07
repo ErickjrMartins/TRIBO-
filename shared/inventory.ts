@@ -1,3 +1,4 @@
+import {npcIds,npcDefinition,type TradeStock} from './npcs.js';
 import {dungeonKeys,type DungeonKey} from './dungeons.js';
 import {bossMaterials,type BossMaterial} from './challenges.js';
 import {equippedSlot} from './equipment.js';
@@ -72,9 +73,12 @@ export const recoveryKey=(entry:RecoveryEntry)=>entry.kind==='equipment'?equipme
 export const isFavorite=(p:Player,id:string)=>p.backpack?.favorites.includes(id)??false;
 export const bagCapacity=(p:Player)=>backpackTiers[p.backpack?.tier??0].capacity;
 export const nextBagTier=(p:Player)=>backpackTiers[(p.backpack?.tier??0)+1] as (typeof backpackTiers)[number]|undefined;
-export const atMerchant=(p:Player)=>{
+export const atMerchant=(p:Player,stock:TradeStock='gear')=>{
   const region=regionAt(p.pos);
-  return !p.battle&&!p.dungeon&&distance(p.pos,region?spot(region,'shop'):landmarks.merchant)<=1;
+  return !p.battle&&!p.dungeon&&(distance(p.pos,region?spot(region,'shop'):landmarks.merchant)<=1||npcIds.some(id=>{
+    const npc=npcDefinition(id);
+    return (npc.trade==='all'||npc.trade===stock)&&distance(p.pos,npc.position)<=1;
+  }));
 };
 export function stackQuantity(p:Player,entry:StackDefinition){
   if(entry.kind==='material') return p.materials?.[entry.key]??0;

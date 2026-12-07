@@ -24,7 +24,7 @@ export function visiblePoint(image:HTMLImageElement,x:number,y:number,stage:DOMR
   };
 }
 
-export async function animateSpell(stage:Element,index:number,target?:number){
+export async function animateSpell(stage:Element,index:number,target?:number,cue?:{release:()=>void;impact:()=>void}){
   const spell=spells[index];
   const caster=stage.querySelector<HTMLImageElement>('.hero .fighter-art');
   const enemy=stage.querySelector<HTMLImageElement>(target===undefined?'.foe .fighter-art':`.foe[data-enemy="${target}"] .fighter-art`);
@@ -38,6 +38,7 @@ export async function animateSpell(stage:Element,index:number,target?:number){
   ball.className='spell-projectile';
   ball.dataset.spell=spell.name;
   stage.append(ball);
+  cue?.release();
   const angle=Math.atan2(end.y-start.y,end.x-start.x);
   const position=(x:number,y:number,scale:number)=>`translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${scale})`;
   try{
@@ -62,6 +63,7 @@ export async function animateSpell(stage:Element,index:number,target?:number){
     impact.append(shard);
   }
   stage.append(impact);
+  cue?.impact();
   const animation=impact.animate([
     {scale:.3,opacity:1,offset:0},{scale:1.05,opacity:1,offset:.29},{scale:1.4,opacity:0},
   ],{duration:325,easing:'ease-out',fill:'both'});

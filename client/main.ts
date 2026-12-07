@@ -1,5 +1,11 @@
-import {activeMissionObjects,missionBalance,missionCategory,missionNpc,missionRegionName,missionRegions,missionRewardItems,
-  missionStatus,missionView,missionsFor,nearMissionNpc,nextMissionRenewal,
+import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedback.js';
+import {gameAudio,type Sound} from './audio.js';
+import {championAttackSound,enemyAttackSound,impactSound} from './combat-audio.js';
+import {npcDefinition,type NpcId} from '../shared/npcs.js';
+import {eldrathIntro,storyProgress} from '../shared/story.js';
+import {npcPortrait} from './npc-art.js';
+import {activeMissionObjects,missionBalance,missionCategory,missionNpc,missionIssuers,missionRegionName,missionRegions,missionRewardItems,
+  missionStatus,missionView,missionsFor,nearMissionIssuer,nearMissionNpc,nextMissionRenewal,
   type MissionCategory,type MissionObject,type MissionRegion,type MissionView} from '../shared/missions.js';
 import {questIcon} from './quest-art.js';
 import {
@@ -53,7 +59,7 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;reward?:Reward;tutorial?:true;treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
 let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
@@ -104,8 +110,23 @@ physicalLayout.addEventListener('change',refreshLayout);
 refreshLayout();
 document.querySelector('header')!.append(orientationButton());
 
+document.addEventListener('pointerdown',()=>gameAudio.unlock(),{passive:true});
+document.addEventListener('keydown',()=>gameAudio.unlock());
+document.addEventListener('click',event=>{
+  const target=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button'):null;
+  if(target&&!target.disabled&&!target.closest('#battle')) gameAudio.play('interface_clique',.48);
+});
+document.addEventListener('visibilitychange',()=>gameAudio.visibility(!document.hidden));
+window.addEventListener('offline',()=>gameAudio.connectivity(false));
+window.addEventListener('online',()=>gameAudio.connectivity(true));
+
+
 async function api(path:string,method='GET',body?:object):Promise<Reply>{
-  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
+  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined}).catch(error=>{
+    gameAudio.connectivity(false);
+    throw error;
+  });
+  gameAudio.connectivity(response.status<500);
   const data=await response.json();
   if(Number.isFinite(data.serverNow)) serverClockOffset=data.serverNow-Date.now();
   if(response.status===401&&path.startsWith('/player')){
@@ -189,14 +210,28 @@ async function act(action:string,data:object={},after?:()=>void){
     const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
     const starting=action==='fight'||action==='dungeon'||action==='expeditionFight';
     const prepared=starting&&save?preloadHeroBattleArt(save.state):undefined;
+    const role=save?.state.class;
+    const skillIndex='skill' in data&&typeof data.skill==='number'?data.skill:undefined;
+    if(starting&&save){
+      const starter='spawn' in data&&typeof data.spawn==='number'?data.spawn:
+        save.state.dungeon?.run?dungeonSpawn(save.state.dungeon.run):undefined;
+      prepareCombatAudio(save.state,starter===undefined?[]:encounterParty(starter));
+    }
     const reply=await api('/player/action','POST',{action,revision:save!.revision,target,...data});
     const result=reply.result!;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
-    if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
+    if(potionAction(action)) gameAudio.play('pocao');
+    if(role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save)
+      playRelease(championAttackSound(save.state,action,skillIndex).release);
+    if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,skillIndex,result.bossEnraged);
+    else if(result.bossEnraged) gameAudio.play('furia',.65);
     await prepared;
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
     render(result.path);
+    if(result.outcome==='Vitória'||result.outcome==='Derrota') gameAudio.play(result.outcome==='Vitória'?'vitoria':'derrota');
+    if(action==='missionClaim'||action==='claimQuest'||action==='regionClaim') gameAudio.play('missao_concluida');
+    if(action==='openChest'||result.treasure) gameAudio.play('bau_aberto');
     if(starting&&result.feedback.length&&!arena.hidden) void animateTurn(action,result.feedback);
     if(result.events.length) inform(result.events.join(' '));
     if(result.reward) showVictory(result.reward,result.events);
@@ -355,7 +390,7 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
   if(price){
     notes.push(text('p','Valor de venda · '+price+' ouro por unidade'));
     if(isFavorite(p,stack.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
-    else if(quantity>0&&atMerchant(p)){
+    else if(quantity>0&&atMerchant(p,supply?'supplies':'materials')){
       const sell=(amount:number,label:string)=>button(label+' · '+amount*price+' ouro',
         ()=>void act(supply?'sellSupply':'sellMaterial',{id:stack.id,quantity:amount},back));
       actions.push(sell(1,'Vender 1'));
@@ -393,7 +428,7 @@ function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
   const notes=[...bookInfo(book),text('p','Quantidade '+quantity),text('p','Venda · '+book.price+' ouro por unidade')];
   if(requirement) notes.push(text('p',requirement));
   if(isFavorite(p,book.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
-  else if(atMerchant(p)&&quantity>0){
+  else if(atMerchant(p,'books')&&quantity>0){
     const sell=(amount:number,label:string)=>button(label+' · '+amount*book.price+' ouro',
       ()=>void act('sellBook',{id:book.id,quantity:amount},back));
     notes.push(sell(1,'Vender 1'));
@@ -652,11 +687,14 @@ function socketDetails(id:string,back:()=>void,key?:SocketGem){
   button('Voltar às pedras',reopen,'secondary')]);
 }
 
-function shop(title:string,backToForge?:()=>void){
+function shop(title:string,backToForge?:()=>void,npc?:{stock:'all'|'supplies'|'books';back:()=>void}){
   const p=save!.state;
-  const reopen=()=>shop(title,backToForge);
+  const reopen=()=>shop(title,backToForge,npc);
+  const sellsGear=!npc||npc.stock==='all';
+  const sellsSupplies=!npc||npc.stock!=='books';
+  const sellsBooks=!npc||npc.stock!=='supplies';
   const products=text('div','','inventory-grid');
-  for(const key of backToForge?[]:supplyKeys){
+  for(const key of backToForge||!sellsSupplies?[]:supplyKeys){
     if(key==='arcane'&&p.class!=='mago') continue;
     const {name,cost,level,rarity}=supplies[key];
     const card=button(name,()=>purchaseSupplyDetails(key,reopen),'inventory-item');
@@ -666,7 +704,7 @@ function shop(title:string,backToForge?:()=>void){
     if(p.level<level) card.append(text('small','Libera no Nv. '+level));
     products.append(card);
   }
-  for(const {gear,cost} of shopGear.filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
+  for(const {gear,cost} of (sellsGear?shopGear:[]).filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
     const equipped=p.items.some(item=>item.definition===gear.definition&&equippedSlot(p.equipped,item));
     const restriction=purchaseGearRestriction(p,gear);
     const card=button(gear.name,()=>purchaseDetails(gear,cost,equipped,reopen),'inventory-item');
@@ -680,7 +718,7 @@ function shop(title:string,backToForge?:()=>void){
     products.append(card);
   }
   const booksForPurchase=text('div','','inventory-grid');
-  for(const book of books.filter(item=>item.sources.includes('merchant')&&bookSkill(item).role===p.class)){
+  for(const book of (sellsBooks?books:[]).filter(item=>item.sources.includes('merchant')&&bookSkill(item).role===p.class)){
     const details=button(book.name,()=>{
       const current=save!.state;
       const buy=button('Comprar · '+book.cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
@@ -693,7 +731,7 @@ function shop(title:string,backToForge?:()=>void){
     booksForPurchase.append(details);
   }
   const grid=text('div','','inventory-grid');
-  for(const item of p.items.filter(item=>item.price>0||equippedSlot(p.equipped,item))){
+  for(const item of (sellsGear?p.items:[]).filter(item=>item.price>0||equippedSlot(p.equipped,item))){
     const equipped=equippedSlot(p.equipped,item);
     const details=button(itemName(item),()=>itemDetails(item,{shop:reopen,back:reopen}),'inventory-item');
     applyRarity(details,item.rarity);
@@ -715,6 +753,7 @@ function shop(title:string,backToForge?:()=>void){
   const booksForSale=text('div','','inventory-grid');
   const suppliesForSale=text('div','','inventory-grid');
   for(const stack of stacks){
+    if(!(stack.kind==='supply'?sellsSupplies:stack.kind==='book'?sellsBooks:sellsGear)) continue;
     const quantity=stackQuantity(p,stack);
     const product=stack.kind==='book'?stack.book:stack.kind==='supply'?supplies[stack.key]:stack.upgrade;
     if(!product||quantity<=0) continue;
@@ -725,12 +764,13 @@ function shop(title:string,backToForge?:()=>void){
     if(isFavorite(p,stack.id)) details.append(text('small','Favorito','equipped-badge'));
     (stack.kind==='book'?booksForSale:stack.kind==='supply'?suppliesForSale:materialsForSale).append(details);
   }
-  show(title,[text('h3','Comprar'),products,
-    text('h3','Comprar livros'),booksForPurchase,
-    text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
+  show(title,[...(products.childElementCount?[text('h3','Comprar'),products]:[]),
+    ...(sellsBooks?[text('h3','Comprar livros'),booksForPurchase]:[]),
+    ...(sellsGear?[text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.')]:[]),
     ...(suppliesForSale.childElementCount?[text('h3','Vender consumíveis'),suppliesForSale]:[]),
     ...(booksForSale.childElementCount?[text('h3','Vender livros'),booksForSale]:[]),
-    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[])],'Fechar',p.gold,p.potions);
+    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[]),
+    ...(npc?[button('Voltar à conversa',npc.back,'secondary')]:[])],'Fechar',p.gold,p.potions);
 }
 
 function supplyIcon(key:Supply){
@@ -1097,6 +1137,8 @@ function questDetails(key:string,back:()=>void){
   const view=missionView(p,key,serverNow());
   if(!view){back();return;}
   const {mission,state,progress}=view;
+  const [issuer]=missionIssuers(mission.id);
+  const who=issuer?npcDefinition(issuer):missionNpc(mission.region);
   const reopen=()=>questDetails(key,back);
   const perform=(action:string,label:string,secondary=false)=>
     button(label,()=>void act(action,{id:key},reopen),secondary?'secondary':'');
@@ -1112,13 +1154,13 @@ function questDetails(key:string,back:()=>void){
   const prizes=[mission.reward.xp+' XP',mission.reward.gold+' ouro',
     ...missionRewardItems(mission,p.class).map(([id,amount])=>amount+' × '+stackDefinition(id)!.name)];
   const notes:HTMLElement[]=[caption,text('p',mission.description),
-    text('small',missionNpc(mission.region).name+' · '+missionRegionName(mission.region)),
+    text('small',who.name+' · '+missionRegionName(mission.region)),
     text('small','Nível recomendado '+mission.level+(mission.category==='daily'?' · Renova diariamente':' · Resgate único')),
     ...view.missing.map(requirement=>text('p',requirement,'quest-requirement')),text('h3','Objetivos'),goals,
     text('h3','Recompensas'),text('p',prizes.join(' · '))];
-  const near=nearMissionNpc(p,mission.region);
+  const near=nearMissionIssuer(p,mission);
   const remote=mission.category==='daily';
-  const npc=()=>button('Ir falar com '+missionNpc(mission.region).name,()=>goToMissionNpc(mission.region),'secondary');
+  const npc=()=>button('Ir falar com '+who.name,()=>issuer?speakToNpc(issuer):goToMissionNpc(mission.region),'secondary');
   if(state==='available') notes.push(near||remote?perform('missionAccept','Aceitar missão'):npc());
   if(state==='ready') notes.push(near||remote?perform('missionClaim',remote?'Resgatar recompensa':'Entregar missão'):npc());
   const tracked=p.missions?.tracked?.includes(key);
@@ -1176,6 +1218,95 @@ function renderMissionTracker(p:Player){
     panel.append(entry);
   }
   return panel;
+}
+
+function speakToNpc(id:NpcId){
+  const npc=npcDefinition(id);
+  walkToService(npc.position,()=>{
+    if(save!.state.npcsMet?.includes(id)) npcDialogue(id);
+    else void act('npcTalk',{id},()=>npcDialogue(id,true));
+  });
+}
+
+function npcDialogue(id:NpcId,intro=false){
+  const npc=npcDefinition(id);
+  const p=save!.state;
+  if(p.battle||p.dungeon||distance(p.pos,npc.position)>1) return;
+  const back=()=>npcDialogue(id);
+  const views=npcMissionViews(id);
+  const art=text('div','','npc-dialogue');
+  const chapter=storyProgress(p)[npc.chapter??-1];
+  const phrase=intro?npc.intro:views.some(view=>view.state==='ready')?
+    'Você voltou com o que combinamos. Vamos conferir os resultados.':
+    chapter?.state==='complete'?'Suas descobertas já fazem parte da história de Eldrath.':npc.advice;
+  const description=text('div','','npc-lines');
+  description.append(text('strong',npc.job),text('p',phrase));
+  art.append(npcPortrait(id),description);
+  const choices=text('div','','npc-options');
+  if(intro) choices.append(button('Pular introdução',back,'secondary'));
+  choices.append(button('Conversar',()=>show(npc.name,[text('p',npc.advice),button('Voltar',back,'secondary')]),'secondary'));
+  if(views.length){
+    choices.append(button('Ver missões',()=>npcQuestBoard(id),'secondary'));
+    const ready=views.filter(view=>view.state==='ready');
+    if(ready.length) choices.append(button('Entregar missão',()=>ready.length===1?
+      questDetails(ready[0].key,back):npcQuestBoard(id,true),'secondary'));
+  }
+  if(npc.trade){
+    const title=npc.trade==='supplies'?'Loja de consumíveis':npc.trade==='books'?'Livros de poder':'Loja';
+    choices.append(button('Comprar e vender'+(npc.trade==='supplies'?' consumíveis':npc.trade==='books'?' livros':''),
+      ()=>shop(title+' · '+npc.name,undefined,{stock:npc.trade!,back}),'secondary'));
+  }
+  if(npc.skills) choices.append(button('Aprender habilidades',()=>npcBooks(id),'secondary'));
+  if(npc.chapter!==undefined) choices.append(button('História de Eldrath',()=>openStory(back),'secondary'));
+  if(npc.dungeon){
+    const info=dungeonInfo(npc.dungeon);
+    choices.append(button('Caminhar até '+info.name,()=>walkToService(info.entry,()=>expeditionDoor(npc.dungeon!)),'secondary'));
+  }
+  show(npc.name,[art,choices]);
+}
+
+function npcMissionViews(id:NpcId){
+  const p=save!.state;
+  return missionsFor(p,serverNow()).filter(view=>missionIssuers(view.mission.id).includes(id)&&view.state!=='claimed'&&
+    (view.state!=='locked'||view.mission.level<=p.level+2&&view.mission.category==='side'));
+}
+function npcQuestBoard(id:NpcId,deliver=false){
+  const back=()=>npcQuestBoard(id,deliver);
+  const list=text('div','','quest-list');
+  const views=npcMissionViews(id).filter(view=>!deliver||view.state==='ready')
+    .sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready'));
+  list.append(...views.map(view=>missionCard(view,back)));
+  if(!views.length) list.append(text('p',deliver?'Nenhuma missão aguarda entrega.':'Volte quando houver novas missões.'));
+  show(deliver?'Entregar missões':'Missões · '+npcDefinition(id).name,[list,
+    button('Voltar à conversa',()=>npcDialogue(id),'secondary')]);
+}
+
+function npcBooks(id:NpcId){
+  const p=save!.state;
+  const back=()=>npcBooks(id);
+  const choices=books.filter(book=>bookSkill(book).role===p.class&&stackQuantity(p,stackDefinition(book.id)!)>0)
+    .map(book=>button(book.name,()=>showBook(book,back,false),'secondary'));
+  show('Aprender habilidades',[
+    text('p',choices.length?'Escolha um livro da sua mochila.':'Freya ensina com livros de poder. Você pode encontrá-los em recompensas ou adquirir um na loja.'),
+    ...choices,button('Árvore de habilidades',openSkillTree,'secondary'),
+    button('Voltar à conversa',()=>npcDialogue(id),'secondary'),
+  ]);
+}
+
+function openStory(back=openMapMenu){
+  const notes=text('div','','quest-list');
+  const chapters=storyProgress(save!.state);
+  chapters.forEach((chapter,index)=>{
+    const entry=button((index+1)+'. '+chapter.title,()=>show(chapter.title,[
+      text('p',chapter.story),text('small',npcDefinition(chapter.guide).name),
+      text('p',chapter.state==='complete'?chapter.ending:chapter.next),
+      button('Voltar à história',()=>openStory(back),'secondary'),
+    ]),'secondary story-chapter');
+    entry.disabled=chapter.state==='locked';
+    entry.append(text('small',chapter.state==='complete'?'Concluído':chapter.state==='locked'?'Bloqueado':'Capítulo atual'));
+    notes.append(entry);
+  });
+  show('História de Eldrath',[text('p',eldrathIntro),notes,button('Voltar',back,'secondary')]);
 }
 
 function openLandmark(id:Landmark){
@@ -1444,7 +1575,39 @@ function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   action.prepend(icon);
   return action;
 }
-async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number){
+const potionAction=(action:string)=>['useSupply','potion','manaPotion','drinkBoost','drinkXp'].includes(action);
+function playRelease(release:readonly Sound[]){
+  release.forEach((sound,index)=>gameAudio.play(sound,index===0?.83:.55));
+}
+function playImpact(event:TurnFeedback,impact:Sound){
+  const sound=impactSound(event,impact);
+  gameAudio.play(sound,.88);
+  if(event.critical) gameAudio.play('critico',.42);
+  else if(event.target==='hero'&&event.kind==='hit'&&!event.blocked&&sound!=='dano') gameAudio.play('dano',.22);
+}
+function prepareCombatAudio(p:Player,enemies:readonly number[]){
+  const attacks=[championAttackSound(p,'attack'),championAttackSound(p,'special'),
+    ...activeSkills(p).map(skill=>championAttackSound(p,'skill',skill.index)),
+    ...enemies.flatMap(id=>{
+      const spawn=spawns[id];
+      const styles=spawn.challenge?[...spawn.challenge.skills,spawn.challenge.fury].flatMap(move=>{
+        const style=move&&enemyTechniqueSound(move);
+        return style?[style]:[];
+      }):[];
+      if(spawn.regional?.skill) styles.push(regionalTechniqueSound(spawn.regional.skill));
+      return [enemyAttackSound(id),...styles.map(style=>enemyAttackSound(id,style))];
+    })];
+  gameAudio.prepare([...new Set(['escudo_bloqueio','escudo_magico','escudo_magico_bloqueio','magia_cura','furia',...attacks.flatMap(attack=>[...attack.release,attack.impact])] as Sound[])]);
+}
+function onAnimationCue(element:Element,animation:Animation,at:number,play:()=>void){
+  const frame=()=>{
+    if(!element.isConnected||animation.playState==='idle') return;
+    if(Number(animation.currentTime)>=at||animation.playState==='finished') play();
+    else requestAnimationFrame(frame);
+  };
+  frame();
+}
+async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true){
   const stage=arena.querySelector('.battle-stage');
   if(!stage) return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1456,15 +1619,28 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const struck=feedback.find(event=>event.target==='foe')?.enemy;
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
+  const heroSound=player?championAttackSound(player,action,skillIndex):undefined;
+  const release=()=>{if(heroSound) playRelease(heroSound.release);};
+  const heroImpact=(event:TurnFeedback)=>{if(heroSound) playImpact(event,heroSound.impact);};
+  const heard=new Set<TurnFeedback>();
+  const projectileImpact=()=>{
+    for(const event of hitEvents){
+      heroImpact(event);
+      heard.add(event);
+    }
+  };
   const physical=!reduced&&!rage&&offensive&&player&&player.class!=='mago'
-    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>event.enemy!))
+    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>event.enemy!),release)
     :undefined;
   if(physical) animations.push(physical.finished);
+  if(rage) release();
   if(!reduced&&rage&&role){
     const targets=feedback.flatMap(event=>event.target==='foe'&&event.kind!=='heal'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
     await animateFury(stage,role,[...new Set(targets)]);
+    if(stage.isConnected) projectileImpact();
   }else if(!reduced&&offensive&&role==='mago'){
-    if(!(action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck))){
+    if(!(action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck,{release,impact:projectileImpact}))){
+      release();
       const projectile=text('span','','combat-projectile '+role);
       const area=stage.getBoundingClientRect();
       const from=stage.querySelector('.hero .fighter-art')?.getBoundingClientRect();
@@ -1475,17 +1651,29 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       animations.push(projectile.animate([
         {...center(from,'24%'),opacity:0,scale:.65},{opacity:1,offset:.17},
         {...center(to,'75%'),opacity:.8,scale:1.3},
-      ],{duration:240,fill:'forwards'}).finished.catch(()=>{}).finally(()=>projectile.remove()));
+      ],{duration:240,fill:'forwards'}).finished.then(()=>{if(stage.isConnected) projectileImpact();}).catch(()=>{}).finally(()=>projectile.remove()));
     }
   }
+  const projectileInMotion=!reduced&&!rage&&offensive&&role==='mago';
   const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect);
   const strikes=feedback.length-retaliation.length;
   const retaliationDelay=physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
+  const animatedCounters=new Set<TurnFeedback>();
+  if(bossEnraged) gameAudio.play('furia',.65);
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
-    if(attacker) animations.push(attacker.animate([
-      {translate:'0'},{translate:'-17px 0',offset:.42},{translate:'0'},
-    ],{duration:200,delay:retaliationDelay+index*125,easing:'ease-in-out'}).finished.catch(()=>{}));
+    if(!attacker) continue;
+    const delay=retaliationDelay+index*125;
+    const duration=200;
+    const contact=.42;
+    const motion=attacker.animate([
+      {translate:'0'},{translate:'-17px 0',offset:contact},{translate:'0'},
+    ],{duration,delay,easing:'ease-in-out'});
+    const sound=enemyAttackSound(event.enemy,event.attackStyle);
+    if(event.strikeStart!==false) onAnimationCue(attacker,motion,delay,()=>playRelease(sound.release));
+    onAnimationCue(attacker,motion,delay+duration*contact,()=>playImpact(event,sound.impact));
+    animatedCounters.add(event);
+    animations.push(motion.finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
     const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
@@ -1508,10 +1696,24 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
         {duration:165,delay:60+delay});
     }
-    animations.push(floating.animate([
+    const number=floating.animate([
       {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
       {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
-    ],{duration:reduced?260:575,delay,fill:'both'}).finished.catch(()=>{}).finally(()=>floating.remove()));
+    ],{duration:reduced?260:575,delay,fill:'both'});
+    if(!heard.has(event)&&!animatedCounters.has(event)&&!(hitIndex>=0&&projectileInMotion)&&
+      !(event.kind==='heal'&&event.target==='hero'&&potionAction(action))){
+      onAnimationCue(target,number,delay,()=>{
+        if(hitIndex>=0){
+          if(!physical&&!rage) release();
+          heroImpact(event);
+        }else{
+          const sounds=enemyAttackSound(event.enemy,event.attackStyle);
+          if(counterIndex>=0&&event.strikeStart!==false) playRelease(sounds.release);
+          playImpact(event,counterIndex>=0?sounds.impact:'dano');
+        }
+      });
+    }
+    animations.push(number.finished.catch(()=>{}).finally(()=>floating.remove()));
   }
   await Promise.all(animations);
 }
@@ -1676,11 +1878,49 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   content.append(top,log,stage,actions);
   arena.replaceChildren(content);
 }
+function audioSettings(){
+  const fields=text('div','','audio-settings');
+  const settings=gameAudio.settings;
+  const volumes=[['general','Volume geral'],['music','Volume da música'],['effects','Volume dos efeitos']] as const;
+  for(const [key,name] of volumes){
+    const row=text('label','','audio-volume');
+    const value=document.createElement('output');
+    const range=document.createElement('input');
+    const label=text('span',name);
+    range.type='range';
+    range.min='0';
+    range.max='100';
+    range.value=String(Math.round(settings[key]*100));
+    value.value=range.value+'%';
+    range.addEventListener('input',()=>{
+      gameAudio.set(key,Number(range.value)/100);
+      value.value=range.value+'%';
+    });
+    range.setAttribute('aria-label',name);
+    row.append(label,value,range);
+    fields.append(row);
+  }
+  for(const [key,name] of [
+    ['muteMusic','Silenciar música'],['muteEffects','Silenciar efeitos'],['muteAll','Silenciar todo o áudio'],
+  ] as const){
+    const row=text('label','','audio-mute');
+    const checkbox=document.createElement('input');
+    checkbox.type='checkbox';
+    checkbox.checked=settings[key];
+    checkbox.addEventListener('change',()=>gameAudio.set(key,checkbox.checked));
+    row.append(checkbox,text('span',name));
+    fields.append(row);
+  }
+  show('Configurações de áudio',[fields,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
 function openMapMenu(){
   const inExpedition=Boolean(save?.state.dungeon?.run);
   show('Menu do mapa',[
     ...(inExpedition?[]:[button('Mapa-múndi',worldMap,'secondary')]),
     button('Árvore de habilidades',openSkillTree,'secondary'),
+    button('História de Eldrath',()=>openStory(),'secondary'),
+    button('Configurações de áudio',audioSettings,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
     ...(inExpedition?[]:[button('Hospedaria',()=>{
@@ -1696,11 +1936,13 @@ function render(path:Point[]=[]){
   const wasBattling=!arena.hidden;
   const boardWasHidden=board.hidden;
   const battling=Boolean(save?.state.battle);
+  gameAudio.scene(battling?'batalha':save?'exploracao':'silent');
   arena.hidden=!battling;
   shell.inert=battling;
   document.body.classList.toggle('in-battle',battling);
   document.body.classList.toggle('in-world',Boolean(save));
   if(save?.state.battle){
+    prepareCombatAudio(save.state,battleUnits(save.state.battle).map(unit=>unit.spawn));
     renderBattle(save.state,save.state.battle);
     return;
   }
@@ -1756,6 +1998,7 @@ function render(path:Point[]=[]){
     scene.onDungeonObject=inspectDungeonObject;
     scene.onMissionObject=inspectMissionObject;
     scene.onLandmark=openLandmark;
+    scene.onNpc=speakToNpc;
     scene.onRegionService=regionalService;
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
     scene.onWalk=moving=>{

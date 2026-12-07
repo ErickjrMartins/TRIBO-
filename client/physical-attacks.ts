@@ -2,7 +2,7 @@ import type {Player} from '../shared/game.js';
 import {visiblePoint} from './spell-effects.js';
 
 type Pose='preparo'|'mira'|'golpe'|'guarda';
-type AttackFrame={src:string;at:number};
+type AttackFrame={src:string;at:number;release?:number};
 
 const artwork=import.meta.glob<string>('./attack-art/*.webp',{eager:true,query:'?url',import:'default'});
 const preloaded=new Map<string,HTMLImageElement>();
@@ -40,13 +40,13 @@ function poseTimeline(player:Player,releases:readonly number[],recover:number):A
     {src:prep,at:0},
     {src:aim,at:releases[0]-110},
     ...releases.flatMap((at,index)=>[
-      {src:hit,at},
+      {src:hit,at,release:index},
       index<releases.length-1?{src:aim,at:at+75}:{src:ready,at:at+recover-40},
     ]),
   ];
 }
 
-function playPoses(image:HTMLImageElement,frames:readonly AttackFrame[],duration:number){
+function playPoses(image:HTMLImageElement,frames:readonly AttackFrame[],duration:number,onRelease?:(index:number)=>void){
   const start=performance.now();
   let index=0;
   image.src=frames[0].src;
@@ -55,7 +55,10 @@ function playPoses(image:HTMLImageElement,frames:readonly AttackFrame[],duration
       const elapsed=now-start;
       if(!image.isConnected||elapsed>=duration){resolve();return;}
       const previous=index;
-      while(index+1<frames.length&&frames[index+1].at<=elapsed) index++;
+      while(index+1<frames.length&&frames[index+1].at<=elapsed){
+        const release=frames[++index].release;
+        if(release!==undefined) onRelease?.(release);
+      }
       if(previous!==index) image.src=frames[index].src;
       requestAnimationFrame(draw);
     };
@@ -98,7 +101,7 @@ function swing(body:HTMLElement,image:HTMLImageElement,delay:number){
   return Promise.all([motion.finished.catch(()=>{}),impact.finished.catch(()=>{})]).finally(()=>trail.remove());
 }
 
-export function animatePhysicalAttack(stage:Element,player:Player,targets:readonly number[]){
+export function animatePhysicalAttack(stage:Element,player:Player,targets:readonly number[],onRelease?:(index:number)=>void){
   const role=player.class;
   if(role==='mago') return;
   const body=stage.querySelector<HTMLElement>('.hero .fighter-body');
@@ -120,7 +123,7 @@ export function animatePhysicalAttack(stage:Element,player:Player,targets:readon
     return target?[arrow(stage,shooter,target,releases[index],flight)]:[];
   });
   const duration=Math.max(releases[releases.length-1]+recover,impacts[impacts.length-1]+25);
-  const finished=Promise.all([playPoses(image,poseTimeline(player,releases,recover),duration),...effects]).finally(()=>{
+  const finished=Promise.all([playPoses(image,poseTimeline(player,releases,recover),duration,onRelease),...effects]).finally(()=>{
     delete body.dataset.attacking;
     image.remove();
   });
