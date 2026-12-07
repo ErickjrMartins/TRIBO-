@@ -1084,7 +1084,7 @@ test('os 12 consumíveis carregam com toque e mouse e funcionam na loja, na moch
           });
           assert.equal(new Set(images).size,12);
           if(hasTouch){
-            await press('Fechar mochila',true);
+            await press('Fechar',true);
             await press('Loja');
             await press(/^Poção de vida média.*35 ouro/,true);
             await dialog.locator('img.consumable-icon.bag-preview').waitFor();
