@@ -19,3 +19,4 @@ eb3836e24a89ef45c900ae1dac26c342f6f20e097b8102b20233ff2dabd57f3e  TRIBO-Windows-
 e07c4cbfc9ce55b6cf892916d759c3a4620c5dd371d5b448e5d4295b278600b8  TRIBO-Windows-Historia-Audio-x64.zip
 30057b2e814537672f8c1779e5e15fe8fa7e3c5973a120bd80edcdebe2ac6c8a  TRIBO-Windows-Exploracao-x64.zip
 becfa56806b2e820dddf0f3e49b067007a683f70bf574e4e0d9640e894ecf110  TRIBO-Windows-Tutorial-x64.zip
+4d87c723eb6441f938eb1738107659488c1d104c032b7bf333b865d43ae7ac5b  TRIBO-Windows-Movimento-Portais-x64.zip
