@@ -2,8 +2,9 @@ import type Phaser from 'phaser';
 import type {Point} from '../shared/game.js';
 import {outdoorTile as tile} from '../shared/map-scale.js';
 import {propBase,scenery,sceneryPixel,villageProps,type MapProp} from '../shared/map-scenery.js';
-import {areaAt,freixoSurface,trees,walls} from '../shared/world-map.js';
+import {areaAt,bridge,freixoSurface,trees,walls} from '../shared/world-map.js';
 import {regionAt} from '../shared/regions.js';
+import {reducedEffects} from './visual-effects.js';
 
 export type ViewBounds={left:number;top:number;right:number;bottom:number};
 export const mapLabelDepth=100_000;
@@ -52,11 +53,21 @@ const span=side*tile;
 
 function paintFloor(ctx:CanvasRenderingContext2D,x:number,y:number,dx:number,dy:number){
   const point={x,y};
-  if(!areaAt(point)||regionAt(point)) return;
-  const ground=freixoSurface(point);
+  if(regionAt(point)) return;
   const seed=seedAt(x,y);
-  const base=colors[ground];
   const left=dx*tile,top=dy*tile;
+  if(!areaAt(point)){
+    // A dark rocky fringe marks the edge of playable land within the camera's view.
+    ctx.fillStyle=seed%2===0?'#232e2b':'#252f2e';
+    ctx.fillRect(left,top,tile,tile);
+    ctx.fillStyle='#51645935';
+    for(let offset=0;offset<5;offset++){
+      ctx.fillRect(left+(seed+offset*7)%25,top+2+(seed+offset*13)%26,4+offset,2);
+    }
+    return;
+  }
+  const ground=freixoSurface(point);
+  const base=colors[ground];
   ctx.fillStyle=base[seed%base.length];
   ctx.fillRect(left,top,tile,tile);
   if(ground==='stone'||ground==='ruins'){
@@ -100,6 +111,9 @@ export class FreixoMap{
   private lastBounds='';
   private propsBySector=new Map<string,MapProp[]>();
   private wallsBySector=new Map<string,Point[]>();
+  private effects?:Phaser.GameObjects.Graphics;
+  private smoke?:Phaser.GameObjects.Graphics;
+  private lastEffects=0;
   constructor(private scene:Phaser.Scene){
     const plants:MapProp[]=trees.map(({x,y},index)=>({
       x,y,art:index%6===0?'arvore_outono':index%4===0?'pinheiro':'freixo',
@@ -118,7 +132,7 @@ export class FreixoMap{
     }
   }
 
-  update(view:ViewBounds,hero?:Point){
+  update(view:ViewBounds,hero:Point|undefined,time:number){
     const bounds=[Math.floor(view.left/span)-1,Math.floor(view.top/span)-1,
       Math.floor(view.right/span)+1,Math.floor(view.bottom/span)+1];
     const stamp=bounds.join('/');
@@ -132,15 +146,59 @@ export class FreixoMap{
       }
       for(const [id,chunk] of this.chunks){
         if(required.has(id)) continue;
-        for(const object of chunk.objects) object.destroy();
-        if(chunk.texture) this.scene.textures.remove(chunk.texture);
+        this.remove(chunk);
         this.chunks.delete(id);
       }
     }
     for(const chunk of this.chunks.values()) for(const roof of chunk.roofs){
       roof.setAlpha(roofAlpha(roof,hero));
     }
+    if(time-this.lastEffects>=55){
+      this.lastEffects=time;
+      this.drawEffects(view,time);
+    }
   }
+
+  private drawEffects(view:ViewBounds,time:number){
+    this.effects?.clear();
+    this.smoke?.clear();
+    if(reducedEffects()) return;
+    const water=sceneryPixel({x:bridge.x,y:bridge.y+2});
+    const fountain=sceneryPixel({x:8,y:20});
+    const forge=sceneryPixel({x:6,y:31});
+    if(![water,fountain,forge].some(({x,y})=>visibleIn(view,x,y,24))) return;
+    const effects=this.effects??=this.scene.add.graphics().setDepth(shadowDepth+1);
+    const phase=(time%2200)/2200;
+    for(let i=0;i<5;i++){
+      const swell=(phase+i*.21)%1;
+      if(visibleIn(view,water.x,water.y,24)) effects.fillStyle(0xa8d5c2,.30*(1-swell))
+        .fillRect(water.x-11+i*5,water.y-22+swell*67,9,2);
+      if(visibleIn(view,fountain.x,fountain.y,24)) effects.fillStyle(0xc8e8db,.22*(1-swell))
+        .fillEllipse(fountain.x,fountain.y-4,13+swell*31,4+swell*4);
+    }
+    if(visibleIn(view,forge.x,forge.y,24)){
+      const smoke=this.smoke??=this.scene.add.graphics().setDepth(mapLabelDepth-2);
+      for(let i=0;i<5;i++){
+        const age=(phase+i*.2)%1;
+        smoke.fillStyle(0xd6ccaf,.19*(1-age))
+          .fillEllipse(forge.x-32+age*36,forge.y-123-age*42,8+age*13,4+age*7);
+      }
+    }
+  }
+
+  suspend(){
+    this.effects?.clear();
+    this.smoke?.clear();
+    for(const chunk of this.chunks.values()) this.remove(chunk);
+    this.chunks.clear();
+    this.lastBounds='';
+  }
+
+  private remove(chunk:SceneChunk){
+    for(const object of chunk.objects) object.destroy();
+    if(chunk.texture) this.scene.textures.remove(chunk.texture);
+  }
+
 
   private draw(id:string,col:number,row:number):SceneChunk{
     const objects:SceneChunk['objects']=[];
@@ -148,7 +206,7 @@ export class FreixoMap{
     const x=col*side,y=row*side;
     const cells=Array.from({length:side*side},(_,i)=>({x:x+i%side,y:y+Math.floor(i/side)}));
     let texture='';
-    if(cells.some(p=>areaAt(p)&&!regionAt(p))){
+    if(cells.some(p=>!regionAt(p))){
       texture='freixo-terrain:'+id;
       const floor=this.scene.textures.createCanvas(texture,span,span)!;
       for(const p of cells) paintFloor(floor.context,p.x,p.y,p.x-x,p.y-y);

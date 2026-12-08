@@ -144,21 +144,23 @@ export class RegionalMap{
     this.setPortalActive(this.portalActive);
   }
 
+  suspend(){
+    for(const key of this.chunks.keys()) this.remove(key);
+    for(const station of this.stations) station.destroy();
+    this.stations=[];
+    this.roofs=[];
+    this.portal=this.portalGlow=undefined;
+    this.portalLabel=undefined;
+    this.visible='';
+  }
+
   update(view:ViewBounds,hero?:Point){
     const region=this.region;
     const span=tile*chunkSide;
     const left=(region.x-coastMargin)*tile;
     if(view.right<left-span||view.left>(region.x+region.width+coastMargin)*tile+span||
       view.bottom<region.y*tile-span||view.top>(region.y+region.height)*tile+span){
-      if(this.visible){
-        for(const key of this.chunks.keys()) this.remove(key);
-        for(const station of this.stations) station.destroy();
-        this.stations=[];
-        this.roofs=[];
-        this.portal=this.portalGlow=undefined;
-        this.portalLabel=undefined;
-        this.visible='';
-      }
+      if(this.visible) this.suspend();
       return;
     }
     this.requestArt();

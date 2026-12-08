@@ -14,9 +14,9 @@ const native:Record<Spawn['kind'],Frame>={
   slime:[29,21],goblin:[29,35],wolf:[68,38],guardian:[101,93],skeleton:[38,45],
 };
 const regional:Record<string,Frame>={
-  serpente_raizes:[60,46],ent_jovem:[65,75],crocodilo_musgo:[84,31],sapo_venenoso:[38,26],
-  sanguessuga_gigante:[36,27],mosquito_gigante:[41,33],escorpiao_gigante:[62,39],
-  golem_arenito:[62,72],lobo_branco:[67,34],aranha_glacial:[53,27],elemental_gelo:[57,66],
+  guardiao_pantano:[60,71],crocodilo_musgo:[84,31],sapo_venenoso:[38,26],
+  sanguessuga_gigante:[36,27],escorpiao_gigante:[62,39],vibora_deserto:[54,41],saqueador_esqueletico:[42,49],
+  golem_arenito:[62,72],lobo_branco:[67,34],aranha_glacial:[53,27],elemental_gelo:[57,66],troll_neves:[72,90],
   gosma_magma:[37,29],morcego_fogo:[52,33],cao_obsidiana:[63,39],demonio_basalto:[61,76],
   espadachim_esqueleto:[43,45],espectro_sombrio:[44,49],mago_esqueleto:[43,47],
 };

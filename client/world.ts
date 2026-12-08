@@ -195,7 +195,7 @@ export class World extends Phaser.Scene {
     this.onReady();
   }
 
-  update(_time:number,delta:number){
+  update(time:number,delta:number){
     this.walk(delta);
     if(this.player){
       const point={x:Math.floor(this.player.x/tile),y:Math.floor(this.player.y/tile)};
@@ -214,7 +214,7 @@ export class World extends Phaser.Scene {
       drawWeather(this.weather,view,this.weatherTime);
     }
     const hero=this.player?{x:this.player.x,y:this.player.y}:undefined;
-    this.freixo.update(view,hero);
+    this.freixo.update(view,hero,time);
     for(const region of this.regional) region.update(view,hero);
     this.drawEncounters(view);
     for(const {sprite} of this.exploreSprites) sprite.setVisible(visibleIn(view,sprite.x,sprite.y));
@@ -537,6 +537,12 @@ export class World extends Phaser.Scene {
       this.stopWalking();
       this.zoomBeforePreview=undefined;
       if(run){
+        this.freixo.suspend();
+        for(const region of this.regional) region.suspend();
+        for(const enemy of this.enemies){this.tweens.killTweensOf(enemy);enemy.destroy();}
+        this.enemies=[];
+        this.visibleSpawns.clear();
+        this.enemyLayout='';
         this.outdoorCamera={zoom:this.mapZoom,yaw:this.yaw,pitch:this.pitch};
         this.fitDungeon();
         this.yaw=this.pitch=0;
