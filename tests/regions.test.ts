@@ -134,7 +134,7 @@ test('coordenadas salvas da versão anterior migram uma vez para o mesmo bioma',
   assert.deepEqual(p.pos,arrival(regions[1]));
   migratePlayerMap(p);
   assert.deepEqual(p.pos,arrival(regions[1]));
-  p.pos={...home};
+  p.pos={x:3,y:9};
   delete p.world?.mapVersion;
   migratePlayerMap(p);
   assert.deepEqual(p.pos,home);

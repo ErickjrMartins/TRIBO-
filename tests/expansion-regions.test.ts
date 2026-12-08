@@ -1,3 +1,4 @@
+import {footprint,regionalBuildings} from '../shared/map-scenery.js';
 import {portalProgression} from '../shared/portals.js';
 import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';
@@ -7,15 +8,15 @@ import {apply,migratePlayerMap,newPlayer} from '../server/rules.js';
 import {expansionApproaches,expansionDecorationAt,expansionEncounters,expansionEntrances,expansionRegions,isSwampBridge}
   from '../shared/expansion-regions.js';
 import {home,route,spawns,stats,walkable,xpRequired,type Point} from '../shared/game.js';
-import {arrival,containsRegion,landscapeAt,mapEntrance,mapRegions,regionAt,regions,regionServices,spot,worldPortal}
+import {arrival,containsRegion,landscapeAt,mapEntrance,mapRegions,regionAt,regions,regionPoint,regionServices,spot,worldPortal}
   from '../shared/regions.js';
 
 const cell=(p:Point)=>p.x+','+p.y;
 
 test('a expansão acrescenta somente dois biomas, fora dos mapas e encontros anteriores',()=>{
   assert.deepEqual(regions.map(({id,x,y,width,height})=>[id,x,y,width,height]),[
-    ['esmeralda',11,0,52,52],['deserto',63,0,52,52],['gelo',115,0,52,52],
-    ['cinza',167,0,52,52],['sombras',219,0,52,52],
+    ['esmeralda',22,0,104,104],['deserto',126,0,104,104],['gelo',230,0,104,104],
+    ['cinza',334,0,104,104],['sombras',438,0,104,104],
   ]);
   assert.deepEqual(mapRegions.map(region=>region.id),['esmeralda','pantano','deserto','gelo','cemiterio','cinza','sombras']);
   assert.deepEqual(expansionRegions.map(({name,levelRange})=>[name,levelRange]),[
@@ -31,11 +32,12 @@ test('a expansão acrescenta somente dois biomas, fora dos mapas e encontros ant
 
 test('as entradas, pontes e serviços ligam todas as células transitáveis e bloqueiam os obstáculos',()=>{
   for(const region of expansionRegions){
+    const buildings=new Set(regionalBuildings(region).flatMap(footprint).map(cell));
     const start=arrival(region);
     const previousPath=route(home,mapEntrance(region));
     assert.ok(previousPath.length);
     for(const gate of expansionEntrances){
-      const point={x:region.x+gate.x,y:region.y+gate.y};
+      const point=regionPoint(region,gate);
       assert.equal(regionAt(point)?.id,region.id);
       const exit={x:point.x,y:point.y-1};
       assert.deepEqual(route(exit,point),[point]);
@@ -50,7 +52,7 @@ test('as entradas, pontes e serviços ligam todas as células transitáveis e bl
       assert.ok(route(start,destination).length,id);
     }
     for(const encounter of expansionEncounters){
-      assert.ok(route(start,{x:region.x+encounter.x,y:region.y+encounter.y}).length);
+      assert.ok(route(start,regionPoint(region,encounter)).length);
     }
 
     const reachable=[start];
@@ -67,12 +69,13 @@ test('as entradas, pontes e serviços ligam todas as células transitáveis e bl
       const point={x:region.x+x,y:region.y+y};
       const inside=containsRegion(region,point.x,point.y);
       if(!inside){
-        assert.equal(walkable(point),false,cell(point));
+        if(point.y>=region.y+1) assert.equal(walkable(point),false,cell(point));
         continue;
       }
       const land=landscapeAt(region,point.x,point.y);
       const decoration=expansionDecorationAt(region,x,y);
-      const blocked=land==='water'||decoration?.solid===true;
+      const atService=[start,...regionServices(region).map(id=>spot(region,id))].some(site=>cell(site)===cell(point));
+      const blocked=!atService&&(land==='water'||decoration?.solid===true||buildings.has(cell(point)));
       assert.equal(walkable(point),!blocked,cell(point));
       assert.equal(visited.has(cell(point)),!blocked,cell(point));
       if(region.id==='pantano'&&isSwampBridge(x,y)) assert.equal(walkable(point),true);

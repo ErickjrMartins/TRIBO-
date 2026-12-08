@@ -1,3 +1,4 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -139,7 +140,7 @@ test('grimório funciona junto de cajados do catálogo e dos lendários anterior
     assert.equal(staffStyle(p),legacy?staff.definition:undefined);
     assert.equal(p.equipped['Mão secundária'],book.id);
     assert.equal(stats(p)[3],28+49*5+staff.bonus+book.bonus);
-    p.pos={x:5,y:9};
+    p.pos=spawnPosition(p,0);
     apply(p,{action:'fight',spawn:0},()=>.5);
     return apply(p,{action:'skill',skill:0},()=>.5);
   };

@@ -35,7 +35,7 @@ test('30 acessórios, dez materiais e cinco insígnias apontam aos arquivos ofic
     assert.equal(catalogDefinition(gear.definition),entry);
     assert.equal(equipmentCategory({...gear,id:'X',origin:'Teste'}),'accessories');
     assert.ok(!gear.class&&itemStats(gear).length<=2);
-    assert.equal(shopGear.some(item=>item.gear===gear),entry.source==='merchant');
+    assert.equal(shopGear.some(item=>item.gear.definition===gear.definition),entry.source==='merchant');
   }
   const files=[
     ...accessoryCatalog.map(({image})=>image),
@@ -75,7 +75,8 @@ test('dois anéis distintos e um colar se somam em todas as classes e respeitam 
     assert.throws(()=>apply(p,{action:'sell',id:first.id}),/favorito/);
     apply(p,{action:'favoriteItem',id:equipmentKey(first),favorite:false});
     apply(p,{action:'sell',id:first.id});
-    assert.equal(p.gold,86);
+    const cost=(definition:string)=>shopGear.find(product=>product.gear.definition===definition)!.cost;
+    assert.equal(p.gold,150-cost(first.definition)*2-cost(necklace.definition)+first.price);
     assert.equal(p.equipped['Anel 2'],second.id);
   }
 });

@@ -17,13 +17,13 @@ test('pilhas compradas ocupam um espaço e expansões descontam ouro uma etapa p
   assert.equal(bagUsed(p),40);
   assert.throws(()=>apply(p,{action:'purchase',id:'mana'}),/Mochila cheia/);
   assert.throws(()=>apply(p,{action:'purchase',id:'staff-red'}),/Mochila cheia/);
-  assert.equal(p.gold,3488);
+  assert.equal(p.gold,3490);
   for(const capacity of [60,80]){
     apply(p,{action:'expandBag'});
     assert.equal(bagCapacity(p),capacity);
   }
   assert.throws(()=>apply(p,{action:'expandBag'}),/Ouro insuficiente/);
-  p.gold+=12;
+  p.gold+=10;
   apply(p,{action:'expandBag'});
   assert.equal(bagCapacity(p),100);
   assert.equal(p.gold,0);

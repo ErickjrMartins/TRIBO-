@@ -151,3 +151,7 @@ Os PNGs de baús e descoberta reutilizam o conjunto de masmorras disponível. Os
 As sequências são montadas no navegador a partir das vistas oficiais em `client/art/`. Cada vista gera seis quadros transparentes de 104 × 96 no atlas do campeão em uso. Frente e costas possuem ciclos próprios. Direita e esquerda reaproveitam o perfil validado para a classe. Os cajados equipados continuam selecionando a arte correspondente. A vista parada permanece no tamanho original do mapa.
 
 Os 18 PNGs do ZIP de efeitos, todos de 264 × 264 com transparência, ficam em `client/effects-art/`. `client/visual-effects.ts` seleciona efeitos por evento de turno e preferência visual. Fogo e gelo reaproveitam os projéteis de batalha existentes com efeitos de impacto adicionais.
+
+### Prompt 19/24 · Cenário 2.5D
+
+Os 18 sprites RGBA de `TRIBO_Prompt_19_Assets.zip` foram preparados como WebP sem perdas em `client/scenery-art/`. Na preparação foram removidos pixels soltos fora dos objetos, recortada a margem transparente e reduzida a dimensão para uso em tela, com a proporção original de cada peça. A imagem conceitual da Vila serviu como referência de escala e implantação. Pisos, água, trilhas, fachadas e obstáculos são elementos separados da cena. Os terrenos e as decorações específicas dos biomas, as artes dos campeões e dos monstros e o retrato do ferreiro vêm das etapas anteriores.

@@ -1,3 +1,4 @@
+import {localInn} from '../shared/services.js';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {test} from 'node:test';
@@ -67,7 +68,7 @@ test('quatro missões principais liberam em sequência e usam as ações reais d
   assert.equal(view(p,pack).state,'ready');
   act(p,'missionClaim',{id:pack});
   act(p,'missionAccept',{id:rest});
-  act(p,'move',{x:home.x+1,y:home.y});
+  act(p,'move',localInn);
   assert.deepEqual(view(p,rest).progress,[1,0]);
   p.hp=1;
   p.mp=1;
@@ -95,6 +96,7 @@ test('objetos protegidos, abandono confirmado e entrega consomem só o necessár
   const p=newPlayer('Herbalista','mago',true);
   p.level=32;
   const herbs='ervas-medicinais';
+  locate(p,'vale');
   assert.equal(activeMissionObjects(p).length,0);
   act(p,'missionAccept',{id:herbs});
   assert.throws(()=>act(p,'missionCollect',{id:'erva-0'}),/Aproxime/);
@@ -175,6 +177,7 @@ test('recompensa de classe é persistida na recuperação com a mochila lotada',
 
 test('rotação diária à meia-noite conserva resgates, encerra pendentes e rejeita chaves alternativas',()=>{
   const p=newPlayer('Iara','mago',true);
+  locate(p,'vale');
   const rotation=syncMissionDay(p,day).daily!;
   assert.equal(rotation.ids.length,3);
   const keys=rotation.ids.map(id=>rotation.period+'/'+id);
@@ -192,7 +195,9 @@ test('rotação diária à meia-noite conserva resgates, encerra pendentes e rej
   assert.throws(()=>act(p,'missionTrack',{id:'ervas-medicinais'}),/três/);
   const innMission=keys.find(key=>key.endsWith('descanso')||key.endsWith('ronda'))!;
   assert.ok(innMission);
+  p.pos={...localInn};
   act(p,'rest',{},day+30);
+  locate(p,'vale');
   assert.equal(view(p,innMission).state,'ready');
   const expired=keys.find(key=>view(p,key).state==='accepted')!;
   const midnight=nextMissionRenewal(day+30);

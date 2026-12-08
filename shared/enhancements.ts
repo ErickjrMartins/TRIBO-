@@ -1,15 +1,16 @@
+import {economy} from './economy.js';
 import type {Item} from './game.js';
 import type {StackId} from './inventory.js';
 
 export const forgeLevels=[
-  {percent:10,gold:100,material:'material:goblin',count:2},
-  {percent:20,gold:250,material:'material:goblin',count:4},
-  {percent:30,gold:500,material:'material:goblin',count:6},
-  {percent:40,gold:1000,material:'gem:cristal_aprimoramento',count:2},
-  {percent:50,gold:2000,material:'gem:cristal_dourado',count:2},
+  {percent:10,gold:economy.forge.steps[0],material:'material:goblin',count:2},
+  {percent:20,gold:economy.forge.steps[1],material:'material:goblin',count:4},
+  {percent:30,gold:economy.forge.steps[2],material:'material:goblin',count:6},
+  {percent:40,gold:economy.forge.steps[3],material:'gem:cristal_aprimoramento',count:2},
+  {percent:50,gold:economy.forge.steps[4],material:'gem:cristal_dourado',count:2},
 ] as const satisfies readonly {percent:number;gold:number;material:StackId;count:number}[];
 
-export const socketPrice=100;
+export const socketPrice=economy.forge.socket;
 export const socketBonuses={
   rubi:{stat:2,bonus:5},safira:{stat:3,bonus:5},esmeralda:{stat:6,bonus:3},ametista:{stat:5,bonus:5},
   topazio:{stat:7,bonus:2},diamante:{stat:4,bonus:5},onix:{stat:0,bonus:30},

@@ -26,3 +26,5 @@
 - [x] **16/24 · Balanceamento, ícones e exploração**. Curva comum com perfis de categoria e masmorra, dificuldade na ficha, arte atualizada de itens, 28 recursos com recarga, nove baús, sete descobertas e receitas alternativas.
 - [x] **17/24 · Login animado e tutorial interativo**. Abertura e loop oficiais com os seis campeões, 16 etapas retomáveis, quatro ajudas contextuais e Central de Ajuda com 13 assuntos.
 - [x] **18/24 · Movimento, portais e polimento visual**. Caminhada com 24 sequências direcionais, chegada e proximidade validadas no servidor, sete destinos por vitória regional e efeitos gráficos configuráveis.
+
+- **Prompt 19/24 · Exploração 2.5D e economia.** Regiões ampliadas, Vila do Freixo funcional, profundidade, câmera, minimapa, migração do mapa v3 e ajustes de preços e recompensas. [Relatório do Prompt 19](PROMPT_19_RELATORIO.md)

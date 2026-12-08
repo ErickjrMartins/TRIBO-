@@ -1,3 +1,4 @@
+import {enlarged} from '../shared/map-scale.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
@@ -62,18 +63,20 @@ test('coleta todas as categorias com atraso, segue salva fora do mapa e empilha'
 
 test('andar, cancelar ou iniciar uma batalha impede concluir uma coleta pendente',()=>{
   const p=newPlayer('Naturalista','mago',false);
-  const site=resourcePoints.find(site=>site.id==='vale-flor-norte')!;
+  const site=resourcePoints.find(site=>site.id==='vale-erva-bosque')!;
   assert.throws(()=>act(p,'gatherStart',{id:site.id}),/Aproxime-se/);
   p.pos={...site.position};
   act(p,'gatherStart',{id:site.id});
   act(p,'gatherCancel',{id:site.id});
   assert.throws(()=>act(p,'gatherFinish',{id:site.id},start+site.time),/Inicie/);
   act(p,'gatherStart',{id:site.id});
-  act(p,'move',{x:6,y:7});
+  act(p,'move',home);
   assert.equal(p.exploration?.pending,undefined);
-  p.pos={x:3,y:4};
+  const mob=0;
+  p.pos={...site.position};
+  p.spawnSites={[mob]:{x:site.position.x+1,y:site.position.y}};
   act(p,'gatherStart',{id:site.id});
-  act(p,'fight',{spawn:4});
+  act(p,'fight',{spawn:mob});
   assert.ok(p.battle);
   assert.equal(p.exploration?.pending,undefined);
   assert.throws(()=>act(p,'gatherFinish',{id:site.id},start+site.time),/Volte ao mapa/);
@@ -153,7 +156,7 @@ test('receitas novas debitam todos os ingredientes atomicamente e mantêm a forj
   assert.throws(()=>act(p,'forge',{id:weapon.id,step:0,method:'gathering'}),/mudou/);
   act(p,'forge',{id:weapon.id,step:1});
   assert.equal(weapon.upgrade,2);
-  assert.equal(p.gold,150);
+  assert.equal(p.gold,260);
 
   p.pos={...npcDefinition('elara').position};
   for(const recipe of potionRecipes){

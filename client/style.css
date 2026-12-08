@@ -690,3 +690,20 @@ body[data-reduced-effects=true] .rarity-badge::before{display:none}
 .heavy-swing{left:54%;width:42%;top:32%}
 .spell-projectile[data-spell=esfera_arcana],.spell-projectile[data-spell=raio]{filter:drop-shadow(0 0 6px #96defc)}
 .spell-projectile[data-spell=magia_sombria]{filter:drop-shadow(0 0 6px #b365e4)}
+
+body.in-world #controls .exploration-minimap {
+  position:absolute;right:0;bottom:256px;width:86px;height:86px;max-width:24cqw;
+  border:2px solid #be9b57;border-radius:6px;background:#1b2520;
+  box-shadow:0 2px 8px #0009;image-rendering:pixelated;pointer-events:none;
+}
+body.in-world #controls:has(.tracked-quest) .exploration-minimap {bottom:286px}
+body.in-world #world[data-walking=true]~#controls .exploration-minimap {bottom:292px}
+body.in-world #world[data-walking=true]~#controls:has(.tracked-quest) .exploration-minimap {bottom:322px}
+@media (max-height:550px) {
+  body.in-world #controls .exploration-minimap,
+  body.in-world #controls:has(.tracked-quest) .exploration-minimap,
+  body.in-world #world[data-walking=true]~#controls .exploration-minimap,
+  body.in-world #world[data-walking=true]~#controls:has(.tracked-quest) .exploration-minimap {
+    bottom:60px;right:53px;width:70px;height:70px;
+  }
+}

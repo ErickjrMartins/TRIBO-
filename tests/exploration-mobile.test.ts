@@ -1,3 +1,4 @@
+import {explorePoint} from '../shared/exploration.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium,type Page} from 'playwright';
@@ -42,9 +43,11 @@ test('a coleta tem progresso e cancelamento, e o elixir antigo carrega a arte no
           return image?.complete&&image.naturalWidth===264;
         });
         await click(dialog.getByRole('button',{name:'Fechar',exact:true}));
-        await step(-3,2);
+        const wood=explorePoint('vale-madeira-trilha')!.position;
+        await click(page.getByRole('button',{name:'Afastar mapa'}));
+        await step((wood.x-p.pos.x)/1.28,(wood.y-p.pos.y)/1.28);
         await dialog.getByRole('heading',{name:'Madeira caída'}).waitFor();
-        assert.deepEqual(p.pos,{x:0,y:11});
+        assert.deepEqual(p.pos,wood);
         await click(dialog.getByRole('button',{name:'Coletar',exact:true}));
         await dialog.getByRole('progressbar',{name:'Progresso da coleta'}).waitFor();
         assert.equal(p.exploration?.stock?.madeira,undefined);

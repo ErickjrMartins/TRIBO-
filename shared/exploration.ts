@@ -1,3 +1,4 @@
+import {enlarged} from './map-scale.js';
 import type {Point} from './game.js';
 import type {StackId} from './inventory.js';
 import {mapRegions,type MapRegionId} from './regions.js';
@@ -38,7 +39,8 @@ export type ExplorationProgress={
 const origins=new Map(mapRegions.map(region=>[region.id,region]));
 function location(region:MissionRegion,x:number,y:number):Point{
   const area=region==='vale'?undefined:origins.get(region as MapRegionId);
-  return {x:x+(area?.x??0),y:y+(area?.y??0)};
+  const point=enlarged({x,y});
+  return {x:point.x+(area?.x??0),y:point.y+(area?.y??0)};
 }
 function resource(region:MissionRegion,id:string,x:number,y:number,key:keyof typeof deposit,quantity=1):ResourcePoint{
   const [name,art,stack,type]=deposit[key];

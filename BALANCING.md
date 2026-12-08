@@ -152,3 +152,18 @@ Os números dos Prompts 11 e 12 neste documento registram o estado daquelas etap
 | Chefão final de masmorra avançada | 5,00× | 1,70× | 1,40× |
 
 No Vale, miniboss e chefão usam o perfil introdutório. Raros ganham um nível e elites dois, com a categoria aplicada uma vez. Os limites de acerto são 65% a 99%, crítico de 50%, e a Fúria usa 3,8× antes dos graus. Os tempos de reaparecimento de ervas, madeira, minérios comuns e cristais são, respectivamente, dois, três, cinco e oito minutos.
+
+## Prompt 19/24 · Economia e experiência recebida
+
+Os parâmetros compartilhados de economia ficam em `shared/economy.ts`. A fórmula de nível, o teto 50 e os atributos e ações da matriz do Prompt 16 permanecem válidos.
+
+| Ajuste | Regra |
+| --- | --- |
+| Suprimentos | Poção de vida pequena 10, mana pequena 12 e antídoto 16 ouro. A revenda paga 40% do preço de compra, arredondado para baixo. |
+| Equipamento | Desconto de 15% para compras de peças até o nível 3. Revenda limitada a 50% do preço atual de compra e ao valor da instância. |
+| Forja | +1 a +5 custam 60, 180, 420, 900 e 1.800 ouro. Encaixar uma pedra custa 85 ouro. Os requisitos de materiais permanecem. |
+| Hospedaria | Vale gratuito. Outras regiões cobram 3 ouro por faixa de 10 níveis recomendados até 15, limitados ao saldo. Uma ação recupera HP e MP completos. |
+| Ouro de vitórias | Bônus de 20% nas vitórias de iniciantes contra inimigos comuns até nível 5. Inimigos muito abaixo rendem gradualmente menos, com piso de 50% da base. |
+| XP por inimigo | Diferença de até três níveis mantém a base. Abaixo disso, desconto de 8,5 pontos percentuais por nível de diferença excedente, com piso de 12% da base. Acima da faixa, bônus de 12% limitado a 38% do XP do próximo nível por inimigo. |
+| Missões e masmorras | A primeira missão principal rende 50 ouro. A conclusão de masmorras exploráveis rende 10% mais ouro, com o bônus original da primeira conclusão. |
+| Raridades | Comum 60%, incomum 25%, raro 10%, épico 4% e lendário 1% no sorteio básico. O sorteio regional de chefão usa 74% raro, 22% épico e 4% lendário. Tabelas especiais continuam ligadas às suas fontes. |

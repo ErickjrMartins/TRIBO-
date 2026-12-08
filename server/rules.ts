@@ -1,3 +1,5 @@
+import {economy,victoryPayout} from '../shared/economy.js';
+import {enlarged} from '../shared/map-scale.js';
 import {encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
 import {portalRequirement,portalStates,syncPortals} from '../shared/portals.js';
 import {recordTutorialAction,tutorialAction,tutorialPrevious} from './tutorial.js';
@@ -19,14 +21,14 @@ import {challengeEquipment} from './challenge-loot.js';
 import {regionalRankRules,regionalStatus,regionalSkills,type RegionalRank} from '../shared/regional-monsters.js';
 import {isSocketGem,itemName,socketPrice,upgradeLevel,upgradeNumbers} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
-import {atEquipmentTrader,atForge,innAt} from '../shared/services.js';
+import {atEquipmentTrader,atForge,innAt,innCost} from '../shared/services.js';
 import {useSupply} from './consumables.js';
 import {creatures} from '../shared/creatures.js';
 import {poisonBite,purchaseSupplyRestriction,smallHealthDropChance,supplyDrop,supplyId,supplyKey,type Supply} from '../shared/consumables.js';
 import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
 import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry,type StackId} from '../shared/inventory.js';
 import {creditItem,debitStack,deliverReward,inventoryState} from './inventory.js';
-import {legendaryStaffs,purchaseGearRestriction,shopGear,supplies} from '../shared/shop.js';
+import {gearResale,legendaryStaffs,purchaseGearRestriction,shopGear,supplies} from '../shared/shop.js';
 import {weaponCatalog,weaponDrops} from '../shared/weapons.js';
 import {armorDropChance,armorDrops} from '../shared/armors.js';
 import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
@@ -62,9 +64,29 @@ export function newPlayer(name:string,c:Class,female:boolean):Player {
 export function migratePlayerMap(p:Player){
   const world=p.world??={};
   if(world.mapVersion===worldMapVersion) return;
-  const migrated=migrateWorldPosition(p.pos);
-  const region=regionAt(migrated);
-  p.pos=walkable(migrated)?migrated:region?arrival(region):{...home};
+  const expand=(point:Player['pos'])=>world.mapVersion===2?enlarged(point):migrateWorldPosition(point);
+  const safe=(point:Player['pos'])=>{
+    const region=regionAt(point);
+    if(walkable(point)) return point;
+    for(let radius=1;radius<=6;radius++) for(let dx=-radius;dx<=radius;dx++){
+      const dy=radius-Math.abs(dx);
+      for(const offset of dy?[dy,-dy]:[0]){
+        const candidate={x:point.x+dx,y:point.y+offset};
+        if(regionAt(candidate)===region&&walkable(candidate)) return candidate;
+      }
+    }
+    return region?arrival(region):{...home};
+  };
+  p.pos=safe(expand(p.pos));
+  if(p.dungeon?.run) p.dungeon.run.returnPoint=safe(expand(p.dungeon.run.returnPoint));
+  if(p.spawnSites){
+    for(const [id,site] of Object.entries(p.spawnSites)){
+      const next=expand(site);
+      if(walkable(next)) p.spawnSites[Number(id)]=next;
+      else delete p.spawnSites[Number(id)];
+    }
+  }
+  delete p.walking;
   world.mapVersion=worldMapVersion;
 }
 
@@ -97,17 +119,17 @@ export function loot(c:Class,spawn:number,random:()=>number,rank?:RegionalRank,w
     if(!catalog.length) return;
     return {...catalog[Math.floor(random()*catalog.length)].gear,id:randomUUID(),origin:monster.name};
   }
-  if(monster.tier!=='boss'&&random()>=.15) return;
-  if(monster.tier==='boss'&&monster.level>70&&random()<.03){
+  if(monster.tier!=='boss'&&random()>=economy.drops.equipment) return;
+  if(monster.tier==='boss'&&monster.level>=economy.drops.legendaryStaffMinimum&&random()<economy.drops.legendaryStaff){
     const index=Math.floor(random()*legendaryStaffs.length);
     return {...legendaryStaffs[index].gear,id:randomUUID(),origin:monster.name};
   }
   const catalog=weaponDrops(c,monster.tier,monster.level);
   const catalogRoll=catalog.length?random():1;
-  if(catalogRoll<.25){
+  if(catalogRoll<economy.drops.catalog){
     const {gear}=catalog[Math.floor(random()*catalog.length)];
     const nextRarity=rarities[rarityRank(gear.rarity)+1];
-    if(catalogRoll<.025&&nextRarity){
+    if(catalogRoll<economy.drops.catalogUpgrade&&nextRarity){
       return {...gear,id:randomUUID(),origin:monster.name,rarity:nextRarity,bonus:gear.bonus+2};
     }
     return {...gear,id:randomUUID(),origin:monster.name};
@@ -292,7 +314,7 @@ function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now
         const quest=quests[region.id];
         insist(quest&&quest.kills>=3&&!quest.claimed,'Expedição ainda indisponível para entrega.');
         quest.claimed=true;
-        p.gold+=region.level*10;
+        p.gold+=region.level*economy.quest.regionalGoldPerLevel;
 gainXp(p,region.level*40);
 
         result.events.push('Expedição concluída.');
@@ -447,12 +469,13 @@ const levels=gainXp(p,quest.xp);
       result.events.push(stack.name+' ×'+quantity+' vendido por '+gold+' ouro.');
     }else{
       const item=p.items.find(i=>i.id===input.id);
-      insist(item&&item.price>0&&!equippedSlot(p.equipped,item),'O item precisa estar na mochila e ter valor de venda.');
+      const price=item&&gearResale(item);
+      insist(item&&price&&!equippedSlot(p.equipped,item),'O item precisa estar na mochila e ter valor de venda.');
       insist(!isFavorite(p,equipmentKey(item)),'Remova o favorito antes de vender.');
-      insist(Number.isSafeInteger(p.gold+item.price),'Valor de venda inválido.');
+      insist(Number.isSafeInteger(p.gold+price),'Valor de venda inválido.');
       p.items=p.items.filter(i=>i.id!==item.id);
-      p.gold+=item.price;
-      result.events.push(item.name+' vendido por '+item.price+' ouro.');
+      p.gold+=price;
+      result.events.push(item.name+' vendido por '+price+' ouro.');
     }
     return result;
   }
@@ -472,8 +495,10 @@ const levels=gainXp(p,quest.xp);
   if(input.action==='rest'){
     insist(!p.battle&&!p.dungeon,'Termine a batalha ou saia da masmorra primeiro.');
     insist(near(innAt(p.pos)),'Aproxime-se da hospedaria.');
+    const price=innCost(p);
+    p.gold-=price;
     [p.hp,p.mp]=stats(p,now);
-    result.events.push('HP e MP restaurados.');
+    result.events.push(price?'HP e MP restaurados por '+price+' ouro.':'HP e MP restaurados.');
     const site=region?.id??'vale';
     recordMissionEvents(p,[{kind:'visitInn',region:site},{kind:'rest',region:site}],now,result.events);
     return result;
@@ -870,14 +895,19 @@ const levels=gainXp(p,quest.xp);
     if(expedition) expedition.cleared.push(expedition.room);
     const finish=expedition&&expedition.room===dungeonInfo(expedition.id).rooms.length-1?finishExpedition(p,expedition,now):undefined;
     const complete=dungeonComplete||Boolean(finish);
-    let xp=units.reduce((total,unit)=>total+battleEncounter(unit).xp,0)+(dungeonComplete?dungeonReward.xp+(battleRegion?.level??0)*15:0);
+    const payouts=units.map(unit=>{
+      const enemy=battleEncounter(unit);
+      return victoryPayout(p.level,enemy.level,enemy.xp,enemy.gold,xpRequired(p.level),enemy.category==='boss');
+    });
+    let xp=payouts.reduce((total,payout)=>total+payout.xp,0)+(dungeonComplete?dungeonReward.xp+(battleRegion?.level??0)*15:0);
     const experience=supplies.experience.effect;
     if((p.xpVictories??0)>0&&experience.kind==='xp'){
       xp+=Math.floor(xp*experience.ratio);
       p.xpVictories!--;
       result.events.push('Bônus de experiência · '+p.xpVictories+' vitórias restantes.');
     }
-    let gold=units.reduce((total,unit)=>total+battleEncounter(unit).gold,0)+(dungeonComplete?dungeonReward.gold+(battleRegion?.level??0)*5:0);
+    let gold=payouts.reduce((total,payout)=>total+payout.gold,0)+
+      (dungeonComplete?dungeonReward.gold+(battleRegion?.level??0)*economy.dungeon.regionalGoldPerLevel:0);
     if(firstBossVictory){
       xp+=Math.floor(xp*challengeEffects.firstVictory);
       gold+=Math.floor(gold*challengeEffects.firstVictory);

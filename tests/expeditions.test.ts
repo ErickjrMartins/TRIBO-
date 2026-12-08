@@ -1,3 +1,4 @@
+import {economy} from '../shared/economy.js';
 import {fightPrepared,prepareChampion} from './combat-fixtures.js';
 import {missionNpc,missionView} from '../shared/missions.js';
 import assert from 'node:assert/strict';
@@ -188,7 +189,7 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
     const reward=defeatRoom(p,now).reward;
     assert.equal(reward?.expedition?.first,first);
     assert.equal(reward?.expedition?.bonusXp,Math.floor(info.xp*(first?1.5:1)));
-    assert.equal(reward?.expedition?.bonusGold,Math.floor(info.gold*(first?1.5:1)));
+    assert.equal(reward?.expedition?.bonusGold,Math.round(info.gold*(first?1.5:1)*economy.dungeon.completionGoldMultiplier));
     assert.equal(reward?.expedition?.rooms,3);
     assert.ok(reward?.bossMaterial==='boss:ancestral');
     assert.ok(current(p).complete);

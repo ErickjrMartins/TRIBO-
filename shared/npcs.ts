@@ -1,3 +1,4 @@
+import {enlarged} from './map-scale.js';
 import {mapRegions,spot,type MapRegionId} from './regions.js';
 import type {DungeonId} from './dungeons.js';
 import type {Point} from './game.js';
@@ -12,10 +13,10 @@ const nearPatrol=(id:MapRegionId,x:number,y:number)=>{
 };
 
 export const storyNpcs={
-  aldren:{name:'Ancião Aldren',job:'Guardião da memória do Vale',region:'vale',position:{x:1,y:7},
+  aldren:{name:'Ancião Aldren',job:'Guardião da memória do Vale',region:'vale',position:enlarged({x:1,y:8}),
     intro:'Bem-vindo, jovem campeão. Nossas terras já não são tão tranquilas quanto antes. Precisamos de sua ajuda.',
     advice:'Lia conhece as trilhas do Vale. Comece pelas criaturas comuns, depois procure Dorian para cuidar da sua arma.',chapter:0},
-  elara:{name:'Alquimista Elara',job:'Ervas e consumíveis',region:'vale',position:{x:2,y:14},
+  elara:{name:'Alquimista Elara',job:'Ervas e consumíveis',region:'vale',position:enlarged({x:4,y:13}),
     intro:'Até o mais poderoso dos campeões precisa de poções para sobreviver.',
     advice:'Poções vermelhas restauram vida. As azuis restauram mana. Se sofrer envenenamento, procure um antídoto.',trade:'supplies'},
   thoren:{name:'Caçador Thoren',job:'Patrulha do Pântano',region:'pantano',position:nearPatrol('pantano',-3,0),

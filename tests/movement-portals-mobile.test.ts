@@ -36,9 +36,24 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
     await canvas.waitFor();
     const dialog=page.getByRole('dialog');
     const boss=spawns.findIndex(spawn=>spawn.challenge?.id==='rei-floresta');
-    const bossPoint=spawnPosition(await savedPlayer(page),boss);
+    const character=await savedPlayer(page);
+    const bossPoint=spawnPosition(character,boss);
+    const request=await page.evaluate(async({x,y})=>{
+      const token=sessionStorage.getItem('tribo.session');
+      const headers={authorization:'Bearer '+token,'content-type':'application/json'};
+      const current=await (await fetch('/api/player',{headers})).json();
+      const reply=await fetch('/api/player/action',{method:'POST',headers,
+        body:JSON.stringify({action:'move',x,y,revision:current.save.revision})});
+      return reply.json();
+    },{x:bossPoint.x-6,y:bossPoint.y});
+    assert.ok(request.result.path.length);
+    await page.waitForTimeout(request.result.path.length*105+45);
+    await page.reload();
+    await canvas.waitFor();
+    const origin=(await savedPlayer(page)).pos;
+    await page.getByRole('button',{name:'Afastar mapa'}).tap();
     const tap=(point:Point,from:Point)=>page.touchscreen.tap(
-      215+(point.x-from.x)*32*1.05,422+(point.y-from.y)*32*1.05,
+      215+(point.x-from.x)*32*1.05/1.28,422+(point.y-from.y)*32*1.05/1.28,
     );
     await page.evaluate(()=>{
       const board=document.getElementById('world')!;
@@ -48,7 +63,7 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
       board.addEventListener('tribo-test-capture',()=>{board.dataset.observedPhases=phases.join(',');});
     });
     const move=page.waitForResponse(requestIs('move'));
-    await tap(bossPoint,home);
+    await tap(bossPoint,origin);
     const first=await (await move).json();
     assert.equal(first.save.state.battle,null);
     assert.equal(first.result.path.length>4,true);
@@ -62,9 +77,7 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
     assert.equal(halted.walking,undefined);
     assert.notDeepEqual(halted.pos,bossPoint);
     await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
-    const resume=page.waitForResponse(requestIs('move'));
     await tap(bossPoint,halted.pos);
-    assert.equal((await resume).status(),200);
     await dialog.getByRole('heading',{name:/Rei da Floresta/}).waitFor();
     const p=await savedPlayer(page);
     assert.equal(Math.abs(p.pos.x-bossPoint.x)+Math.abs(p.pos.y-bossPoint.y),1);

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import {movement,type Direction} from '../shared/movement.js';
 
 const size={width:104,height:96,body:80,ground:84};
-const root=54;
+const root=size.ground;
 export const walkFrameAt=(value:number)=>Math.floor(value/movement.frameMs)%movement.frames;
 export const walkOrigin={x:.5,y:root/size.height};
 

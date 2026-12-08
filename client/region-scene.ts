@@ -1,3 +1,7 @@
+import {outdoorTile as tile} from '../shared/map-scale.js';
+import {regionalBuildings} from '../shared/map-scenery.js';
+import {mapLabel,mapProp,roofAlpha,shadowDepth,visibleIn,type ViewBounds} from './map-scenery.js';
+import type {Point} from '../shared/game.js';
 import {reducedEffects} from './visual-effects.js';
 import {missionNpc} from '../shared/missions.js';
 import {dungeonForRegion,dungeonInfo} from '../shared/dungeons.js';
@@ -5,7 +9,7 @@ import {doorTexture} from './dungeon-art.js';
 import type Phaser from 'phaser';
 import {coastMargin,containsRegion,isExpansion,landscapeAt,regionServices,regions,services,spot,type EncounterRegion,type Region} from '../shared/regions.js';
 import {expansionDecorationAt,isSwampBridge} from '../shared/expansion-regions.js';
-import {drawMapForge} from './map-forge.js';
+import {drawMapSmith} from './map-forge.js';
 
 const art=import.meta.glob<string>('./region-art/*/*.png',{eager:true,query:'?url',import:'default'});
 const expansionArt=import.meta.glob<string>('./expansion-art/*/*.png',{eager:true,query:'?url',import:'default'});
@@ -20,7 +24,6 @@ export function regionBossArt(id:EncounterRegion['id']){
   image.alt='';
   return image;
 }
-const tile=32;
 const chunkSide=8;
 const water={esmeralda:0x3d8791,deserto:0x568583,gelo:0x77b8d4,cinza:0xb13d1c,sombras:0x49365e};
 const mapColors={
@@ -54,13 +57,13 @@ export function regionMiniMap(region:Region){
   return canvas;
 }
 
-const serviceArt={portal:'portal',shop:'shop',inn:'inn',quest:'inn',collect:'collect',
-  chest:'chest',secret:'collect',dungeon:'portal',boss:'boss'} as const;
-type Chunk={objects:Phaser.GameObjects.GameObject[];texture:string};
+const serviceArt={collect:'collect',chest:'chest',secret:'collect',dungeon:'portal',boss:'boss'} as const;
+type Chunk={objects:Phaser.GameObjects.GameObject[];texture:string;canopies:Phaser.GameObjects.Image[]};
 
 export class RegionalMap{
   private chunks=new Map<string,Chunk>();
-  private stations:Phaser.GameObjects.GameObject[]=[];
+  private stations:(Phaser.GameObjects.Image|Phaser.GameObjects.Text|Phaser.GameObjects.Ellipse)[]=[];
+  private roofs:Phaser.GameObjects.Image[]=[];
   private visible='';
   private requested=false;
   private ready=false;
@@ -101,41 +104,39 @@ export class RegionalMap{
   }
 
   private createStations(region:Region){
+    for(const prop of regionalBuildings(region)){
+      const {display,shade}=mapProp(this.scene,prop);
+      this.stations.push(shade,display);
+      if(prop.art==='portal') this.portal=display;
+      if(prop.art==='ferreiro'||prop.art==='hospedaria'||prop.art==='mercador') this.roofs.push(display);
+    }
     for(const id of regionServices(region)){
       const point=spot(region,id);
       const x=(point.x+.5)*tile,y=(point.y+.5)*tile;
       const expansion=isExpansion(region);
       const dungeon=id==='dungeon'?dungeonForRegion(region.id):undefined;
-      if(id==='forge'){
-        this.stations.push(...drawMapForge(this.scene,x,y,52));
-      }else if(id==='quest'){
-        const person=this.scene.add.image(x,y,'arqueiro-f').setDepth(y);
-        person.setScale(30/person.height);
+      if(id==='forge') this.stations.push(drawMapSmith(this.scene,x,y));
+      else if(id==='quest'){
+        const person=this.scene.add.image(x,y,'arqueiro-f').setOrigin(.5,1).setDepth(y);
+        person.setScale(40/person.height);
         this.stations.push(person);
-      }else{
+      }else if(id==='portal'){
+        this.portalGlow=this.scene.add.image(x,y-tile-21,'portal-glow')
+          .setDisplaySize(52,59).setDepth(y-tile+1).setAlpha(.32);
+        this.stations.push(this.portalGlow);
+      }else if(id!=='shop'&&id!=='inn'){
         const key=dungeon?doorTexture(dungeon):!expansion?region.id+'/'+serviceArt[id]:
-          id==='portal'?'freixo-crypt':id==='shop'?'freixo-shop':
-          id==='inn'?(region.id==='pantano'?region.id+'/cabana':'freixo-camp'):
-          id==='dungeon'&&region.id==='cemiterio'?region.id+'/entrada_cripta':
-          id==='dungeon'?region.id+'/arco_ruinas':
           id==='boss'&&region.id==='cemiterio'?region.id+'/estatua_ruinas':region.id+'/arco_ruinas';
         if(this.scene.textures.exists(key)){
-          const sprite=this.scene.add.image(x,y+8,key).setOrigin(.5,.84).setDepth(y);
-          const size=id==='boss'?72:id==='collect'||id==='chest'||id==='secret'?34:54;
+          const sprite=this.scene.add.image(x,id==='boss'?y-27:y,key).setOrigin(.5,1).setDepth(id==='boss'?y-27:y);
+          const size=id==='boss'?112:id==='collect'||id==='chest'||id==='secret'?34:92;
           sprite.setScale(Math.min(size/sprite.width,size/sprite.height));
-          if(id==='boss'&&expansion) sprite.setY(y-20).setDepth(y-1);
           this.stations.push(sprite);
-          if(id==='portal'){
-            this.portal=sprite;
-            this.portalGlow=this.scene.add.image(x,y-4,'portal-glow').setDisplaySize(46,48).setDepth(y+1).setAlpha(.38);
-            this.stations.push(this.portalGlow);
-          }
         }
       }
       if(id!=='secret'&&!(id==='boss'&&expansion)){
         const caption=dungeon?dungeonInfo(dungeon).name:id==='quest'?missionNpc(region.id).name:services[id].label;
-        const label=this.scene.add.text(x,y+13,caption,
-          {fontSize:'11px',color:'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
+        const label=mapLabel(this.scene,point,caption);
         this.stations.push(label);
         if(id==='portal') this.portalLabel=label;
       }
@@ -143,7 +144,7 @@ export class RegionalMap{
     this.setPortalActive(this.portalActive);
   }
 
-  update(view:{left:number;top:number;right:number;bottom:number}){
+  update(view:ViewBounds,hero?:Point){
     const region=this.region;
     const span=tile*chunkSide;
     const left=(region.x-coastMargin)*tile;
@@ -153,6 +154,7 @@ export class RegionalMap{
         for(const key of this.chunks.keys()) this.remove(key);
         for(const station of this.stations) station.destroy();
         this.stations=[];
+        this.roofs=[];
         this.portal=this.portalGlow=undefined;
         this.portalLabel=undefined;
         this.visible='';
@@ -162,7 +164,10 @@ export class RegionalMap{
     this.requestArt();
     if(!this.ready) return;
     if(!this.stations.length) this.createStations(region);
-    this.portalGlow?.setVisible(this.portalActive&&!reducedEffects());
+    for(const station of this.stations) station.setVisible(visibleIn(view,station.x,station.y));
+    if(this.portalGlow) this.portalGlow.setVisible(this.portalGlow.visible&&this.portalActive&&!reducedEffects());
+    for(const roof of this.roofs) if(roof.visible) roof.setAlpha(roofAlpha(roof,hero));
+    for(const chunk of this.chunks.values()) for(const canopy of chunk.canopies) canopy.setAlpha(roofAlpha(canopy,hero));
     const col0=Math.max(0,Math.floor((view.left-left)/span)-1);
     const col1=Math.min(Math.ceil((region.width+coastMargin*2)/chunkSide)-1,Math.floor((view.right-left)/span)+1);
     const row0=Math.max(0,Math.floor((view.top-region.y*tile)/span)-1);
@@ -192,6 +197,7 @@ export class RegionalMap{
     const trail=imageFor(region.id+'/path');
     const x0=region.x-coastMargin+cx*chunkSide,y0=region.y+cy*chunkSide;
     const objects:Phaser.GameObjects.GameObject[]=[];
+    const canopies:Phaser.GameObjects.Image[]=[];
     for(let dy=0;dy<chunkSide&&y0+dy<region.y+region.height;dy++) for(let dx=0;dx<chunkSide&&x0+dx<region.x+region.width+coastMargin;dx++){
       const x=x0+dx,y=y0+dy;
       if(!containsRegion(region,x,y)) continue;
@@ -205,10 +211,14 @@ export class RegionalMap{
         const decoration=expansionDecorationAt(region,localX,localY);
         const key=decoration&&region.id+'/'+decoration.asset;
         if(decoration&&key&&textures.exists(key)){
-          const prop=this.scene.add.image((x+.5)*tile,(y+.8)*tile+(decoration.offset??0),key)
-            .setOrigin(.5,.88).setDepth(y*tile+(decoration.asset==='ponte_madeira'?2:18));
-          prop.setScale(Math.min(decoration.size/prop.width,decoration.size/prop.height));
+          const foot=(y+.5)*tile;
+          const bridge=decoration.asset==='ponte_madeira';
+          const prop=this.scene.add.image((x+.5)*tile,foot+(decoration.offset??0),key)
+            .setOrigin(.5,bridge?.5:1).setDepth(bridge?shadowDepth:foot);
+          const size=bridge?163:decoration.asset.startsWith('arvore')?112:decoration.size;
+          prop.setScale(Math.min(size/prop.width,size/prop.height));
           objects.push(prop);
+          if(decoration.asset.startsWith('arvore')) canopies.push(prop);
         }
       }else if(land!=='water'){
         // Sample the interior so transparent sprite borders never turn into grid lines.
@@ -218,20 +228,31 @@ export class RegionalMap{
           ctx.drawImage(texture,texture.width*(.14+variation),texture.height*(.21-variation),
             texture.width*.64,texture.height*.64,left,top,tile,tile);
         }
+        if(land==='path'){
+          ctx.fillStyle='#d4b99255';
+          for(let dot=0;dot<7;dot++) ctx.fillRect(left+(x*7+dot*11)%28,top+(y*19+dot*7)%29,2,1);
+        }
         if((land==='vegetation'||land==='rock')&&textures.exists(region.id+'/'+land)){
-          const prop=this.scene.add.image((x+.5)*tile,(y+.66)*tile,region.id+'/'+land).setOrigin(.5,.8).setDepth(y*tile+16);
-          const size=land==='vegetation'?44:30;
+          const foot=(y+.5)*tile;
+          const trees=land==='vegetation'&&(region.id==='esmeralda'||region.id==='gelo'||region.id==='sombras');
+          const texture=trees?'scenery/'+(region.id==='esmeralda'?'freixo':'pinheiro'):region.id+'/'+land;
+          const prop=this.scene.add.image((x+.5)*tile,foot,texture).setOrigin(.5,1).setDepth(foot);
+          const size=trees?93+(x*7+y*11)%44:land==='vegetation'?43:37;
           prop.setScale(Math.min(size/prop.width,size/prop.height));
-          objects.push(prop);
+          if(trees&&region.id==='gelo') prop.setTint(0xb4cbd9);
+          if(trees&&region.id==='sombras') prop.setTint(0x8c7ea3);
+          objects.push(this.scene.add.ellipse(prop.x,foot,prop.displayWidth*.65,12,0x171c1c,.4).setDepth(shadowDepth),prop);
+          if(trees) canopies.push(prop);
         }
       }else{
         ctx.fillStyle='#ffffff28';
-        ctx.fillRect(left+3,top+12,19,2);
+        ctx.fillRect(left+3+((x+y)%7),top+8+((x*7+y)%13),17,1);
+        ctx.fillRect(left+8,top+24,13,1);
       }
     }
     canvas.refresh();
     objects.push(this.scene.add.image(x0*tile,y0*tile,texture).setOrigin(0).setDepth(-900_000));
-    return {objects,texture};
+    return {objects,texture,canopies};
   }
 }
 

@@ -1,3 +1,4 @@
+import {economy,merchantCost} from './economy.js';
 import {accuracyStat,evasionStat,magicSkillStat,type Item,type Player} from './game.js';
 import {catalogDefinition,equipmentCatalog} from './catalog.js';
 
@@ -45,7 +46,15 @@ export const shopGear=[
   equipment('ring-precision','Anel de Precisão','Anel 2',22,accuracyStat,7,370,'Épico'),
   equipment('hood-arcane','Capuz Arcano','Cabeça',8,5,8,73,'Raro'),
   ...equipmentCatalog.filter(entry=>entry.source==='merchant'),
-] as const;
+].map(product=>{
+  const cost=merchantCost(product.cost,product.gear.level);
+  const price=Math.min(product.gear.price,Math.floor(cost*economy.merchant.gearResale));
+  return {...product,cost,gear:{...product.gear,price}};
+});
+const marketValues=new Map(shopGear.map(product=>[product.gear.definition,product.gear.price]));
+export function gearResale(item:Pick<Item,'definition'|'price'>){
+  return Math.max(0,Math.min(item.price,marketValues.get(item.definition)??item.price));
+}
 
 export function purchaseGearRestriction(p:Player,gear:Gear){
   if(gear.class&&p.class!==gear.class) return 'Equipamento incompatível com a classe.';

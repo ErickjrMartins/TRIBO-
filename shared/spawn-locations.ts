@@ -15,7 +15,7 @@ const reserved=[
   ...spawns.flatMap((spawn,id)=>fixed(id)&&!spawn.inside?[spawn]:[]),
 ];
 
-function roamTiles(){
+function roamTiles(zones:Set<string>){
   const seen=new Set([key(home)]);
   const points:Point[]=[home];
   const tiles=new Map<string,Point[]>();
@@ -23,7 +23,7 @@ function roamTiles(){
     const zone=territory(p);
     const region=regionAt(p);
     const land=region?landscapeAt(region,p.x,p.y):'ground';
-    if(zone&&(land==='ground'||land==='path')&&reserved.every(site=>distance(p,site)>1)){
+    if(zone&&zones.has(zone)&&(land==='ground'||land==='path')&&reserved.every(site=>distance(p,site)>1)){
       const choices=tiles.get(zone)??[];
       choices.push(p);
       tiles.set(zone,choices);
@@ -49,7 +49,7 @@ for(const [id,spawn] of spawns.entries()){
   groups.set(pack,group);
   perEnemy.set(id,group);
 }
-const tileSets=roamTiles();
+const tileSets=roamTiles(new Set([...groups.values()].map(group=>group.zone)));
 const bind=(id:number,group:Group,anchor:Point):Point=>({
   x:anchor.x+spawns[id].x-group.origin.x,y:anchor.y+spawns[id].y-group.origin.y,
 });

@@ -1,3 +1,5 @@
+import {economy} from './economy.js';
+import {enlarged} from './map-scale.js';
 import {npcDefinition,type NpcId} from './npcs.js';
 import {landmarks,quest as legacyValeQuest} from './adventure.js';
 import {questBook} from './books.js';
@@ -60,13 +62,13 @@ const expedition=(id:DungeonId,key:string,name:string)=>{
 
 export const permanentMissions:readonly Mission[]=[
   quest('vale','primeiros-passos','Primeiros passos','Lia precisa de ajuda para proteger os caminhos perto do acampamento.',1,
-    [event('Vença batalhas contra monstros comuns no Vale',3,'win',{region:'vale'})],reward(85,45,[['supply:health',1]]),'main'),
+    [event('Vença batalhas contra monstros comuns no Vale',3,'win',{region:'vale'})],reward(85,economy.quest.firstHuntGold,[['supply:health',1]]),'main'),
   quest('vale','preparando-campeao','Preparando o campeão','Conheça a mochila e confira se você está pronto para lutar.',1,
     [event('Abra a mochila',1,'bag'),{label:'Tenha uma arma compatível equipada',count:1,weapon:true}],
     reward(55,35),'main','primeiros-passos'),
   quest('vale','recuperando-forcas','Recuperando as forças','Faça uma pausa na hospedaria do acampamento para recuperar vida e mana.',1,
     [event('Visite a hospedaria do Vale',1,'visitInn',{region:'vale'}),event('Descanse na hospedaria do Vale',1,'rest',{region:'vale'})],
-    reward(70,40,[['supply:mana',1]]),'main','preparando-campeao'),
+    reward(70,economy.quest.firstGearGold,[['supply:mana',1]]),'main','preparando-campeao'),
   quest('vale','arte-ferreiro','A arte do ferreiro','Visite Dorian. Abra a caixa ao lado da forja para receber os recursos do primeiro aprimoramento.',1,
     [event('Visite Dorian, o Ferreiro',1,'visitForge',{region:'vale'}),event('Aprimore um equipamento com Dorian',1,'forge',{region:'vale'})],
     reward(125,70),'main','recuperando-forcas'),
@@ -206,9 +208,9 @@ export type MissionObject={id:string;mission:string;art:ObjectArt;name:string;po
 const offset=(point:Point,x:number,y:number):Point=>({x:point.x+x,y:point.y+y});
 export const missionObjects:readonly MissionObject[]=[
   ...[[-3,5],[-1,8],[1,12],[5,14],[1,16]].map(([x,y],i)=>({
-    id:'erva-'+i,mission:'ervas-medicinais',art:'erva_medicinal' as const,name:'Erva medicinal',position:{x,y}})),
-  {id:'carta',mission:'mensagem-perdida',art:'carta_selada',name:'Carta selada',position:{x:4,y:0}},
-  {id:'caixa',mission:'arte-ferreiro',art:'caixa_suprimentos',name:'Caixa de suprimentos',position:{x:4,y:16}},
+    id:'erva-'+i,mission:'ervas-medicinais',art:'erva_medicinal' as const,name:'Erva medicinal',position:enlarged({x,y})})),
+  {id:'carta',mission:'mensagem-perdida',art:'carta_selada',name:'Carta selada',position:enlarged({x:4,y:0})},
+  {id:'caixa',mission:'arte-ferreiro',art:'caixa_suprimentos',name:'Caixa de suprimentos',position:offset(landmarks.forge,1,0)},
   {id:'mapa',mission:'mapa-antigo',art:'mapa_antigo',name:'Mapa antigo',position:offset(missionNpc('deserto').position,1,1)},
   {id:'cristal',mission:'cristais-congelados',art:'fragmento_cristal',name:'Cristal glacial',position:spot(regionsById.get('gelo')!,'collect')},
   {id:'pingente',mission:'amuleto-perdido',art:'pingente_perdido',name:'Pingente perdido',position:offset(missionNpc('cemiterio').position,1,1)},

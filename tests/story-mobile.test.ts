@@ -1,3 +1,5 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
+import {npcDefinition} from '../shared/npcs.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {chromium,type Page} from 'playwright';
@@ -84,7 +86,8 @@ test('o mapa conduz até Aldren com toque, guarda a introdução e oferece as mi
     const canvas=page.locator('#world[aria-busy=false] canvas');
     await canvas.waitFor();
     const box=(await canvas.boundingBox())!;
-    await page.touchscreen.tap(box.x+box.width/2-2*32*1.05,box.y+box.height/2-2*32*1.05);
+    const aldren=npcDefinition('aldren').position;
+    await page.touchscreen.tap(box.x+box.width/2+(aldren.x-player.pos.x)*32*1.05,box.y+box.height/2+(aldren.y-player.pos.y)*32*1.05);
     const modal=page.getByRole('dialog');
     await modal.getByRole('heading',{name:'Ancião Aldren'}).waitFor();
     assert.deepEqual(actions,['move','npcTalk']);
@@ -124,7 +127,7 @@ test('música e efeitos usam Web Audio com transição, volume persistente e fal
         page.on('pageerror',error=>errors.push(error.message));
         await audioTrace(page,mobile);
         const p=newPlayer('Trilha','mago',true);
-        p.pos={x:5,y:9};
+        p.pos=spawnPosition(p,0);
         p.level=16;
         [p.hp,p.mp]=stats(p);
         await wire(page,p,action=>{

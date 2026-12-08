@@ -1,18 +1,20 @@
+import {economy} from './economy.js';
+import {enlarged} from './map-scale.js';
 import type {DungeonCompletion} from './dungeons.js';
 import {supplies} from './consumables.js';
 import type {RecoveryEntry,StackId} from './inventory.js';
 import type {Item,Player,Point} from './game.js';
 
 export const landmarks = {
-  ranger:{x:2,y:9,name:'Lia, a Patrulheira',label:'Missão',color:0xd6ad61},
-  merchant:{x:4,y:10,name:'Bento, o Mercador',label:'Loja',color:0x77bb9a},
-  forge:{x:3,y:16,name:'Dorian, o Ferreiro',label:'Ferreiro',color:0xd9a974},
-  dungeon:{x:5,y:-2,name:'Cripta do Freixo',label:'Masmorra',color:0xb694db},
+  ranger:{...enlarged({x:2,y:10}),name:'Lia, a Patrulheira',label:'Missão',color:0xd6ad61},
+  merchant:{...enlarged({x:6,y:11}),name:'Bento, o Mercador',label:'Loja',color:0x77bb9a},
+  forge:{...enlarged({x:3,y:16}),name:'Dorian, o Ferreiro',label:'Ferreiro',color:0xd9a974},
+  dungeon:{...enlarged({x:5,y:-2}),name:'Cripta do Freixo',label:'Masmorra',color:0xb694db},
 } as const;
 export type Landmark=keyof typeof landmarks;
-export const quest={name:'A infestação de slimes',target:'slime',count:5,xp:150,gold:100,potions:3} as const;
+export const quest={name:'A infestação de slimes',target:'slime',count:5,xp:150,gold:economy.quest.legacyHuntGold,potions:3} as const;
 export const dungeonStages=[0,3,5,9,6] as const;
-export const dungeonReward={xp:120,gold:100} as const;
+export const dungeonReward={xp:120,gold:economy.dungeon.legacyGold} as const;
 export const potionPrice=supplies.health.cost;
 export const materials={
   slime:'Gel de slime',goblin:'Fragmento de ferro',wolf:'Pele de lobo',skeleton:'Osso antigo',guardian:'Cristal do Freixo',

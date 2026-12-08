@@ -1,3 +1,5 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
+import {innCost,localInn} from '../shared/services.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
@@ -29,7 +31,7 @@ test('Dorian fica em um espaço acessível e os oito PNGs têm 264 pixels e tran
 
 test('ferreiro eleva o atributo original de +1 a +5, desconta os custos e preserva IDs',()=>{
   const {p,weapon}=smith();
-  p.gold=3850;
+  p.gold=forgeLevels.reduce((sum,step)=>sum+step.gold,0);
   p.materials={goblin:12};
   p.gems={cristal_aprimoramento:2,cristal_dourado:2,rubi:1};
   weapon.modifiers={4:7};
@@ -136,17 +138,18 @@ test('a peça aprimorada na forja antiga mantém valor e pode avançar com a nov
   assert.equal(weapon.upgrade,4);
 });
 
-test('hospedarias do Vale e de cada região restauram os dois recursos de uma vez e preservam ouro',()=>{
-  for(const target of [home,...regions.map(region=>spot(region,'inn'))]){
+test('hospedarias do Vale e de cada região restauram os dois recursos de uma vez e cobram o valor mostrado',()=>{
+  for(const target of [localInn,...regions.map(region=>spot(region,'inn'))]){
     const p=newPlayer('Iara','mago',true);
     p.pos={x:target.x+1,y:target.y};
     p.fury=50;
     p.hp=1;
     p.mp=1;
     p.gold=22;
+    const cost=innCost(p);
     act(p,{action:'rest'});
     assert.deepEqual([p.hp,p.mp],stats(p).slice(0,2));
-    assert.equal(p.gold,22);
+    assert.equal(p.gold,22-cost);
     assert.equal(p.fury,50);
     p.dungeon={stage:0};
     assert.throws(()=>act(p,{action:'rest'}),/masmorra/);
@@ -159,7 +162,7 @@ test('hospedarias do Vale e de cada região restauram os dois recursos de uma ve
 
 test('Fúria persiste com 50% da vitória ao próximo encontro, entre etapas e após perder ou fugir',()=>{
   const {p}=smith();
-  p.pos={x:5,y:9};
+  p.pos=spawnPosition(p,0);
   act(p,{action:'fight',spawn:0});
   p.battle!.hp=200;
   act(p,{action:'attack'});
@@ -168,6 +171,7 @@ test('Fúria persiste com 50% da vitória ao próximo encontro, entre etapas e a
   act(p,{action:'attack'});
   assert.equal(p.battle,null);
   assert.equal(furyCharge(p),50);
+  p.pos=spawnPosition(p,2);
   act(p,{action:'fight',spawn:2});
   assert.equal(furyCharge(p),50);
   act(p,{action:'flee'});

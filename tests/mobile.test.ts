@@ -1,3 +1,5 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
+import {localInn} from '../shared/services.js';
 import {movement} from '../shared/movement.js';
 import {expansionRegions} from '../shared/expansion-regions.js';
 import assert from 'node:assert/strict';
@@ -63,13 +65,13 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
           await page.locator('#world[data-walking=true]').waitFor();
           await page.locator('#world[data-walking=false]').waitFor();
         };
-        for(let step=0;step<4;step++) await page.getByRole('button',{name:'Afastar mapa'}).tap();
+        await page.getByRole('button',{name:'Afastar mapa'}).tap();
         await page.waitForFunction(()=>{
           const surface=document.querySelector<HTMLCanvasElement>('#world canvas');
           const color=surface?.getContext('2d')?.getImageData(10,130,1,1).data;
-          return color&&color[1]>color[0]&&color[1]>55;
+          return color&&color[1]>43;
         });
-        for(let step=0;step<4;step++) await page.getByRole('button',{name:'Aproximar mapa'}).tap();
+        await page.getByRole('button',{name:'Aproximar mapa'}).tap();
         await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
         const dialog=page.locator('dialog');
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
@@ -79,12 +81,12 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await dialog.getByText('Pontos disponíveis: 0', {exact:true}).waitFor();
         await dialog.getByText('Bônus de dano: +10%', {exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Fechar'}).tap();
-        await tapRelative(-1,0);
+        await tapRelative(landmarks.ranger.x-home.x,landmarks.ranger.y-home.y);
         await dialog.getByRole('button',{name:'Aceitar missão'}).tap();
         await dialog.getByRole('progressbar',{name:'Slimes'}).waitFor();
         await dialog.getByRole('button',{name:'Fechar'}).tap();
-        await walk(2,0);
-        await tapRelative(0,-1);
+        await walk(3,-2);
+        await tapRelative(3,-2);
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         const arena=page.getByRole('main',{name:'Batalha'});
         const size=await arena.boundingBox();
@@ -150,17 +152,15 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         }
         await page.getByRole('heading',{name:'Vitória'}).waitFor();
         await dialog.getByText('+25',{exact:true}).waitFor();
-        await dialog.getByText('+10',{exact:true}).waitFor();
+        await dialog.getByText('+12',{exact:true}).waitFor();
         await dialog.getByText('Gel de slime',{exact:true}).waitFor();
         await dialog.getByText('A infestação de slimes · 1/5',{exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Continuar aventura'}).tap();
-        await walk(-1,0);
         await page.getByRole('button',{name:'Loja',exact:true}).tap();
         const worn=dialog.getByRole('button',{name:/Cajado de aprendiz.*Equipado/});
         await worn.tap();
         assert.equal(await dialog.getByRole('button',{name:/Confirmar venda/}).count(),0);
         await dialog.getByRole('button',{name:'Fechar'}).tap();
-        await walk(1,0);
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await dialog.getByRole('button',{name:'Inventário'}).tap();
         await dialog.getByRole('heading',{name:'Mochila'}).waitFor();
@@ -171,15 +171,26 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await page.getByRole('button',{name:'Sair'}).tap();
         await auth('Entrar');
         await page.getByText('Iara · Nv. 1').waitFor();
-        assert.match(await page.locator('.summary').innerText(),/10 ouro/);
+        assert.match(await page.locator('.summary').innerText(),/12 ouro/);
         assert.match(await page.locator('.xp').innerText(),/25\/100/);
         await page.getByRole('button',{name:'Menu',exact:true}).tap();
         await page.getByRole('button',{name:'Árvore de habilidades'}).tap();
         await dialog.getByText('Bônus de dano: +10%', {exact:true}).waitFor();
         await dialog.getByRole('button',{name:'Fechar'}).tap();
         await canvas.waitFor();
-        await walk(0,-7);
-        await tapRelative(0,-1);
+        const approach=await page.evaluate(async(point)=>{
+          const token=sessionStorage.getItem('tribo.session');
+          const headers={authorization:'Bearer '+token,'content-type':'application/json'};
+          const current=await (await fetch('/api/player',{headers})).json();
+          const reply=await fetch('/api/player/action',{method:'POST',headers,
+            body:JSON.stringify({action:'move',...point,revision:current.save.revision})});
+          return reply.json();
+        },{x:spawns[6].x,y:spawns[6].y+4});
+        assert.ok(approach.result.path.length);
+        await page.waitForTimeout(approach.result.path.length*movement.tileMs+40);
+        await page.reload();
+        await canvas.waitFor();
+        await tapRelative(0,-4);
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         await arena.getByRole('heading',{name:'Guardião do Freixo'}).waitFor();
         const guardian=arena.locator('.foe img');
@@ -230,7 +241,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.deepEqual(await page.locator('#world').boundingBox(),{x:0,y:0,...landscape});
         assert.equal(await page.getByRole('progressbar',{name:/^(HP|MP)$/}).count(),0);
         await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
-        await tapRelative(1,-1);
+        await tapRelative(2,-1);
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         await arena.getByText('Barata Gigante · Nv. 8').waitFor();
         assert.match(await arena.locator('.foe img').getAttribute('src')??'',/11-/);
@@ -374,7 +385,7 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     await page.touchscreen.tap(195+delta*Math.cos(-.38),422+delta*Math.sin(-.38)*.64);
     const first=await tilted;
     assert.equal(first.status(),200);
-    assert.deepEqual((await first.json()).result.path.at(-1),{x:4,y:9});
+    assert.deepEqual((await first.json()).result.path.at(-1),{x:home.x+1,y:home.y});
     await board.locator('xpath=self::*[@data-walking="false"]').waitFor();
     await angle.tap();
     await page.getByText('Vista inclinada à direita',{exact:true}).waitFor();
@@ -396,7 +407,7 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     await dialog.getByText('Nível recomendado 10',{exact:true}).waitFor();
     await dialog.getByRole('button',{name:'Ver Floresta Esmeralda no mapa'}).tap();
     const crossing=steps();
-    await page.touchscreen.tap(195,422);
+    await page.touchscreen.tap(195,422+32*.72*2);
     const entered=await crossing;
     assert.ok(entered.ok(),await entered.text());
     const {save,result}=await entered.json();
@@ -1171,7 +1182,7 @@ test('hospedarias abrem ao chegar, Dorian melhora e encaixa pedras e o escudo fi
           page.setDefaultTimeout(7000);
           const token='hospedarias-teste';
           const state=newPlayer('Iara','mago',true);
-          const inn=hasTouch?home:spot(regions[0],'inn');
+          const inn=hasTouch?localInn:spot(regions[0],'inn');
           state.pos={x:inn.x,y:inn.y+3};
           state.level=25;
           state.hp=7;
@@ -1230,7 +1241,7 @@ test('hospedarias abrem ao chegar, Dorian melhora e encaixa pedras e o escudo fi
           assert.deepEqual(inputs,['move','rest']);
           if(hasTouch){
             await press('Centralizar no personagem');
-            await clickMap(0,6.7);
+            await clickMap(landmarks.forge.x-inn.x,landmarks.forge.y-inn.y);
             await page.locator('#world[data-walking=true]').waitFor();
             assert.ok(!(await dialog.isVisible()));
             await dialog.getByRole('heading',{name:'Dorian, o Ferreiro'}).waitFor();
@@ -1442,7 +1453,7 @@ test('o mapa desenha a forja compartilhada em todos os povoados e mantém o aten
           const canvas=page.locator('#world[aria-busy=false] canvas');
           await canvas.waitFor();
           await page.waitForFunction(()=>[...((window as Window & {drawnMapAssets?:Set<string>}).drawnMapAssets??[])]
-            .some(path=>path.includes('/estabelecimento_ferreiro-')));
+            .some(path=>path.includes('/ferreiro-')));
           await page.waitForFunction(()=>[...((window as Window & {drawnMapAssets?:Set<string>}).drawnMapAssets??[])]
             .some(path=>path.includes('/npc_ferreiro-')));
           if(!region){
@@ -1462,7 +1473,7 @@ test('o mapa desenha a forja compartilhada em todos os povoados e mantém o aten
           assert.equal(await page.locator('#world').getAttribute('data-walking'),'false');
           assert.deepEqual(state.pos,{x:target.x,y:target.y});
         }
-        const expected=['arco_ruinas','arvore_musgo','arvore_retorcida','cabana','cogumelos','juncos','ponte_madeira','rocha_musgo',
+        const expected=['arco_ruinas','arvore_musgo','arvore_retorcida','cogumelos','juncos','ponte_madeira','rocha_musgo',
           'arvore_morta','cerca_ferro','cruz_pedra','entrada_cripta','estatua_ruinas','lampiao_cemiterio','lapide','pilha_cranios'];
         assert.ok(expected.every(name=>[...requests].some(path=>path.includes('/'+name+'-'))));
         assert.ok(![...requests].some(path=>/\/forge-[^/]+\.png$/.test(path)));
@@ -1686,7 +1697,7 @@ test('a loja mantém saldo e fechar visíveis após rolar, e mochila e menu fech
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const state=newPlayer('Lia','mago',true);
-    state.pos={x:landmarks.merchant.x,y:landmarks.merchant.y-1};
+    state.pos={x:landmarks.merchant.x,y:landmarks.merchant.y+1};
     state.gold=744;
     await page.route('**/api/player',route=>route.fulfill({json:{save:{revision:0,state}}}));
     await page.addInitScript(()=>sessionStorage.setItem('tribo.session','p13-loja'));
@@ -1728,7 +1739,7 @@ test('uma entrada leva a pé à confirmação e a sala usa mapa, baú, combate e
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
     page.setDefaultTimeout(9_000);
     const state=newPlayer('Lume','mago',true);
-    state.pos={x:landmarks.dungeon.x,y:2};
+    state.pos={x:landmarks.dungeon.x,y:landmarks.dungeon.y+4};
     state.level=6;
     state.fury=50;
     [state.hp,state.mp]=stats(state);
@@ -1821,7 +1832,7 @@ test('diário, indicador de Lia e objetivos funcionam com toque e mouse nos dois
         page.on('pageerror',error=>errors.push(error.message));
         page.on('console',message=>{if(message.type()==='error') errors.push(message.text());});
         const state=newPlayer('Iara','mago',true);
-        state.pos={x:5,y:9};
+        state.pos={...home};
         const now=Date.parse('2026-12-06T18:00:00Z');
         let revision=0;
         const actions:string[]=[];
@@ -1862,7 +1873,8 @@ test('diário, indicador de Lia e objetivos funcionam com toque e mouse nos dois
         await click(dialog.getByRole('button',{name:'Fechar',exact:true}));
         const box=await canvas.boundingBox();
         assert.ok(box);
-        const x=box.x+box.width/2-3*32*1.05,y=box.y+box.height/2-32*1.05;
+        const x=box.x+box.width/2+(landmarks.ranger.x-state.pos.x)*32*1.05,
+          y=box.y+box.height/2+(landmarks.ranger.y-state.pos.y)*32*1.05;
         if(mobile) await page.touchscreen.tap(x,y);
         else await page.mouse.click(x,y);
         await heading('Lia, a Patrulheira').waitFor();

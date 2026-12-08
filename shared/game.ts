@@ -1,3 +1,4 @@
+import {enlarged} from './map-scale.js';
 import type {Walking} from './movement.js';
 import type {TutorialProgress} from './tutorial.js';
 import type {ExplorationProgress} from './exploration.js';
@@ -8,7 +9,7 @@ import type {MissionJournal} from './missions.js';
 import {dungeonIds,dungeonInfo,type DungeonId,type DungeonKey,type DungeonRecord,type DungeonRun} from './dungeons.js';
 import {challengeSpawns,challengeBalance,challengeEffects,glacialDragon,type BossMaterial,type ChallengeRecord} from './challenges.js';
 import {socketBonus,upgradeNumbers,type SocketGem} from './enhancements.js';
-import {battleBoosts,legacyBoosts,returnPoints,type BattleBoost,type Supply} from './consumables.js';
+import {battleBoosts,legacyBoosts,type BattleBoost,type Supply} from './consumables.js';
 import {equippedSlot,type EquipmentSlot} from './equipment.js';
 import type {Backpack} from './inventory.js';
 import type {Gem} from './gems.js';
@@ -25,7 +26,7 @@ export const classes = {
 } as const;
 export type Class = 'guerreiro'|'arqueiro'|'mago';
 export type Point = {x:number;y:number};
-export const home = returnPoints.freixo.position;
+export const home = enlarged({x:3,y:9});
 export {terrainAt,route,walkable} from './world-map.js';
 export const distance = (a:Point,b:Point) => Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const monsters = {
@@ -36,13 +37,16 @@ export const monsters = {
   skeleton:{name:'Esqueleto',level:8,hp:180,atk:30,def:14,res:8,agi:10,xp:130,gold:50},
 } as const;
 export type Spawn=Point & {kind:keyof typeof monsters;elite?:boolean;region?:RegionId;index?:number;creature?:number;pack?:string;level?:number;groupSize?:number;dungeonOnly?:boolean;regional?:RegionalMonsterDefinition;challenge?:typeof glacialDragon;copyOf?:number;inside?:{id:DungeonId;room:number}};
-const originalSpawns:readonly Spawn[] = [
+const valleySpawns:readonly Spawn[] = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',creature:creatures.grayWolf,x:3,y:3},{kind:'skeleton',x:6,y:1,dungeonOnly:true},{kind:'guardian',x:5,y:1},
   {kind:'wolf',creature:creatures.grayWolf,x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
+];
+const originalSpawns:readonly Spawn[] = [
+  ...valleySpawns.map(spawn=>({...spawn,...enlarged(spawn)})),
   ...regionalSpawns.map(entry=>entry.region==='gelo'&&entry.index===5?{...entry,challenge:glacialDragon}:entry),
   ...creatureSpawns,
-  {kind:'goblin',creature:creatures.cockroach,level:8,x:6,y:1},
+  {kind:'goblin',creature:creatures.cockroach,level:8,...enlarged({x:6,y:1})},
   // Battle saves and respawn timestamps refer to array indices. Append only.
   ...regionalMonsterSpawns,
 ];

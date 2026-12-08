@@ -57,3 +57,11 @@ A mesma definição de item atende mochila, lojas, combate, forja, diário e rec
 `shared/movement.ts` configura a duração por tile, direção e alcance. `server/walking.ts` guarda o caminho validado e seu horário de partida por personagem. As consultas e ações aplicam os tiles cujo tempo já passou, incluindo seus eventos de exploração e missão. Uma rota nova começa na última posição alcançada. As ações concorrentes seguem o controle de revisão do salvamento. O mapa interpola pelo tempo do Phaser e usa as vistas originais no atlas de caminhada.
 
 `shared/portals.ts` deriva os destinos da cadeia de vitórias regionais e grava `world.fastTravel`. A migração considera o histórico identificável do chefão. A interface usa a mesma configuração do servidor. O portal do Vale recebe retornos e as regras das rotas terrestres permanecem separadas.
+
+### Exploração 2.5D e mapa v3
+
+`shared/map-scale.ts` define as dimensões e a versão das coordenadas externas. `shared/world-map.ts` resolve colisões e caminhos cardinais pelo custo de percurso e distância restante. `shared/map-scenery.ts` define bases de construções e árvores. O cliente renderiza o chão em setores de 8 × 8 tiles e separa o sprite de fachada da área que bloqueia a caminhada. Profundidade e oclusão usam o ponto de apoio. O minimapa lê a mesma geometria que restringe o movimento.
+
+O carregamento de um save antigo converte coordenadas externas, inclusive o retorno da masmorra. A sala em andamento, o histórico e os IDs de combate e conteúdo são preservados. Um trajeto antigo pendente é interrompido ao migrar, com retorno à última posição salva. O fluxo temporizado do Prompt 18 continua validando a próxima interação no servidor. A geometria e as artes da arena usam os sistemas existentes.
+
+`shared/economy.ts` fornece os valores e funções para cliente e servidor. O servidor calcula cobranças e recompensas no momento da ação e persiste os resultados pelo mecanismo de revisão do save.

@@ -1,6 +1,6 @@
 import {creatureName,creatures} from './creatures.js';
 import {expansionEncounters} from './expansion-regions.js';
-import {mapRegions,type MapRegionId} from './regions.js';
+import {mapRegions,regionPoint,type MapRegionId} from './regions.js';
 import type {Point} from './game.js';
 
 export const regionalRankRules={
@@ -70,7 +70,7 @@ const biomes:readonly Biome[]=[
 export const regionalMonsterSpawns=biomes.flatMap(biome=>{
   const region=mapRegions.find(r=>r.id===biome.region)!;
   return Object.entries(biome.monsters).map(([id,monster],index)=>({
-    x:region.x+biome.points[index].x,y:region.y+biome.points[index].y,kind:monster.kind,creature:monster.creature,
+    ...regionPoint(region,biome.points[index]),kind:monster.kind,creature:monster.creature,
     regional:{id,region:region.id,level:region.level+monster.offset,image:biome.directory+'/'+id+'.png',
       name:monster.creature===undefined?monster.name:creatureName(monster.creature),skill:monster.skill,sturdy:monster.sturdy},
   }));
