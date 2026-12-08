@@ -25,3 +25,4 @@
 - [x] **15/24 · NPCs, história e áudio**. Doze NPCs, seis capítulos de Eldrath vinculados às missões existentes, duas trilhas, efeitos por arma, habilidade e criatura, e ajustes de áudio persistentes.
 - [x] **16/24 · Balanceamento, ícones e exploração**. Curva comum com perfis de categoria e masmorra, dificuldade na ficha, arte atualizada de itens, 28 recursos com recarga, nove baús, sete descobertas e receitas alternativas.
 - [x] **17/24 · Login animado e tutorial interativo**. Abertura e loop oficiais com os seis campeões, 16 etapas retomáveis, quatro ajudas contextuais e Central de Ajuda com 13 assuntos.
+- [x] **18/24 · Movimento, portais e polimento visual**. Caminhada com 24 sequências direcionais, chegada e proximidade validadas no servidor, sete destinos por vitória regional e efeitos gráficos configuráveis.

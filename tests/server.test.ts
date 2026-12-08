@@ -1,3 +1,4 @@
+import {movement} from '../shared/movement.js';
 import {tutorialGold,tutorialSteps} from '../shared/tutorial.js';
 import {resourcePoints} from '../shared/exploration.js';
 import {npcDefinition} from '../shared/npcs.js';
@@ -18,7 +19,7 @@ import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
 import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
 
-test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:35_000},async()=>{
+test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:125_000},async()=>{
   const dir=await mkdtemp(join(tmpdir(),'tribo-integration-'));
   const reservation=createServer();
   reservation.listen(0,'127.0.0.1');
@@ -91,7 +92,19 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(migrated.world.quests,{esmeralda:{kills:1,claimed:false}});
     assert.equal(migrated.missions.daily.ids.length,3);
 
-    const act=(body:object)=>call('/player/action','POST',body);
+    const act=async(body:object)=>{
+      const response=await call('/player/action','POST',body);
+      if(response.status!==200||!('action' in body)||body.action!=='move') return response;
+      const walking=response.data.save.state.walking;
+      if(!walking) return response;
+      const remaining=walking.startedAt+walking.path.length*movement.tileMs-Date.now();
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,remaining)+25));
+      const arrived=await call('/player');
+      assert.equal(arrived.data.save.state.walking,undefined);
+      response.data.save=arrived.data.save;
+      response.data.result.events.push(...(arrived.data.result?.events??[]));
+      return response;
+    };
     assert.equal((await act({action:'move',x:5,y:9,revision:0})).status,200);
     assert.equal((await act({action:'fight',spawn:0,revision:1})).status,200);
     let revision=2;
@@ -353,6 +366,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const persisted=(await call('/player')).data.save.state;
     const record=persisted.challengeLog['rei-floresta'];
     assert.equal(record.wins,1);
+    assert.ok(persisted.world.fastTravel.includes('esmeralda'));
     assert.equal(record.firstVictory,record.lastDefeated);
     assert.equal(record.availableAt-record.lastDefeated,30*60_000);
     assert.equal(persisted.respawn[boss],record.availableAt);

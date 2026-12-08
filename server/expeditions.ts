@@ -85,7 +85,7 @@ function openChest(p:Player,run:DungeonRun,random:()=>number,award:Award){
 }
 
 export function expeditionAction(
-  p:Player,input:Record<string,unknown>,now:number,random:()=>number,result:ExpeditionResult,award:Award,
+  p:Player,input:Record<string,unknown>,now:number,random:()=>number,result:ExpeditionResult,award:Award,walked?:Point[],
 ){
   const current=p.dungeon?.run;
   switch(input.action){
@@ -110,7 +110,7 @@ export function expeditionAction(
       if(!current) return false;
       const run=available(p,current,'Termine o combate antes de andar.');
       insist(typeof input.x==='number'&&typeof input.y==='number','Destino inválido.');
-      result.path=dungeonRoute(run,{x:input.x,y:input.y});
+      result.path=walked??dungeonRoute(run,{x:input.x,y:input.y});
       insist(result.path.length>0,'Escolha um destino livre na sala.');
       run.pos={...result.path[result.path.length-1]};
       return true;

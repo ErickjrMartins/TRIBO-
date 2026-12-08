@@ -39,6 +39,7 @@ export function useSupply(p:Player,key:Supply,confirmed:unknown,now:number,resul
     p.hp=Math.min(tops[0],p.hp+Math.max(0,hp));
     p.mp=Math.min(tops[1],p.mp+Math.max(0,mp));
     if(hp>0&&p.battle) result.feedback.push({target:'hero',amount:hp,kind:'heal'});
+    if(mp>0&&p.battle) result.feedback.push({target:'hero',amount:mp,kind:'heal',resource:'mp'});
     result.events.push(product.name+' · '+[...(hp>0?['+'+hp+' HP']:[]),...(mp>0?['+'+mp+' MP']:[])].join(' · '));
   }else if(effect.kind==='cure'){
     delete p.battle!.heroPoison;

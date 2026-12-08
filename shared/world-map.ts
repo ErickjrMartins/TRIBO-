@@ -43,15 +43,16 @@ export function walkable(p:Point){
   return land!=='rock'&&land!=='water'&&land!=='vegetation';
 }
 
-export function route(from:Point,to:Point,canWalk=walkable):Point[]{
-  if(!canWalk(from)||!canWalk(to)) return [];
+export function route(from:Point,to:Point,canWalk=walkable,alternatives:readonly Point[]=[to]):Point[]{
+  if(!canWalk(from)) return [];
+  const goals=new Set(alternatives.filter(canWalk).map(key));
+  if(!goals.size) return [];
   const start=key(from);
-  const goal=key(to);
   const queue=[from];
   const parent=new Map<string,Point|null>([[start,null]]);
   for(let index=0;index<queue.length;index++){
     const p=queue[index];
-    if(key(p)===goal){
+    if(goals.has(key(p))){
       const path:Point[]=[];
       for(let step=p;key(step)!==start;step=parent.get(key(step))!) path.push(step);
       return path.reverse();

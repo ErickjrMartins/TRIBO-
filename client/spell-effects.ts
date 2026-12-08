@@ -1,3 +1,4 @@
+import {effectURL,type Effect} from './visual-effects.js';
 import fire from './battle-art/bola-de-fogo.webp';
 import ice from './battle-art/lanca-de-gelo.webp';
 
@@ -24,14 +25,14 @@ export function visiblePoint(image:HTMLImageElement,x:number,y:number,stage:DOMR
   };
 }
 
-export async function animateSpell(stage:Element,index:number,target?:number,cue?:{release:()=>void;impact:()=>void}){
-  const spell=spells[index];
+export async function animateSpell(stage:Element,element:Effect,target:number|undefined,miss:boolean,cue?:{release:()=>void;impact:()=>void}){
+  const spell=element==='bola_fogo'?spells[0]:element==='projetil_gelo'?spells[1]:{name:element,sprite:effectURL(element),duration:290};
   const caster=stage.querySelector<HTMLImageElement>('.hero .fighter-art');
   const enemy=stage.querySelector<HTMLImageElement>(target===undefined?'.foe .fighter-art':`.foe[data-enemy="${target}"] .fighter-art`);
   if(!spell||!caster||!enemy) return false;
   const area=stage.getBoundingClientRect();
   const start=visiblePoint(caster,.83,.22,area);
-  const end=visiblePoint(enemy,.44,.48,area);
+  const end=visiblePoint(enemy,miss?.85:.44,miss?.25:.48,area);
   const ball=new Image();
   ball.src=spell.sprite;
   ball.alt='';
@@ -50,6 +51,8 @@ export async function animateSpell(stage:Element,index:number,target?:number,cue
   }catch{ return true; }
   finally{ ball.remove(); }
   if(!stage.isConnected) return true;
+  cue?.impact();
+  if(miss) return true;
 
   const impact=document.createElement('span');
   impact.className='spell-impact';
@@ -63,7 +66,6 @@ export async function animateSpell(stage:Element,index:number,target?:number,cue
     impact.append(shard);
   }
   stage.append(impact);
-  cue?.impact();
   const animation=impact.animate([
     {scale:.3,opacity:1,offset:0},{scale:1.05,opacity:1,offset:.29},{scale:1.4,opacity:0},
   ],{duration:325,easing:'ease-out',fill:'both'});

@@ -1,3 +1,5 @@
+import {advanceWalking,applyTimedAction} from './walking.js';
+import {syncPortals} from '../shared/portals.js';
 import {tutorialProgress} from '../shared/tutorial.js';
 import {syncMissionDay} from '../shared/missions.js';
 import {migrateFury} from '../shared/game.js';
@@ -14,7 +16,7 @@ import pg from 'pg';
 import {classes, type Class, type Player} from '../shared/game.js';
 import {inventoryState} from './inventory.js';
 import {migrateLearnedSkills} from '../shared/skills.js';
-import {apply, insist, migratePlayerMap, newPlayer} from './rules.js';
+import {insist, migratePlayerMap, newPlayer} from './rules.js';
 
 const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
 const online=Boolean(SUPABASE_URL&&SUPABASE_PUBLIC_KEY&&DATABASE_URL);
@@ -44,6 +46,7 @@ async function load(owner:string):Promise<Save|null>{
     })();
   if(save){
     migratePlayerMap(save.state);
+    syncPortals(save.state);
     migrateFury(save.state);
     migrateLearnedSkills(save.state);
     migrateSupplyEffects(save.state);
@@ -116,7 +119,12 @@ api.use('/api/player',async(req,res,next)=>{
   if(!res.locals.owner){res.status(401).json({error:'Entre novamente para continuar.'});return;}
   next();
 });
-api.get('/api/player',async(_req,res)=>{res.json({save:await load(res.locals.owner),serverNow:Date.now()});});
+api.get('/api/player',async(_req,res)=>{
+  const save=await load(res.locals.owner);
+  const now=Date.now();
+  const result=save?advanceWalking(save.state,now):undefined;
+  res.json({save,result:result?{...result,path:[]}:undefined,serverNow:now});
+});
 api.get('/api/player/nearby',async(_req,res)=>{
   const players:Presence[]=[];
   if(online){
@@ -124,6 +132,7 @@ api.get('/api/player/nearby',async(_req,res)=>{
     const now=Date.now();
     const save=await load(owner);
     const state=save?.state;
+    if(state) advanceWalking(state,now);
     if(state&&!state.battle&&!state.dungeon){
       const {name,class:role,female,level,pos}=state;
       const current={id:presence.get(owner)?.player.id??randomUUID(),name,class:role,female,level,pos};
@@ -167,7 +176,7 @@ api.post('/api/player/action',async(req,res)=>{
   let result;
   try{
     insist(typeof req.body.action==='string','Ação inválida.');
-    result=apply(save.state,req.body);
+    result=applyTimedAction(save.state,req.body);
   }catch(error){res.status(400).json({error:(error as Error).message});return;}
   const raw=JSON.stringify(save.state);
   const updated=postgres?

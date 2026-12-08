@@ -15,7 +15,6 @@ import {gainXp,insist} from './rules.js';
 type Ingredients=readonly (readonly [StackId,number])[];
 type Award=(entry:RecoveryEntry)=>boolean;
 type Report={events:string[];treasure?:DungeonTreasure};
-type Unlocks=(before:number)=>void;
 
 export function debitIngredients(p:Player,ingredients:Ingredients){
   const required=ingredients.map(([id,count])=>({stack:stackDefinition(id)!,count}));
@@ -23,20 +22,19 @@ export function debitIngredients(p:Player,ingredients:Ingredients){
   for(const {stack,count} of required) debitStack(p,stack,count);
 }
 
-function registerDiscovery(p:Player,site:Discovery,now:number,report:Report,notifyUnlocks:Unlocks){
+function registerDiscovery(p:Player,site:Discovery,now:number,report:Report){
   const discoveryLog=(p.exploration??={}).discoveries??={};
   if(discoveryLog[site.id]!==undefined) return;
   discoveryLog[site.id]=now;
-  const before=p.level;
-  gainXp(p,site.xp);
-  notifyUnlocks(before);
+gainXp(p,site.xp);
+
   report.events.push(site.name+' descoberto · '+site.description+' +'+site.xp+' XP');
 }
 
-export function recordExplorationRoute(p:Player,path:readonly Point[],now:number,report:Report,notifyUnlocks:Unlocks){
+export function recordExplorationRoute(p:Player,path:readonly Point[],now:number,report:Report){
   for(const site of discoveries){
     if(p.exploration?.discoveries?.[site.id]!==undefined) continue;
-    if(path.some(step=>distance(step,site.position)<=1)) registerDiscovery(p,site,now,report,notifyUnlocks);
+    if(path.some(step=>distance(step,site.position)<=1)) registerDiscovery(p,site,now,report);
   }
 }
 
@@ -63,7 +61,7 @@ const actions=new Set(['gatherStart','gatherFinish','gatherCancel','exploreChest
 export const isGatherAction=(action:unknown)=>action==='gatherStart'||action==='gatherFinish'||action==='gatherCancel';
 
 export function explorationAction(p:Player,input:Record<string,unknown>,now:number,random:()=>number,report:Report,
-  award:Award,notifyUnlocks:Unlocks){
+  award:Award){
   const {action,id}=input;
   if(typeof action!=='string'||!actions.has(action)) return false;
   insist(!p.battle&&!p.dungeon,'Volte ao mapa para interagir.');
@@ -86,7 +84,7 @@ export function explorationAction(p:Player,input:Record<string,unknown>,now:numb
   const explore=p.exploration??={};
   if(action==='exploreDiscover'){
     insist(site.kind==='discovery','Local inválido.');
-    registerDiscovery(p,site,now,report,notifyUnlocks);
+    registerDiscovery(p,site,now,report);
   }else if(action==='exploreChest'){
     insist(site.kind==='chest','Baú inválido.');
     const opened=(explore.chests??={});

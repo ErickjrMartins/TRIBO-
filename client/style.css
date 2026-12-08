@@ -501,16 +501,6 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
   position:absolute;inset:auto 0 0;pointer-events:none;width:100%;height:calc(var(--sprite-cap)*.96);
   object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 1px #15150e81);
 }
-.physical-arrow{
-  position:absolute;left:0;top:0;z-index:3;width:25px;height:7px;pointer-events:none;
-  background:linear-gradient(90deg,#d0ad71 22%,#794c2b 24%,#cb9660 72%,#f2edcc 76%);
-  clip-path:polygon(0 0,24% 33%,76% 33%,74% 0,100% 50%,74% 100%,76% 67%,24% 67%,0 100%,9% 50%);
-}
-.physical-slash{
-  position:absolute;left:48%;top:19%;z-index:2;width:53%;height:57%;pointer-events:none;
-  transform-origin:15% 65%;border-radius:50%;border-right:3px solid #ffe4a4;
-  filter:drop-shadow(1px 0 4px #eb9f5a);
-}
 
 .enemy-category,.enemy-warning{font-weight:700}
 .enemy-warning,.battle-tag.enraged{color:#ffab8c}
@@ -669,3 +659,34 @@ body[data-lesson=gather] [data-lesson-target=gather]{
 }
 body[data-lesson=attack] .battle-actions button:not([data-lesson-target=attack]),
 body[data-lesson=skill] .battle-actions button:not([data-lesson-target=skill]){filter:brightness(.84)}
+
+body.in-world #controls .stop-walk{
+  display:none;position:absolute;right:1px;bottom:calc(100% + 5px);min-height:32px;font-size:.74rem;
+}
+body.in-world #world[data-walking=true]~#controls .stop-walk{display:block}
+body.in-world #world[data-walking=true]~#controls .map-camera{bottom:100px}
+body.in-world #world[data-walking=true]~#controls:has(.tracked-quest) .map-camera{bottom:134px}
+.portal-option{position:relative;grid-template-columns:32px 1fr;align-items:center}
+.portal-option p,.portal-option button{grid-column:1/-1;margin-block:3px}
+.portal-locked{background:#171d1b;color:#c0c3b6}
+.portal-locked p{color:#cecfc0;font-size:.82rem}
+.portal-emblem{width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 0 4px #b296d69a)}
+body[data-reduced-effects=true] .portal-emblem{filter:none}
+.rarity-badge{position:relative;isolation:isolate}
+.rarity-badge[data-rarity=Raro]::before,.rarity-badge[data-rarity=Épico]::before,.rarity-badge[data-rarity=Lendário]::before{
+  content:'';position:absolute;inset:-4px;z-index:-1;opacity:.25;background:var(--rarity-glow) center/contain no-repeat;pointer-events:none;
+}
+body[data-reduced-effects=true] .rarity-badge::before{display:none}
+.visual-effect{position:absolute;top:49%;left:50%;translate:-50% -50%;z-index:3;width:clamp(24px,13cqw,85px);height:auto;pointer-events:none;object-fit:contain}
+#world>.visual-effect{top:50%;z-index:3}
+.dialog-header .visual-effect{z-index:1;opacity:.8;left:45%;width:min(18vw,66px)}
+.damage-number.blocked{color:#adddf5;font-size:.9rem}
+.damage-number.mana-recovery{color:#a0dfff}
+.physical-arrow{position:absolute;left:0;top:0;z-index:3;width:40px;height:20px;pointer-events:none}
+.physical-arrow .flight-sprite{width:100%;height:100%;object-fit:contain;rotate:-42deg}
+.physical-bolt{width:29px;height:16px;filter:drop-shadow(0 0 2px #ccddf5)}
+.weapon-swing{position:absolute;left:45%;top:19%;z-index:2;width:67%;height:60%;object-fit:contain;pointer-events:none}
+.flail-swing{left:30%;transform-origin:75% 40%;filter:drop-shadow(0 0 4px #c88e5a)}
+.heavy-swing{left:54%;width:42%;top:32%}
+.spell-projectile[data-spell=esfera_arcana],.spell-projectile[data-spell=raio]{filter:drop-shadow(0 0 6px #96defc)}
+.spell-projectile[data-spell=magia_sombria]{filter:drop-shadow(0 0 6px #b365e4)}

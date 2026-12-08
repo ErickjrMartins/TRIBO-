@@ -1,3 +1,4 @@
+import {reducedEffects} from './visual-effects.js';
 import {missionNpc} from '../shared/missions.js';
 import {dungeonForRegion,dungeonInfo} from '../shared/dungeons.js';
 import {doorTexture} from './dungeon-art.js';
@@ -63,6 +64,16 @@ export class RegionalMap{
   private visible='';
   private requested=false;
   private ready=false;
+  private portalActive=false;
+  private portal?:Phaser.GameObjects.Image;
+  private portalLabel?:Phaser.GameObjects.Text;
+  private portalGlow?:Phaser.GameObjects.Image;
+
+  setPortalActive(active:boolean){
+    this.portalActive=active;
+    this.portal?.setAlpha(active?1:.65);
+    this.portalLabel?.setText(active?'Portal':'🔒 Portal');
+  }
   constructor(private scene:Phaser.Scene,private region:Region){}
 
   private requestArt(){
@@ -114,6 +125,11 @@ export class RegionalMap{
           sprite.setScale(Math.min(size/sprite.width,size/sprite.height));
           if(id==='boss'&&expansion) sprite.setY(y-20).setDepth(y-1);
           this.stations.push(sprite);
+          if(id==='portal'){
+            this.portal=sprite;
+            this.portalGlow=this.scene.add.image(x,y-4,'portal-glow').setDisplaySize(46,48).setDepth(y+1).setAlpha(.38);
+            this.stations.push(this.portalGlow);
+          }
         }
       }
       if(id!=='secret'&&!(id==='boss'&&expansion)){
@@ -121,8 +137,10 @@ export class RegionalMap{
         const label=this.scene.add.text(x,y+13,caption,
           {fontSize:'11px',color:'#ffe0a0',stroke:'#101b14',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
         this.stations.push(label);
+        if(id==='portal') this.portalLabel=label;
       }
     }
+    this.setPortalActive(this.portalActive);
   }
 
   update(view:{left:number;top:number;right:number;bottom:number}){
@@ -135,6 +153,8 @@ export class RegionalMap{
         for(const key of this.chunks.keys()) this.remove(key);
         for(const station of this.stations) station.destroy();
         this.stations=[];
+        this.portal=this.portalGlow=undefined;
+        this.portalLabel=undefined;
         this.visible='';
       }
       return;
@@ -142,6 +162,7 @@ export class RegionalMap{
     this.requestArt();
     if(!this.ready) return;
     if(!this.stations.length) this.createStations(region);
+    this.portalGlow?.setVisible(this.portalActive&&!reducedEffects());
     const col0=Math.max(0,Math.floor((view.left-left)/span)-1);
     const col1=Math.min(Math.ceil((region.width+coastMargin*2)/chunkSide)-1,Math.floor((view.right-left)/span)+1);
     const row0=Math.max(0,Math.floor((view.top-region.y*tile)/span)-1);

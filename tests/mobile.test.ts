@@ -1,3 +1,4 @@
+import {movement} from '../shared/movement.js';
 import {expansionRegions} from '../shared/expansion-regions.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -127,13 +128,18 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         const projectile=arena.locator('.spell-projectile[data-spell=fogo]');
         await projectile.waitFor();
         assert.match(await projectile.getAttribute('src')??'',/bola-de-fogo/);
-        const hitCenter=await page.waitForFunction(()=>{
-          const rect=document.querySelector('.spell-impact[data-spell=fogo]')?.getBoundingClientRect();
-          return rect&&rect.width>0&&rect.x+rect.width/2;
-        });
-        const center=await hitCenter.jsonValue();
-        assert.ok(typeof center==='number'&&foeGround&&center>foeGround.x&&center<foeGround.x+foeGround.width);
         let turn=(await (await firstCast).json()).result;
+        if(turn.feedback.some((event:{target:string;kind:string})=>event.target==='foe'&&event.kind==='hit')){
+          const hitCenter=await page.waitForFunction(()=>{
+            const rect=document.querySelector('.spell-impact[data-spell=fogo]')?.getBoundingClientRect();
+            return rect&&rect.width>0&&rect.x+rect.width/2;
+          });
+          const center=await hitCenter.jsonValue();
+          assert.ok(typeof center==='number'&&foeGround&&center>foeGround.x&&center<foeGround.x+foeGround.width);
+        }else{
+          await arena.locator('.damage-number.miss.outgoing').waitFor();
+          assert.equal(await arena.locator('.spell-impact').count(),0);
+        }
         let casts=1;
         for(let retry=0;retry<3&&!turn.reward;retry++){
           await arena.locator('.battle-log').filter({hasText:'Bola de Fogo errou Slime.'}).waitFor();
@@ -225,7 +231,6 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         assert.equal(await page.getByRole('progressbar',{name:/^(HP|MP)$/}).count(),0);
         await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
         await tapRelative(1,-1);
-        await page.getByRole('button',{name:'Aproximar-se'}).tap();
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         await arena.getByText('Barata Gigante · Nv. 8').waitFor();
         assert.match(await arena.locator('.foe img').getAttribute('src')??'',/11-/);
@@ -296,10 +301,14 @@ test('quatro inimigos cabem no celular e os danos aparecem em quem recebeu o gol
     const character=await page.request.post(base+'/api/player',{headers,data:{name:'Iara',class:'mago',female:true}});
     assert.ok(character.ok(),await character.text());
     const {x,y}=spawns[spawn];
-    for(const [revision,action] of [{action:'move',x,y},{action:'fight',spawn}].entries()){
-      const reply=await page.request.post(base+'/api/player/action',{headers,data:{revision,...action}});
-      assert.ok(reply.ok(),await reply.text());
-    }
+    const move=await page.request.post(base+'/api/player/action',{headers,data:{action:'move',x,y,approach:spawn,revision:0}});
+    assert.ok(move.ok(),await move.text());
+    const {result}=await move.json();
+    const early=await page.request.post(base+'/api/player/action',{headers,data:{action:'fight',spawn,revision:1}});
+    assert.equal(early.status(),400);
+    await new Promise(resolve=>setTimeout(resolve,result.path.length*movement.tileMs+35));
+    const fight=await page.request.post(base+'/api/player/action',{headers,data:{action:'fight',spawn,revision:1}});
+    assert.ok(fight.ok(),await fight.text());
     await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
     await page.goto(base!);
     const arena=page.getByRole('main',{name:'Batalha'});
@@ -365,7 +374,7 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     await page.touchscreen.tap(195+delta*Math.cos(-.38),422+delta*Math.sin(-.38)*.64);
     const first=await tilted;
     assert.equal(first.status(),200);
-    assert.deepEqual((await first.json()).save.state.pos,{x:4,y:9});
+    assert.deepEqual((await first.json()).result.path.at(-1),{x:4,y:9});
     await board.locator('xpath=self::*[@data-walking="false"]').waitFor();
     await angle.tap();
     await page.getByText('Vista inclinada à direita',{exact:true}).waitFor();
@@ -392,13 +401,15 @@ test('ângulo da câmera mantém o toque preciso e o mapa permite cruzar de biom
     assert.ok(entered.ok(),await entered.text());
     const {save,result}=await entered.json();
     assert.equal(save.state.level,1);
-    assert.equal(regionAt(save.state.pos),regions[0]);
+    assert.equal(regionAt(result.path.at(-1)),regions[0]);
     assert.equal(regionAt(result.path[0]),undefined);
     assert.ok(result.path.some((point:{x:number;y:number})=>regionAt(point)===regions[0]));
     const spawn=spawns.findIndex(entry=>entry.region===regions[0].id&&entry.index===3);
     const monster=spawns[spawn];
     const move=await page.request.post(base+'/api/player/action',{headers,data:{revision:save.revision,action:'move',x:monster.x,y:monster.y}});
     assert.ok(move.ok(),await move.text());
+    const {result:route}=await move.json();
+    await new Promise(resolve=>setTimeout(resolve,route.path.length*movement.tileMs+35));
     const battle=await page.request.post(base+'/api/player/action',{headers,data:{revision:save.revision+1,action:'fight',spawn}});
     assert.ok(battle.ok(),await battle.text());
     await page.reload();
@@ -1331,7 +1342,7 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
                       report.attackBottom=node.getBoundingClientRect().bottom;
                     }
                     if(node.matches('.physical-arrow')) report.arrow++;
-                    if(node.matches('.physical-slash')) report.slash++;
+                    if(node.matches('.weapon-swing')) report.slash++;
                   }
                 }
               });
@@ -1362,7 +1373,7 @@ test('arqueiros e guerreiros usam poses próprias, mantêm os pés no chão e vo
             const hp=state.battle!.hp;
             await attack.click();
             await page.waitForFunction(value=>Number(document.querySelector('#battle .boss-health progress')?.getAttribute('value'))<value,hp);
-            assert.equal(await arena.locator('.physical-action-art,.physical-arrow,.physical-slash').count(),0);
+            assert.equal(await arena.locator('.physical-action-art,.physical-arrow,.weapon-swing').count(),0);
           }finally{
             await context.close();
           }

@@ -54,7 +54,7 @@ const missionActions=new Set(['missionAccept','missionClaim','missionTrack','mis
   'missionCollect','missionBag','missionVisit']);
 type Award=(entry:RecoveryEntry)=>boolean;
 
-function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award,notifyUnlocks:(before:number)=>void){
+function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award){
   const {mission,record,progress}=view;
   insist(record&&record.claimedAt===undefined,'Recompensa indisponível.');
   if(mission.category!=='daily') insist(nearMissionIssuer(p,mission),'Aproxime-se do NPC para entregar a missão.');
@@ -78,7 +78,7 @@ function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award,n
   const before=p.level;
   p.gold+=mission.reward.gold;
   const levels=gainXp(p,mission.reward.xp);
-  notifyUnlocks(before);
+
   for(const [id,quantity] of missionRewardItems(mission,p.class)) award({kind:'stack',id,quantity});
   notes.push('Recompensa recebida · '+mission.name+' · +'+mission.reward.xp+' XP · +'+mission.reward.gold+' ouro');
   if(levels) notes.push('Você chegou ao nível '+p.level+'!');
@@ -87,7 +87,7 @@ function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award,n
 }
 
 export function applyMissionAction(p:Player,input:Record<string,unknown>,now:number,notes:string[],
-  award:Award,notifyUnlocks:(before:number)=>void){
+  award:Award){
   const {action,id}=input;
   if(typeof action!=='string'||!missionActions.has(action)) return false;
   insist(!p.battle&&!p.dungeon,'As missões podem ser gerenciadas no mapa.');
@@ -142,7 +142,7 @@ export function applyMissionAction(p:Player,input:Record<string,unknown>,now:num
     journal.records[key]={acceptedAt:now,progress:mission.objectives.map(()=>0)};
     notes.push('Missão aceita · '+mission.name);
   }else if(action==='missionClaim'){
-    claim(p,view,now,notes,award,notifyUnlocks);
+    claim(p,view,now,notes,award);
   }else if(action==='missionTrack'){
     const tracked=journal.tracked??=[];
     if(tracked.includes(key)) journal.tracked=tracked.filter(entry=>entry!==key);

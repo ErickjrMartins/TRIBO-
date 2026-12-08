@@ -1,3 +1,6 @@
+import {approachEncounter,cardinal,encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
+import {portalRequirement,portalStates} from '../shared/portals.js';
+import {burst,effectImage,effectPreference,feedbackEffect,preloadEffects,projectileFor,reducedEffects,setEffectsReduced} from './visual-effects.js';
 import {loginBackdrop} from './login-video.js';
 import {helpTopics,lessonTarget,tutorialUI} from './tutorial.js';
 import {classIntroductions,contextLessons,currentTutorialStep,difficultyLesson,difficultyNames,openingEnemy,type TutorialContext} from '../shared/tutorial.js';
@@ -52,7 +55,7 @@ import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon} from './item-i
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
-import {canUsePortal,isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
+import {isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -175,6 +178,7 @@ function inform(message:string){
   if(battleLog) battleLog.textContent=message;
 }
 function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:number,potions?:number){
+  serviceArrival=undefined;
   if(modal.open) modal.close();
   const heading=text('h2',title);
   heading.id='dialog-title';
@@ -213,11 +217,13 @@ async function run(action:()=>Promise<void>){
 }
 let targetEnemy:number|undefined;
 async function act(action:string,data:object={},after?:()=>void){
+  if(action!=='move') serviceArrival=undefined;
   await run(async()=>{
     const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
     const starting=action==='fight'||action==='dungeon'||action==='expeditionFight';
     const prepared=starting&&save?preloadHeroBattleArt(save.state):undefined;
-    const role=save?.state.class;
+    const beforeState=save?.state;
+    const role=beforeState?.class;
     const skillIndex='skill' in data&&typeof data.skill==='number'?data.skill:undefined;
     if(starting&&save){
       const starter='spawn' in data&&typeof data.spawn==='number'?data.spawn:
@@ -228,8 +234,11 @@ async function act(action:string,data:object={},after?:()=>void){
     const result=reply.result!;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
     if(potionAction(action)) gameAudio.play('pocao');
-    if(role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save)
+    if(role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save){
       playRelease(championAttackSound(save.state,action,skillIndex).release);
+      const caster=arena.querySelector('.hero .fighter-body');
+      if(caster&&skillsFor[role][skillIndex]?.effect?.kind==='guard') burst(caster,'bloqueio_escudo');
+    }
     if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,skillIndex,result.bossEnraged);
     else if(result.bossEnraged) gameAudio.play('furia',.65);
     await prepared;
@@ -237,7 +246,8 @@ async function act(action:string,data:object={},after?:()=>void){
     if(action==='fight'||action==='move') inform('');
     render(result.path);
     if(result.outcome==='Vitória'||result.outcome==='Derrota') gameAudio.play(result.outcome==='Vitória'?'vitoria':'derrota');
-    if(action==='missionClaim'||action==='claimQuest'||action==='regionClaim') gameAudio.play('missao_concluida');
+    if(action==='missionClaim'||action==='claimQuest'||action==='regionClaim'||
+      result.events.some(event=>event.startsWith('Nova viagem rápida desbloqueada'))) gameAudio.play('missao_concluida');
     if(action==='openChest'||result.treasure) gameAudio.play('bau_aberto');
     if(starting&&result.feedback.length&&!arena.hidden) void animateTurn(action,result.feedback);
     if(result.events.length) inform(result.events.join(' '));
@@ -245,6 +255,15 @@ async function act(action:string,data:object={},after?:()=>void){
     else if(result.treasure) showTreasure(result.treasure);
     else if(result.tutorial||result.context==='dungeon') showDungeonTutorial();
     else if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
+    if(beforeState&&save&&!save.state.battle){
+      const gained=save.state.level>beforeState.level;
+      const recovered=potionAction(action)||action==='rest'||action==='expeditionShrine';
+      if(gained) burst(result.reward?modal.querySelector('.dialog-header')??board:board,'subida_nivel');
+      else if(recovered){
+        if(save.state.hp>beforeState.hp) burst(board,'cura');
+        if(save.state.mp>beforeState.mp) burst(board,'recuperacao_mana');
+      }
+    }
     after?.();
   });
 }
@@ -556,32 +575,80 @@ function equipmentBreakdown(item:Item){
   return [...rows,...itemStats(item).map(([index,bonus])=>text('p',prefix+statLabel(index,bonus),'gain'))];
 }
 
-function walkToService(target:Point,open:()=>void,inside?:DungeonRun){
+function finishArrival(){
+  const open=serviceArrival;
+  serviceArrival=undefined;
+  open?.();
+}
+
+async function syncArrival(){
+  if(!save?.state.walking){finishArrival();return;}
+  if(working){window.setTimeout(()=>{if(board.dataset.walking==='false') void syncArrival();},45);return;}
+  const current=save;
+  let arrived=false;
+  await run(async()=>{
+    const reply=await api('/player');
+    if(save!==current||!reply.save) return;
+    save=reply.save;
+    const pending=save.state.walking;
+    render(pending?.path??[]);
+    if(reply.result?.events.length) inform(reply.result.events.join(' '));
+    arrived=!pending;
+  });
+  if(arrived) finishArrival();
+}
+
+async function walkTo(target:Point,open?:()=>void,approach?:number){
+  if(!save) return;
+  if(working){
+    serviceArrival=undefined;
+    return;
+  }
+  if(modal.open) modal.close();
+  serviceArrival=open;
+  const before=save.revision;
+  await act('move',{...target,approach});
+  if(save?.revision===before){serviceArrival=undefined;return;}
+  if(board.dataset.walking!=='true'&&!save?.state.walking) finishArrival();
+}
+
+function stopWalkIfMoving(){
+  if(board.dataset.walking==='true'||save?.state.walking) stopWalk();
+}
+
+function stopWalk(){
+  serviceArrival=undefined;
+  if(working||!save) return;
+  scene?.stopWalking();
+  board.dataset.walking='false';
+  void act('stopWalk');
+}
+
+function walkToService(target:Point,open:()=>void,inside?:DungeonRun,beside=false){
   const p=save?.state;
-  if(!p||working||serviceArrival) return;
+  if(!p||working) return;
   if(p.battle||p.dungeon&&!inside){
     inform('Termine a batalha ou saia da masmorra primeiro.');
     return;
   }
   const position=(state:Player)=>inside?state.dungeon?.run?.pos??inside.pos:state.pos;
-  if(distance(position(p),target)<=1){
-    if(board.dataset.walking==='true') serviceArrival=open;
-    else open();
+  const arrived=()=>{
+    if(!save||!inRange(position(save.state),target)||beside&&!distance(position(save.state),target)) return;
+    open();
+  };
+  if(inRange(position(p),target)&&(!beside||distance(position(p),target))&&!p.walking&&board.dataset.walking!=='true'){
+    serviceArrival=undefined;
+    arrived();
     return;
   }
   let destination=target;
   if(inside){
-    const route=[{x:target.x,y:target.y+1},{x:target.x-1,y:target.y},{x:target.x+1,y:target.y},{x:target.x,y:target.y-1}]
-      .map(point=>dungeonRoute(inside,point)).filter(path=>path.length).sort((a,b)=>a.length-b.length)[0];
-    if(!route){inform('Escolha um caminho livre até o objeto.');return;}
-    destination=route[route.length-1];
-  }
-  if(modal.open) modal.close();
-  void act('move',destination,()=>{
-    if(!save||distance(position(save.state),target)>1) return;
-    if(board.dataset.walking==='true') serviceArrival=open;
-    else open();
-  });
+    const path=cardinal(target).map(point=>dungeonRoute(inside,point))
+      .filter(path=>path.length).sort((a,b)=>a.length-b.length)[0];
+    if(!path){serviceArrival=undefined;inform('Escolha um caminho livre até o objeto.');return;}
+    destination=path[path.length-1];
+  }else if(!distance(p.pos,target)&&p.walking){stopWalk();return;}
+  void walkTo(destination,arrived);
 }
 
 function openInn(title:string,target:Point){
@@ -898,7 +965,7 @@ function worldMap(){
         const entrance=mapEntrance(region);
         if(distance(save!.state.pos,entrance)===0) return;
         modal.close();
-        void act('move',entrance);
+        void walkTo(entrance);
       },'secondary');
       enter.setAttribute('aria-label','Caminhar até '+region.name);
       card.append(enter);
@@ -912,25 +979,24 @@ function travelPortal(){
   const p=save!.state;
   const current=regionAt(p.pos);
   const origin=current?spot(current,'portal'):worldPortal;
-  const close=distance(p.pos,origin)<=1;
-  const destinations=mapRegions.filter(region=>region!==current&&canUsePortal(region,p.level,p.world?.portals));
+  if(!inRange(p.pos,origin)||p.walking||board.dataset.walking==='true'){
+    walkToService(origin,travelPortal);
+    return;
+  }
   const cards=text('div','','world-list');
-  if(!current&&!destinations.length) cards.append(text('p','Descubra um portal a pé ou alcance o nível recomendado.'));
-  else if(!close) cards.append(button('Ir ao portal de viagem',()=>{
-    modal.close();
-    void act('move',origin,travelPortal);
-  }));
   if(current){
     const home=button('Viajar ao Vale do Freixo',()=>{modal.close();void act('travel',{region:'vale'});},'secondary');
-    home.disabled=!close;
     cards.append(home);
   }
-  for(const region of destinations){
-    const card=text('article','','world-card');
-    card.append(text('strong',region.name));
-    const travel=button('Viajar',()=>{modal.close();void act('travel',{region:region.id});},'secondary');
-    travel.disabled=!close;
-    card.append(travel);
+  for(const state of portalStates(p)){
+    const {region,unlocked,requiredBoss}=state;
+    if(region===current) continue;
+    const card=text('article','','world-card portal-option '+(unlocked?'portal-active':'portal-locked'));
+    const heading=text('strong',region.name);
+    if(unlocked){
+      card.append(effectImage('portal','portal-emblem'),heading,
+        button('Viajar',()=>{modal.close();void act('travel',{region:region.id});},'secondary'));
+    }else card.append(text('span','🔒','portal-lock'),heading,text('p',portalRequirement(requiredBoss!,region.name)));
     cards.append(card);
   }
   show('Portal de viagem',[cards,button('Mapa-múndi',worldMap,'secondary')]);
@@ -941,12 +1007,8 @@ function regionalService(id:Service,destination?:Region){
   const p=save.state;
   const current=regionAt(p.pos);
   if(id==='portal'){
-    if(destination&&destination!==current){
-      show('Portal · '+destination.name,[button('Ir a pé',()=>{
-        modal.close();
-        void act('move',spot(destination,'portal'),travelPortal);
-      })]);
-    }else travelPortal();
+    const region=destination??current;
+    walkToService(region?spot(region,'portal'):worldPortal,travelPortal);
     return;
   }
   const region=destination??current;
@@ -965,7 +1027,7 @@ function regionalService(id:Service,destination?:Region){
   if(isExpansion(region)) return;
   if(distance(p.pos,target)>1){
     show(title,[text('p','Aproxime-se para interagir.'),button('Aproximar-se',()=>{
-      modal.close();void act('move',target,()=>regionalService(id));
+      walkToService(target,()=>regionalService(id));
     })]);
     return;
   }
@@ -1031,7 +1093,7 @@ function showVictory(reward:Reward,events:string[]){
   if(reward.firstBossVictory) notes.unshift(text('p','Primeira vitória · +50% de XP e ouro','gain'));
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
-  for(const event of events.filter(event=>event.includes('Mochila cheia')||event.startsWith('Portal liberado'))) notes.push(text('p',event));
+  for(const event of events.filter(event=>event.includes('Mochila cheia')||event.startsWith('Nova viagem rápida desbloqueada'))) notes.push(text('p',event));
   if(reward.recovery?.length){
     const names=[...new Set(reward.recovery.map(entry=>entry.kind==='equipment'?entry.item.name:stackDefinition(entry.id)!.name))];
     notes.push(text('small','Na caixa: '+names.join(', ')),button('Abrir caixa de recuperação',recoveryBox,'secondary'));
@@ -1574,7 +1636,7 @@ function inspectDungeonObject(id:DungeonInteract){
     }else{
       show('Portal de saída',[perform('Voltar ao mapa','expeditionExit')],'Voltar');
     }
-  },run);
+  },run,id==='enemy');
 }
 
 function dungeonDialog(title:string,stages:readonly number[],level:number){
@@ -1643,21 +1705,48 @@ function encounterArt(id:number){
 }
 
 function inspect(id:number){
-  if(!save||working) return;
+  const player=save?.state;
+  if(!player||working||player.battle||player.dungeon) return;
+  serviceArrival=undefined;
+  const enemy=spawnPosition(player,id);
+  if(!encounterAvailable(player,id,serverNow())){
+    inform('O inimigo está retornando. Volte mais tarde.');
+    return;
+  }
+  if(nearEncounter(player,id)&&distance(player.pos,enemy)>0&&!player.walking&&board.dataset.walking!=='true'){
+    showEncounter(id);
+    return;
+  }
+  const path=approachEncounter(player,id);
+  if(!path.length&&!(player.walking&&nearEncounter(player,id))){
+    inform('Não há um caminho livre para se aproximar deste inimigo.');
+    return;
+  }
+  void walkTo(path.at(-1)??player.pos,()=>{
+    if(!save||!encounterAvailable(save.state,id,serverNow())||!nearEncounter(save.state,id)){
+      inform('O inimigo mudou de lugar ou ficou indisponível.');
+      return;
+    }
+    showEncounter(id);
+  },id);
+}
+
+function showEncounter(id:number){
+  const player=save!.state;
   const spawn=spawns[id];
-  const player=save.state;
   const rank=spawnRank(player,id);
   const m=encounter(id,rank);
-  const position=spawnPosition(player,id);
-  const gap=distance(player.pos,position);
-  const fight=button(gap<=1?'Enfrentar':'Aproximar-se',()=>{
+  const fight=button('Enfrentar',()=>{
     modal.close();
-    if(gap<=1) void act('fight',{spawn:id});
-    else void act('move',position).then(()=>inspect(id));
+    if(!save||!encounterAvailable(save.state,id,serverNow())||!nearEncounter(save.state,id)){
+      inform('O inimigo precisa estar disponível, na mesma região e ao alcance.');
+      return;
+    }
+    void act('fight',{spawn:id});
   });
   if(openingEnemy(player,id)) lessonTarget(fight,'fight');
   const difficultyNotes=()=>{
-    if(gap<=1&&currentTutorialStep(player.tutorial)==='difficulty'&&(player.respawn[id]??0)<=serverNow()){
+    if(currentTutorialStep(player.tutorial)==='difficulty'&&(player.respawn[id]??0)<=serverNow()){
       addLessonToDialog('difficulty','Comparei a dificuldade',[difficultyNames,difficultyLesson],id);
     }
   };
@@ -1666,7 +1755,7 @@ function inspect(id:number){
   portrait.className='encounter-art';
   const boss=m.tier==='boss';
   const party=encounterParty(id).map(member=>encounter(member,spawnRank(player,member)));
-  const heroProfile=playerCombat(save.state);
+  const heroProfile=playerCombat(player);
   const enemyProfile=enemyCombat(m);
   const odds=text('p','Seus golpes: '+oddsLabel(strikeChances(heroProfile,enemyProfile))
     +' | '+m.name+': '+oddsLabel(strikeChances(enemyProfile,heroProfile)));
@@ -1689,7 +1778,7 @@ function inspect(id:number){
   const rewards=[m.xp+' XP',m.gold+' ouro',...(material?[bossMaterials[material].name]:[]),
     boss&&!spawn.challenge?'equipamento garantido':'chance de equipamento'];
   const available=(player.respawn[id]??0)<=serverNow();
-  const contextual=gap<=1&&available?category==='elite'?'elite':specialEncounter?'boss':undefined:undefined;
+  const contextual=available?category==='elite'?'elite':specialEncounter?'boss':undefined:undefined;
   const notes=[portrait,info,text('p',rewards.join(' · ')),odds,...(contextual?contextHelp(contextual,id):[])];
   if(specialEncounter&&gapInLevels>=5) notes.push(text('p',
     'Atenção! Este inimigo é mais poderoso que seu campeão. Melhore seu nível e equipamentos antes de enfrentá-lo.','enemy-warning'));
@@ -1746,18 +1835,23 @@ function onAnimationCue(element:Element,animation:Animation,at:number,play:()=>v
 async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true){
   const stage=arena.querySelector('.battle-stage');
   if(!stage) return;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced=reducedEffects();
   const animations:Promise<unknown>[]=[];
   const player=save?.state;
   const role=player?.class;
   const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
-  const struck=feedback.find(event=>event.target==='foe')?.enemy;
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
   const heroSound=player?championAttackSound(player,action,skillIndex):undefined;
   const release=()=>{if(heroSound) playRelease(heroSound.release);};
-  const heroImpact=(event:TurnFeedback)=>{if(heroSound) playImpact(event,heroSound.impact);};
+  const contact=(event:TurnFeedback,sound:Sound)=>{
+    playImpact(event,sound);
+    const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
+    const effect=feedbackEffect(event,sound);
+    if(target&&effect) burst(target,effect);
+  };
+  const heroImpact=(event:TurnFeedback)=>{if(heroSound) contact(event,heroSound.impact);};
   const heard=new Set<TurnFeedback>();
   const projectileImpact=()=>{
     for(const event of hitEvents){
@@ -1766,48 +1860,47 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     }
   };
   const physical=!reduced&&!rage&&offensive&&player&&player.class!=='mago'
-    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>event.enemy!),release)
+    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
     :undefined;
   if(physical) animations.push(physical.finished);
-  if(rage) release();
+  if(rage){
+    release();
+    const caster=stage.querySelector('.hero .fighter-body');
+    if(caster) burst(caster,'furia');
+  }
   if(!reduced&&rage&&role){
-    const targets=feedback.flatMap(event=>event.target==='foe'&&event.kind!=='heal'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
+    const targets=feedback.flatMap(event=>event.target==='foe'&&event.kind==='hit'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
     await animateFury(stage,role,[...new Set(targets)]);
     if(stage.isConnected) projectileImpact();
-  }else if(!reduced&&offensive&&role==='mago'){
-    if(!(action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck,{release,impact:projectileImpact}))){
-      release();
-      const projectile=text('span','','combat-projectile '+role);
-      const area=stage.getBoundingClientRect();
-      const from=stage.querySelector('.hero .fighter-art')?.getBoundingClientRect();
-      const to=foeBody(struck)?.querySelector('.fighter-art')?.getBoundingClientRect();
-      const center=(rect:DOMRect|undefined,defaultX:string)=>rect?
-        {left:rect.left-area.left+rect.width/2+'px',top:rect.top-area.top+rect.height/2+'px'}:{left:defaultX};
-      stage.append(projectile);
-      animations.push(projectile.animate([
-        {...center(from,'24%'),opacity:0,scale:.65},{opacity:1,offset:.17},
-        {...center(to,'75%'),opacity:.8,scale:1.3},
-      ],{duration:240,fill:'forwards'}).finished.then(()=>{if(stage.isConnected) projectileImpact();}).catch(()=>{}).finally(()=>projectile.remove()));
-    }
+  }else if(!reduced&&offensive&&role==='mago'&&heroSound){
+    const element=projectileFor(heroSound.impact);
+    await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
+      release:()=>{if(index===0) release();},
+      impact:()=>{heroImpact(event);heard.add(event);},
+    })));
   }
   const projectileInMotion=!reduced&&!rage&&offensive&&role==='mago';
   const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect);
   const strikes=feedback.length-retaliation.length;
   const retaliationDelay=physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
   const animatedCounters=new Set<TurnFeedback>();
-  if(bossEnraged) gameAudio.play('furia',.65);
+  if(bossEnraged){
+    gameAudio.play('furia',.65);
+    const boss=foeBody();
+    if(boss) burst(boss,'furia');
+  }
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
     if(!attacker) continue;
     const delay=retaliationDelay+index*125;
     const duration=200;
-    const contact=.42;
+    const hitAt=.42;
     const motion=attacker.animate([
-      {translate:'0'},{translate:'-17px 0',offset:contact},{translate:'0'},
+      {translate:'0'},{translate:'-17px 0',offset:hitAt},{translate:'0'},
     ],{duration,delay,easing:'ease-in-out'});
     const sound=enemyAttackSound(event.enemy,event.attackStyle);
     if(event.strikeStart!==false) onAnimationCue(attacker,motion,delay,()=>playRelease(sound.release));
-    onAnimationCue(attacker,motion,delay+duration*contact,()=>playImpact(event,sound.impact));
+    onAnimationCue(attacker,motion,delay+duration*hitAt,()=>contact(event,sound.impact));
     animatedCounters.add(event);
     animations.push(motion.finished.catch(()=>{}));
   }
@@ -1817,12 +1910,15 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     const hitIndex=hitEvents.indexOf(event);
     const counterIndex=retaliation.indexOf(event);
     const delay=physical&&hitIndex>=0?physical.impacts[hitIndex]:
-      physical&&counterIndex>=0?retaliationDelay+counterIndex*125:
+      counterIndex>=0&&!reduced?retaliationDelay+counterIndex*125+84:
       physical?retaliationDelay:
       rage&&event.target==='foe'?(event.effect?140:20):index*115;
-    const label=event.kind==='miss'?'Errou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR');
+    const label=event.kind==='miss'?'Esquivou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR')+
+      (event.resource==='mp'?' MP':event.blocked?' · Bloqueio':'');
     const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
-      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:''));
+      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:'')+
+      (event.resource==='mp'?' mana-recovery':event.blocked?' blocked':''));
+    if(event.resource==='mp') floating.setAttribute('aria-label','Mana recuperada '+event.amount);
     if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
     if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
     if(event.effect==='bleed') floating.setAttribute('aria-label','Dano de sangramento '+event.amount);
@@ -1836,8 +1932,12 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
       {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
     ],{duration:reduced?260:575,delay,fill:'both'});
-    if(!heard.has(event)&&!animatedCounters.has(event)&&!(hitIndex>=0&&projectileInMotion)&&
-      !(event.kind==='heal'&&event.target==='hero'&&potionAction(action))){
+    if(event.kind==='heal'&&event.target==='hero'&&potionAction(action)){
+      onAnimationCue(target,number,delay,()=>{
+        const effect=feedbackEffect(event,'pocao');
+        if(effect) burst(target,effect);
+      });
+    }else if(!heard.has(event)&&!animatedCounters.has(event)&&!(hitIndex>=0&&projectileInMotion)){
       onAnimationCue(target,number,delay,()=>{
         if(hitIndex>=0){
           if(!physical&&!rage) release();
@@ -1845,7 +1945,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         }else{
           const sounds=enemyAttackSound(event.enemy,event.attackStyle);
           if(counterIndex>=0&&event.strikeStart!==false) playRelease(sounds.release);
-          playImpact(event,counterIndex>=0?sounds.impact:'dano');
+          contact(event,counterIndex>=0?sounds.impact:'dano');
         }
       });
     }
@@ -2100,7 +2200,18 @@ function openHelp(){
   show('Tutorial e Ajuda',[topics,replay,button('Voltar ao menu',openMapMenu,'secondary')]);
 }
 
+function visualSettings(){
+  const label=text('label','','audio-mute');
+  const checkbox=document.createElement('input');
+  checkbox.type='checkbox';
+  checkbox.checked=effectPreference();
+  checkbox.onchange=()=>setEffectsReduced(checkbox.checked);
+  label.append(checkbox,text('span','Reduzir efeitos visuais'));
+  show('Efeitos visuais',[label,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
 function openMapMenu(){
+  stopWalkIfMoving();
   const inExpedition=Boolean(save?.state.dungeon?.run);
   show('Menu do mapa',[
     ...(inExpedition?[]:[button('Mapa-múndi',worldMap,'secondary')]),
@@ -2108,6 +2219,7 @@ function openMapMenu(){
     button('História de Eldrath',()=>openStory(),'secondary'),
     ...(inExpedition?[]:[button('Descobertas',openExplorationLog,'secondary')]),
     button('Configurações de áudio',audioSettings,'secondary'),
+    button('Efeitos visuais',visualSettings,'secondary'),
     button('Tutorial e Ajuda',openHelp,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
@@ -2173,17 +2285,20 @@ function render(path:Point[]=[]){
     screen.replaceChildren(hud);
   }
   if(!scene){
+    preloadEffects();
     board.setAttribute('aria-busy','true');
     scene=new World();
     scene.onMove=pt=>{
-      if(serviceArrival) return;
+      serviceArrival=undefined;
       const run=save?.state.dungeon?.run;
       if(run){
-        if(dungeonRoute(run,pt).length) void act('move',pt);
+        if(dungeonRoute(run,pt).length) void walkTo(pt);
+        else stopWalkIfMoving();
         return;
       }
-      if(!areaAt(pt)){inform('Fim da área explorável.');return;}
-      if(save&&distance(save.state.pos,pt)) void act('move',pt);
+      if(!areaAt(pt)){stopWalkIfMoving();inform('Fim da área explorável.');return;}
+      if(save&&(save.state.walking||distance(save.state.pos,pt))) void walkTo(pt);
+      else stopWalkIfMoving();
     };
     scene.onMonster=inspect;
     scene.onDungeonObject=inspectDungeonObject;
@@ -2195,15 +2310,15 @@ function render(path:Point[]=[]){
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
     scene.onWalk=moving=>{
       board.dataset.walking=String(moving);
-      if(!moving&&serviceArrival){
-        const open=serviceArrival;
-        serviceArrival=undefined;
-        open();
-      }
+      if(!moving) void syncArrival();
+    };
+    scene.onPose=(pose,frame)=>{
+      board.dataset.pose=pose;
+      board.dataset.walkFrame=String(frame);
     };
     scene.onReady=()=>{
       ready=true;
-      if(save&&!save.state.battle) scene?.updateState(save.state,[],serverNow());
+      if(save&&!save.state.battle) scene?.updateState(save.state,save.state.walking?.path??[],serverNow());
       board.setAttribute('aria-busy','false');
       scene?.scale.refresh();
     };
@@ -2256,7 +2371,8 @@ function render(path:Point[]=[]){
     shortcuts.append(shortcut);
   }
   shortcuts.prepend(character);
-  controls.replaceChildren(shortcuts,camera);
+  const stop=button('Parar caminhada',stopWalk,'secondary stop-walk');
+  controls.replaceChildren(shortcuts,camera,stop);
   const tracker=!p.dungeon&&renderMissionTracker(p);
   if(tracker) controls.prepend(tracker);
   if(!expedition&&!tracker&&p.quest&&!p.quest.claimed){

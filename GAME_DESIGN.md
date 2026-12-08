@@ -1442,7 +1442,7 @@ Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes dur
 INICIE O DESENVOLVIMENTO.
 ## Expansão do mapa-múndi
 
-O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
+O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e segue a cadeia de chefões regionais descrita no Prompt 18.
 
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento. Quando a mochila está cheia, a peça vai para a caixa de recuperação. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
 
@@ -1463,7 +1463,7 @@ O Vale do Freixo, a Vila do Freixo, o Bosque Ocidental e as Ruínas do Freixo j�
 | Pântano Sombrio | 15 a 20 | Duas entradas ao sul dos campos da Floresta Esmeralda | Canal de água profunda, duas pontes de madeira, caminhos de terra e ruínas |
 | Cemitério das Almas | 30 a 40 | Duas entradas ao sul dos campos das Montanhas do Gelo Eterno | Caminhos de pedra, cercas, sepulturas, árvores mortas e cripta fechada |
 
-As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a entrada** nas novas regiões. O nível recomendado é exibido nas placas, no mapa-múndi e ao chegar. A viagem rápida segue a liberação por nível ou descoberta do portal. Cada povoado tem um ponto de chegada junto ao portal, mercador, hospedaria e ferreiro.
+As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a entrada** nas novas regiões. O nível recomendado é exibido nas placas, no mapa-múndi e ao chegar. A viagem rápida segue a cadeia de chefões regionais. Cada povoado tem um ponto de chegada junto ao portal, mercador, hospedaria e ferreiro.
 
 O descanso e as caminhadas mantêm o saldo de Fúria. Os locais para missões, monstros, chefões e masmorras ficam identificados e reservados. A construção e o NPC do ferreiro usam o visual de Dorian em todos os povoados. Os sete ferreiros regionais ficam em suas estações, com o mesmo atendimento de comércio, aprimoramento e encaixe.
 
@@ -1636,3 +1636,13 @@ A tela de login exibe os seis campeões com os vídeos oficiais na proporção 9
 Um campeão novo recebe a opção de iniciar ou pular o tutorial. As 16 etapas usam as ações já disponíveis no jogo. Depois de conversa e combate, o guia ensina mochila, equipamentos, poções, hospedaria, ferreiro, missões, dificuldade e coleta. O jogo registra as etapas concluídas e ignoradas. A conclusão paga 30 ouro uma vez por campeão. O guia contextual aparece quando o jogador alcança livros compatíveis, elites, minibosses, chefões e masmorras.
 
 Em **Menu → Tutorial e Ajuda**, o jogador pode abrir os 13 assuntos de referência e confirmar uma repetição do tutorial. Campeões de versões anteriores podem usar a ajuda no mesmo menu. O tutorial usa os atributos comuns do jogo desde a primeira batalha. Consulte o [relatório do Prompt 17](PROMPT_17_RELATORIO.md).
+
+## Prompt 18/24 · Caminhada, encontros próximos e portais
+
+Os seis campeões usam quatro direções no mapa. Cada ciclo tem seis fases com braços, botas e tecido derivados das vistas oficiais. O perfil original também fornece o lado espelhado. O passo ocupa 105 ms por tile e a última vista permanece ao parar. Toque ou clique em outro destino para recalcular a rota. O botão **Parar caminhada** encerra a marcha e cancela a interação pendente.
+
+Selecionar um monstro faz o campeão caminhar até um tile livre ao lado dele. A ficha abre quando o servidor confirma a chegada. A distância máxima é um tile ortogonal na mesma região. A seleção de um inimigo distante de outro bioma usa os caminhos terrestres. Chefões e minibosses continuam com suas confirmações e indicadores de dificuldade.
+
+A viagem rápida progride por Vale do Freixo, Floresta Esmeralda, Pântano Sombrio, Floresta do Esquecimento, Montanhas do Gelo Eterno, Cemitério das Almas, Terras da Cinza e Reino das Sombras. Cada destino exige o chefe da região imediatamente anterior e todos os requisitos anteriores. O portal do povoado escolhido deve estar ao alcance. O retorno ao Vale fica disponível a partir dos outros portais. As travessias a pé permanecem abertas com os avisos de dificuldade atuais.
+
+Golpes, projéteis, impactos e indicadores usam os eventos do turno. Brilhos de raridade, portais e partículas de bioma usam a arte fornecida. Em **Menu → Efeitos visuais**, o jogador pode reduzir o brilho e as partículas. A preferência do sistema por movimento reduzido também é respeitada. Consulte o [relatório do Prompt 18](PROMPT_18_RELATORIO.md).

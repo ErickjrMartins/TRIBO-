@@ -145,3 +145,9 @@ Os PNGs de baús e descoberta reutilizam o conjunto de masmorras disponível. Os
 ## Prompt 17 · Vídeos oficiais de login
 
 `client/login-art/` contém os dois MP4 H.264 de 720 × 1280 e 24 fps, e o PNG de prévia enviados no ZIP. Os MP4 são utilizados byte a byte como recebidos. O PNG `TRIBO_Login_6_Campeoes_Ultimo_Quadro.png` foi extraído do fim da abertura para a troca de vídeo. A prévia é a alternativa para carregamento, movimento reduzido e falha do vídeo inicial.
+
+## Prompt 18 · Caminhada e efeitos visuais
+
+As sequências são montadas no navegador a partir das vistas oficiais em `client/art/`. Cada vista gera seis quadros transparentes de 104 × 96 no atlas do campeão em uso. Frente e costas possuem ciclos próprios. Direita e esquerda reaproveitam o perfil validado para a classe. Os cajados equipados continuam selecionando a arte correspondente. A vista parada permanece no tamanho original do mapa.
+
+Os 18 PNGs do ZIP de efeitos, todos de 264 × 264 com transparência, ficam em `client/effects-art/`. `client/visual-effects.ts` seleciona efeitos por evento de turno e preferência visual. Fogo e gelo reaproveitam os projéteis de batalha existentes com efeitos de impacto adicionais.

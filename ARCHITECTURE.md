@@ -51,3 +51,9 @@ A mesma definição de item atende mochila, lojas, combate, forja, diário e rec
 `shared/tutorial.ts` define as 16 etapas, a elegibilidade do encontro inicial e os textos de ajuda. `server/tutorial.ts` registra etapas após ações bem-sucedidas, valida consultas e habilita a conclusão única. A propriedade opcional `tutorial` faz parte do estado do campeão e usa o controle de revisões existente de `/api/player/action`. Campeões anteriores mantêm seu estado. A criação no servidor oferece o tutorial aos campeões novos.
 
 `client/login-video.ts` controla o uso dos vídeos oficiais, o primeiro quadro do loop, a contingência estática e a liberação das duas mídias. Os vídeos ficam sem áudio e o mesmo gerenciador coordena a trilha de exploração e a de batalha.
+
+## Movimento temporizado e viagem rápida
+
+`shared/movement.ts` configura a duração por tile, direção e alcance. `server/walking.ts` guarda o caminho validado e seu horário de partida por personagem. As consultas e ações aplicam os tiles cujo tempo já passou, incluindo seus eventos de exploração e missão. Uma rota nova começa na última posição alcançada. As ações concorrentes seguem o controle de revisão do salvamento. O mapa interpola pelo tempo do Phaser e usa as vistas originais no atlas de caminhada.
+
+`shared/portals.ts` deriva os destinos da cadeia de vitórias regionais e grava `world.fastTravel`. A migração considera o histórico identificável do chefão. A interface usa a mesma configuração do servidor. O portal do Vale recebe retornos e as regras das rotas terrestres permanecem separadas.

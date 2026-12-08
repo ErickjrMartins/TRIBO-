@@ -1,3 +1,4 @@
+import {portalProgression} from '../shared/portals.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {arrival,regionAt,regions,services,spot,worldPortal,type Service} from '../shared/regions.js';
@@ -33,12 +34,13 @@ test('entrada, comércio, coleta, forja e baús respeitam acesso e persistem por
     p.pos={...worldPortal};
     p.level=region.level-1;
     p.world={unlocked:[region.id]};
-    assert.throws(()=>apply(p,{action:'travel',region:region.id}),/exige nível/);
+    assert.throws(()=>apply(p,{action:'travel',region:region.id}),/Derrote/);
     assert.deepEqual(p.pos,worldPortal);
     p.level=region.level;
+    p.challengeLog=Object.fromEntries(portalProgression.map(gate=>[gate.boss,{wins:1,firstVictory:1,lastDefeated:1,availableAt:0}]));
     apply(p,{action:'travel',region:region.id});
     assert.deepEqual(p.pos,arrival(region));
-    assert.ok(p.world?.portals?.includes(region.id));
+    assert.ok(p.world?.fastTravel?.includes(region.id));
     assert.throws(()=>apply(p,{action:'forge',id:p.items[0].id}),/Aproxime-se/);
     p.pos=spot(region,'collect');
     apply(p,{action:'collectRegion'},Math.random,100);
@@ -106,10 +108,10 @@ test('explorador de nível 1 caminha pelo mundo, mas enfrenta inimigos mais fort
   assert.deepEqual(p.pos,portal);
   assert.equal(p.level,1);
   assert.deepEqual([...new Set(walk.path.flatMap(step=>regionAt(step)?.id??[]))],regions.map(region=>region.id));
-  assert.ok(p.world?.portals?.includes(last.id));
+  assert.deepEqual(p.world?.fastTravel??[],[]);
   apply(p,{action:'travel',region:'vale'});
-  apply(p,{action:'travel',region:last.id});
-  assert.deepEqual(p.pos,arrival(last));
+  assert.throws(()=>apply(p,{action:'travel',region:last.id}),/Derrote/);
+  apply(p,{action:'move',...portal});
   const firstEnemies=regions.map(region=>spawns.findIndex(spawn=>spawn.region===region.id&&spawn.index===0));
   const strength=firstEnemies.map(id=>encounter(id).atk);
   assert.ok(strength.every((power,index)=>index===0||power>strength[index-1]));

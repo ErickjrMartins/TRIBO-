@@ -20,7 +20,6 @@ export const isExpansion=(region:Region):region is typeof expansionRegions[numbe
 export const mapRegions:readonly Region[]=[...regions,...expansionRegions].sort((a,b)=>a.level-b.level);
 export const recommendedRange=(region:Region)=>isExpansion(region)?region.levelRange:String(region.level);
 export const mapEntrance=(region:Region)=>isExpansion(region)?expansionGate(region):arrival(region);
-export const canUsePortal=(region:Region,level:number,visited?:MapRegionId[])=>level>=region.level||Boolean(visited?.includes(region.id));
 export const worldMapVersion=2;
 export const coastMargin=3;
 const seam=(y:number)=>Math.round(2*Math.sin(y/7)+Math.sin(y/3));
@@ -115,4 +114,4 @@ export const creatureSpawns=[
   })))),
 ];
 export const regionalDungeon=(r:EncounterRegion)=>[0,1,2,4,5].map(i=>10+regions.indexOf(r)*6+i);
-export type RegionProgress={unlocked?:MapRegionId[];portals?:MapRegionId[];mapVersion?:number;bosses?:RegionId[];chests?:string[];resources?:Partial<Record<RegionId,number>>;gathered?:Partial<Record<RegionId,number>>;quests?:Partial<Record<RegionId,{kills:number;claimed:boolean}>>};
+export type RegionProgress={fastTravel?:MapRegionId[];unlocked?:MapRegionId[];portals?:MapRegionId[];mapVersion?:number;bosses?:RegionId[];chests?:string[];resources?:Partial<Record<RegionId,number>>;gathered?:Partial<Record<RegionId,number>>;quests?:Partial<Record<RegionId,{kills:number;claimed:boolean}>>};

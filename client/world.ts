@@ -1,3 +1,8 @@
+import {drawWeather} from './weather.js';
+import {effectURL,reducedEffects} from './visual-effects.js';
+import {portalStates} from '../shared/portals.js';
+import {directionBetween,movement,type Direction} from '../shared/movement.js';
+import {buildWalkAtlas,directionalPose,walkFrameAt,walkOrigin} from './walking-art.js';
 import {currentTutorialStep,openingEnemy} from '../shared/tutorial.js';
 import {explorePoints,resourcePoints,type ExplorePoint} from '../shared/exploration.js';
 import {preloadResources,resourceTexture} from './exploration-art.js';
@@ -98,7 +103,17 @@ export class World extends Phaser.Scene {
   private tutorialMarker?:Phaser.GameObjects.Text;
   private missionSignature='';
   private playerShadow?:Phaser.GameObjects.Ellipse;
-  private moving?:Phaser.Tweens.TweenChain;
+  private motion?:{trail:Point[];at:number;elapsed:number;from:Point};
+  private facing:Direction='down';
+  private stride=0;
+  private playerKey='';
+  private weather?:Phaser.GameObjects.Graphics;
+  private weatherTime=0;
+  private portalGlow?:Phaser.GameObjects.Image;
+  private warriorFlip=false;
+  private activeAtlas=new Set<string>();
+  private poseSignature='';
+  onPose=(state:string,frame:number)=>{};
   private visibleSpawns=new Map<number,Point>();
   private enemyLayout='';
   private interior?:DungeonRun;
@@ -132,6 +147,7 @@ export class World extends Phaser.Scene {
     this.load.image('freixo-camp',campArt);
     this.load.image('freixo-shop',shopArt);
     this.load.image('freixo-crypt',cryptArt);
+    this.load.image('portal-glow',effectURL('portal'));
   }
   create(){
     this.makeGrassTexture();
@@ -222,6 +238,7 @@ export class World extends Phaser.Scene {
     }
     const portal=center(worldPortal);
     this.add.image(portal.x,portal.y,'freixo-crypt').setDisplaySize(30,35).setDepth(portal.y);
+    this.portalGlow=this.add.image(portal.x,portal.y-2,'portal-glow').setDisplaySize(32,37).setDepth(portal.y+1).setAlpha(.38);
     this.add.text(portal.x,portal.y+14,'Portal de viagem',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
     const camera=this.cameras.main;
     this.applyCamera();
@@ -251,9 +268,16 @@ export class World extends Phaser.Scene {
     this.onReady();
   }
 
-  update(){
-    if(this.interior) return;
+  update(_time:number,delta:number){
+    this.walk(delta);
+    if(this.interior){this.weather?.clear();return;}
     const view=this.viewBounds();
+    this.portalGlow?.setVisible(!reducedEffects());
+    if(reducedEffects()||this.cameras.main.zoom<.45) this.weather?.clear();
+    else if((this.weatherTime+=delta)>0){
+      this.weather??=this.add.graphics().setDepth(3400);
+      drawWeather(this.weather,view,this.weatherTime);
+    }
     this.updateGrass(view);
     for(const region of this.regional) region.update(view);
   }
@@ -582,7 +606,7 @@ export class World extends Phaser.Scene {
   private updateInterior(run:DungeonRun|undefined){
     if(Boolean(run)!==Boolean(this.interior)){
       const camera=this.cameras.main;
-      this.moving?.stop();
+      this.stopWalking();
       this.zoomBeforePreview=undefined;
       if(run){
         this.outdoorCamera={zoom:this.mapZoom,yaw:this.yaw,pitch:this.pitch};
@@ -731,53 +755,112 @@ export class World extends Phaser.Scene {
     marker.setPosition(x,y-42).setVisible(true);
   }
 
+  private placeChampion(point:Point){
+    this.player!.setPosition(point.x,point.y).setDepth(point.y+1);
+    this.playerShadow!.setPosition(point.x,point.y+10).setDepth(point.y-1);
+  }
+
+  private championPose(walking:boolean){
+    const player=this.player!;
+    const direction=this.facing;
+    const profile=direction==='left'||direction==='right';
+    const flip=profile&&((direction==='right')===this.warriorFlip);
+    const plain=this.playerKey+directionalPose(direction);
+    const styled=this.staff?plain+'-'+this.staff:plain;
+    const source=this.textures.exists(styled)?styled:plain;
+    const animate=walking&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const frame=animate?walkFrameAt(this.stride):0;
+    const signature=[source,direction,walking,animate,frame].join('/');
+    if(signature===this.poseSignature) return;
+    this.poseSignature=signature;
+    if(animate){
+      const key='walk-'+source;
+      buildWalkAtlas(this.textures,key,source,profile);
+      this.activeAtlas.add(key);
+      player.setTexture(key,frame).setOrigin(walkOrigin.x,walkOrigin.y).setScale(.5);
+    }else{
+      player.setTexture(source).setOrigin(.5,.65);
+      fitSprite(player,33,40);
+    }
+    player.setFlipX(flip);
+    this.onPose((walking?'walk_':'idle_')+direction,frame);
+  }
+
+  private walk(delta:number){
+    const motion=this.motion;
+    if(!motion||!this.player) return;
+    this.stride+=delta;
+    motion.elapsed+=delta;
+    while(motion.at<motion.trail.length){
+      const from=motion.from;
+      const to=motion.trail[motion.at];
+      const length=separation(from,to);
+      const duration=length*movement.tileMs/tile;
+      if(length) this.facing=directionBetween(from,to);
+      if(motion.elapsed<duration){
+        const ratio=motion.elapsed/duration;
+        this.placeChampion({x:from.x+(to.x-from.x)*ratio,y:from.y+(to.y-from.y)*ratio});
+        this.championPose(true);
+        return;
+      }
+      this.placeChampion(to);
+      motion.elapsed-=duration;
+      motion.from=to;
+      motion.at++;
+    }
+    this.stopWalking();
+    if(this.following) this.recenter();
+    this.onWalk(false);
+  }
+
+  stopWalking(){
+    this.motion=undefined;
+    if(this.player&&this.playerKey) this.championPose(false);
+  }
+
   updateState(p:Player,path:Point[]=[],now=Date.now()){
     const run=p.dungeon?.run;
     this.updateInterior(run);
     const position=run?indoorPoint(run.pos):p.pos;
+    if(!path.length&&!this.motion&&p.walking) path=p.walking.path;
     if(run) path=path.map(indoorPoint);
     this.updateMissions(p,now);
     this.updateExploration(p,now);
     this.updateTutorialTarget(p,now);
+    const gates=portalStates(p);
+    this.regional.forEach((region,index)=>region.setPortalActive(Boolean(gates.find(gate=>gate.region===mapRegions[index])?.unlocked)));
     this.landmarks.get('ranger')?.setText('Lia');
     const key=figureKey(p.class,p.female);
     const spawn=center(position);
-    const camera=this.cameras.main;
     const previous=this.position;
     const staff=staffStyle(p);
+    if(this.playerKey!==key||this.staff!==staff){
+      for(const atlas of this.activeAtlas) this.textures.remove(atlas);
+      this.activeAtlas.clear();
+    }
+    this.playerKey=key;
+    this.warriorFlip=p.class==='guerreiro';
     const changedStaff=this.staff!==staff;
     this.staff=staff;
-    const texture=(pose='')=>key+pose+(staff?'-'+staff:'');
-    const shade=this.playerShadow??=this.add.ellipse(spawn.x,spawn.y+10,29,12,0x11221a,.82).setDepth(spawn.y-1);
-    const player=this.player??=this.add.image(spawn.x,spawn.y,texture()).setOrigin(.5,.65).setDepth(spawn.y+1);
+    this.playerShadow??=this.add.ellipse(spawn.x,spawn.y+10,29,12,0x11221a,.82).setDepth(spawn.y-1);
+    this.player??=this.add.image(spawn.x,spawn.y,key).setOrigin(.5,.65).setDepth(spawn.y+1);
     this.position=position;
     if(path.length){
-      this.moving?.stop();
+      if(p.walking) this.placeChampion(spawn);
+      const from={x:this.player.x,y:this.player.y};
+      const trail=path.map(center);
+      this.motion={trail,at:0,elapsed:0,from};
       if(!run){
-        camera.startFollow(player,false,.18,.18);
+        this.cameras.main.startFollow(this.player,false,.18,.18);
         this.following=true;
       }
       this.onWalk(true);
-      this.moving=this.tweens.chain({
-        targets:player,
-
-        onComplete:()=>{if(this.following) this.recenter();this.onWalk(false);},
-        tweens:path.map(pt=>{
-          const target=center(pt);
-          return {...target,duration:path.length>60?Math.max(12,4000/path.length):65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
-            const sideways=target.x!==player.x;
-            const suffix=sideways?'-side':target.y<player.y?'-back':'';
-            player.setTexture(texture(suffix)).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
-            fitSprite(player,33,40);
-          }};
-        }),
-      });
-    }else if(changedStaff||!previous||previous.x!==position.x||previous.y!==position.y){
-      this.moving?.stop();
-      this.onWalk(false);
-      player.setTexture(texture()).setFlipX(false).setPosition(spawn.x,spawn.y).setDepth(spawn.y+1);
-      fitSprite(player,33,40);
-      shade.setPosition(spawn.x,spawn.y+10).setDepth(spawn.y-1);
+      this.walk(0);
+    }else if(!p.walking&&(this.motion||changedStaff||!previous||previous.x!==position.x||previous.y!==position.y||
+      this.player.x!==spawn.x||this.player.y!==spawn.y)){
+      this.stopWalking();
+      this.placeChampion(spawn);
+      this.championPose(false);
       this.recenter();
     }
     if(run) return;
