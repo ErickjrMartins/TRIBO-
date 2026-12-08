@@ -35,6 +35,26 @@ A sequência inclui a Floresta Esmeralda, que já existe entre o Vale e o Pânta
 - Dano normal, crítico e bloqueado, cura e mana têm indicações próprias. Fúria, escudo, subida de nível, raridade e portais recebem efeitos breves ou discretos. Os sons de lançamento e contato usam os eventos da animação.
 - Folhas no Vale e na Esmeralda, névoa no Pântano e no Cemitério, areia no Deserto, neve no Gelo e cinzas nas Terras da Cinza. O mapa desenha até 12 partículas por vez. **Menu → Efeitos visuais** reduz efeitos extras e preserva os controles e números de combate.
 
+## Assets
+
+Os 18 PNGs transparentes do `TRIBO_Prompt_18_Assets.zip` foram incorporados em `client/effects-art/`, com resolução de 264 × 264 pixels. As vistas de caminhada reutilizam a arte dos campeões de `client/art/`. A arena continua usando as poses e os cenários da versão anterior.
+
+## Verificação
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run check` | TypeScript aprovado. |
+| `npm run build` | Build de produção aprovado. O empacotador emitiu um aviso de tamanho acima de 500 kB em um chunk minificado. |
+| `npm test` com Chromium e API local | 164 testes aprovados, sem falhas ou casos pulados. |
+| Matriz de combate | Os 297 cenários reproduziram exatamente o CSV do Prompt 16, incluindo os parâmetros da Barata Gigante e do Crocodilo. |
+| Pacote Windows | Integridade do ZIP, SHA-256 do download público e equivalência do frontend empacotado com o build conferidos. O servidor compilado foi testado em Linux com cadastro, criação de campeão e combate após a espera do percurso. |
+
+O Chromium exercitou toque e mouse, retrato e paisagem, os seis campeões, a interrupção de caminhada, o combate em grupo, os portais, login, tutorial e áudio. Os testes de servidor cobriram migração, concorrência, rotas, chegada, desbloqueio fora de ordem e restauração após reiniciar. O executável nativo e o desempenho em um celular físico ainda precisam de teste nos aparelhos.
+
+## Pacote Windows
+
+Extraia todos os arquivos do ZIP para uma pasta e abra **Jogar TRIBO.exe**. O pacote inclui o Node.js 24.22.3 para Windows x64. O download público foi conferido pelo SHA-256 `4d87c723eb6441f938eb1738107659488c1d104c032b7bf333b865d43ae7ac5b`. [Baixar pacote Windows](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/ad029395ab9390f615d1d05127255b82f652f6ef/TRIBO-Windows-Movimento-Portais-x64.zip) · [PR do pacote](https://github.com/ErickjrMartins/TRIBO-/pull/53)
+
 ## Arquivos
 
 - Percurso e atlas em `shared/movement.ts`, `shared/world-map.ts`, `server/walking.ts`, `client/world.ts` e `client/walking-art.ts`.
