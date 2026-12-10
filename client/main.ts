@@ -1,3 +1,25 @@
+import {SocialPanel,socialIcon} from './social.js';
+import {multiplayer,type CombatView,type Presence,type SocialView} from '../shared/social.js';
+import {approachEncounter,cardinal,encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
+import {portalRequirement,portalStates} from '../shared/portals.js';
+import {burst,effectImage,effectPreference,feedbackEffect,preloadEffects,projectileFor,reducedEffects,setEffectsReduced} from './visual-effects.js';
+import {loginBackdrop} from './login-video.js';
+import {helpTopics,lessonTarget,tutorialUI} from './tutorial.js';
+import {beginnerGuideIcon,journeyView,rewardCount,type JourneyTab} from './journey.js';
+import type {Festival} from '../shared/journey.js';
+import {classIntroductions,contextLessons,currentTutorialStep,difficultyLesson,difficultyNames,openingEnemy,type TutorialContext} from '../shared/tutorial.js';
+import {discoveries,explorationChests,gatheringForgeRecipes,potionRecipes,type ExplorePoint,type ResourcePoint} from '../shared/exploration.js';
+import {explorationIcon} from './exploration-art.js';
+import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedback.js';
+import {gameAudio,type Sound} from './audio.js';
+import {championAttackSound,enemyAttackSound,impactSound} from './combat-audio.js';
+import {npcDefinition,type NpcId} from '../shared/npcs.js';
+import {eldrathIntro,storyProgress} from '../shared/story.js';
+import {npcPortrait} from './npc-art.js';
+import {activeMissionObjects,missionBalance,missionCategory,missionNpc,missionIssuers,missionRegionName,missionRegions,missionRewardItems,
+  missionStatus,missionView,missionsFor,nearMissionIssuer,nearMissionNpc,nextMissionRenewal,
+  type MissionCategory,type MissionObject,type MissionRegion,type MissionView} from '../shared/missions.js';
+import {questIcon} from './quest-art.js';
 import {
   dungeonForRegion,dungeonInfo,dungeonKeys,dungeonObjective,dungeonRoom,dungeonRoute,gateStatus,roomObjects,roomPoints,
   type DungeonId,type DungeonInteract,type DungeonRun,type DungeonTreasure,
@@ -12,32 +34,33 @@ import {regionalMonsterArt} from './regional-monster-art.js';
 import {animatePhysicalAttack} from './physical-attacks.js';
 import {canSocket,canUpgrade,itemName,socketBonus,socketKeys,socketPrice,upgradeLevel,upgradeNumbers,type SocketGem} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
-import {atEquipmentTrader,atForge,innAt,localInn} from '../shared/services.js';
+import {atEquipmentTrader,atForge,innAt,innCost,localInn} from '../shared/services.js';
 import {gems} from '../shared/gems.js';
 import {forgeImage} from './forge-images.js';
 import {purchaseSupplyRestriction,returnPoints,supplies,supplyId,supplyKeys,supplyRestriction,type Supply} from '../shared/consumables.js';
-import {consumableImage} from './consumable-images.js';
+import {supplyIcon} from './consumable-images.js';
 import {equippedSlot,equipmentAfterSwap,equipRestriction,isRingSlot,preferredSlot,ringSlots,type EquipmentSlot} from '../shared/equipment.js';
 import {championView,equipmentComparison} from './champion.js';
-import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stacks,stackQuantity,type StackDefinition} from '../shared/inventory.js';
+import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stacks,stackQuantity,type StackId,type StackDefinition} from '../shared/inventory.js';
 import {backpackView} from './backpack.js';
-import {purchaseGearRestriction,shopGear,staffStyle} from '../shared/shop.js';
+import {gearResale,purchaseGearRestriction,shopGear,staffStyle} from '../shared/shop.js';
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook} from '../shared/books.js';
 import {activeSkills,guardDuration,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
-import {animateFury} from './fury-effects.js';
+import {animateFury,preloadFury} from './fury-effects.js';
+import {battlePose} from './champion-animation.js';
 import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
-import {accessoryImage,equipmentIcon,itemIcon} from './item-icon.js';
+import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
-import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
-import {canUsePortal,isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
+import {isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
 
 const screen=document.querySelector<HTMLElement>('#screen')!;
@@ -49,17 +72,21 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;reward?:Reward;tutorial?:true;treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;festival?:Festival;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
+let stopLogin:(()=>void)|undefined;
+const coach=tutorialUI(document.querySelector<HTMLElement>('#game')!,text,button,sendTutorial);
 let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
 let online=false;
+let festival:Festival|undefined;
 let noticeTimer:number|undefined;
 let scene:World|undefined;
 let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let serviceArrival:(()=>void)|undefined;
 let respawnTimer:number|undefined;
+let missionTimer:number|undefined;
 let serverClockOffset=0;
 const serverNow=()=>Date.now()+serverClockOffset;
 let battleHero:{key:string;element:HTMLPictureElement|HTMLImageElement}|undefined;
@@ -67,11 +94,20 @@ let battleFoe:typeof battleHero;
 type Layout='portrait'|'landscape';
 const physicalLayout=window.matchMedia('(orientation: landscape)');
 const handheld=matchMedia('(pointer: coarse)');
-let layoutPreference=sessionStorage.getItem('tribo.layout') as Layout|null;
+let layoutPreference:Layout='landscape';
+const rotateNotice=text('p','Vire o celular para jogar na horizontal. Se preferir, use H/V para continuar na vertical.','rotate-notice');
+rotateNotice.hidden=true;
+document.querySelector('#game')!.append(rotateNotice);
+
+function lockOrientation(mode:Layout){
+  const orientation=window.screen.orientation as ScreenOrientation & {lock?:(mode:Layout)=>Promise<void>};
+  if(handheld.matches&&orientation?.lock) void orientation.lock(mode).catch(()=>refreshLayout());
+}
 
 function refreshLayout(){
-  const layout=layoutPreference??(handheld.matches&&physicalLayout.matches?'landscape':'portrait');
+  const layout=token?layoutPreference:'portrait';
   document.documentElement.dataset.layout=layout;
+  rotateNotice.hidden=!token||!handheld.matches||physicalLayout.matches||layout==='portrait';
   for(const toggle of document.querySelectorAll<HTMLButtonElement>('.orientation-toggle')){
     toggle.textContent='H/V';
     toggle.setAttribute('aria-label',layout==='portrait'?'Girar para horizontal':'Girar para vertical');
@@ -83,14 +119,10 @@ function orientationButton(){
   const layout=document.documentElement.dataset.layout;
   const toggle=button('H/V',()=>{
     layoutPreference=document.documentElement.dataset.layout==='portrait'?'landscape':'portrait';
-    sessionStorage.setItem('tribo.layout',layoutPreference);
     refreshLayout();
-    const orientation=window.screen.orientation as ScreenOrientation & {lock?:(mode:Layout)=>Promise<void>};
-    if(navigator.maxTouchPoints>0&&orientation?.lock){
-      const selected=layoutPreference;
-      const enterFullscreen=document.fullscreenElement?Promise.resolve():document.documentElement.requestFullscreen?.();
-      void enterFullscreen?.then(()=>orientation.lock!(selected)).catch(()=>{ /* O modo de interface já foi aplicado. */ });
-    }
+    if(handheld.matches&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
+      void document.documentElement.requestFullscreen().then(()=>lockOrientation(layoutPreference)).catch(()=>lockOrientation(layoutPreference));
+    }else lockOrientation(layoutPreference);
   },'secondary orientation-toggle');
   toggle.setAttribute('aria-label',layout==='portrait'?'Girar para horizontal':'Girar para vertical');
   return toggle;
@@ -99,12 +131,28 @@ physicalLayout.addEventListener('change',refreshLayout);
 refreshLayout();
 document.querySelector('header')!.append(orientationButton());
 
+document.addEventListener('pointerdown',()=>gameAudio.unlock(),{passive:true});
+document.addEventListener('keydown',()=>gameAudio.unlock());
+document.addEventListener('click',event=>{
+  const target=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button'):null;
+  if(target&&!target.disabled&&!target.closest('#battle')) gameAudio.play('interface_clique',.48);
+});
+document.addEventListener('visibilitychange',()=>gameAudio.visibility(!document.hidden));
+window.addEventListener('offline',()=>gameAudio.connectivity(false));
+window.addEventListener('online',()=>gameAudio.connectivity(true));
+
+
 async function api(path:string,method='GET',body?:object):Promise<Reply>{
-  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
+  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined}).catch(error=>{
+    gameAudio.connectivity(false);
+    throw error;
+  });
+  gameAudio.connectivity(response.status<500);
   const data=await response.json();
   if(Number.isFinite(data.serverNow)) serverClockOffset=data.serverNow-Date.now();
   if(response.status===401&&path.startsWith('/player')){
     token='';
+    socialPanel.reset();renderedCombat=undefined;renderedResult=socialStamp='';
     serviceArrival=undefined;
     sessionStorage.removeItem('tribo.session');
     save=null;
@@ -142,6 +190,7 @@ function inform(message:string){
   if(battleLog) battleLog.textContent=message;
 }
 function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:number,potions?:number){
+  serviceArrival=undefined;
   if(modal.open) modal.close();
   const heading=text('h2',title);
   heading.id='dialog-title';
@@ -179,25 +228,135 @@ async function run(action:()=>Promise<void>){
   finally{working=false;}
 }
 let targetEnemy:number|undefined;
+let socialStamp='';
+let renderedCombat:CombatView|undefined;
+let renderedResult='';
+const socialPanel=new SocialPanel({
+  async request<T>(params?:Record<string,string|number>,data?:object){
+    const query=new URLSearchParams();
+    for(const [key,value] of Object.entries(params??{})) query.set(key,String(value));
+    const reply=await api('/player/multiplayer'+(query.size?'?'+query:''),data?'POST':'GET',data);
+    return reply.social as T;
+  },
+  show,heading:()=>modal.open?modal.querySelector('h2')?.textContent??undefined:undefined,inform,
+  async accept(view){
+    const badge=document.querySelector<HTMLButtonElement>('.social-shortcut');
+    if(badge) badge.dataset.unread=String(view.unread+view.invitations.length+(view.proposal?1:0));
+    if(!save) return;
+    const next=view.combat;
+    const result=view.result;
+    const previous=renderedCombat;
+    const stamp=(next?.id??'')+'/'+(next?.turn??'')+'/'+(result?.id??'')+'/'+(view.team?.instance?.id??'');
+    if(stamp===socialStamp) return;
+    const needsSave=next||previous||result&&result.id!==renderedResult||view.team?.instance?.id!==save.state.dungeon?.run?.teamInstance;
+    if(!needsSave){socialStamp=stamp;return;}
+    if(working&&!next&&!previous) return;
+    const boundary=token;
+    const fresh=(await api('/player')).save;
+    if(!fresh||boundary!==token) return;
+    const last=next?.last??result?.last;
+    const animate=previous&&last&&(next?.turn??result?.turns)!==previous.turn;
+    if(animate&&!arena.hidden&&last.feedback.length){
+      if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged);
+      else{
+        const foe=arena.querySelector<HTMLElement>(previous.enemy?'.foe .fighter-body':'.fighter-ally[data-id="'+last.actor+'"]');
+        if(foe&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
+        const actor=previous.fighters.find(member=>member.id===last.actor);
+        await animateTurn(last.action,previous.enemy?last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})):last.feedback,
+          last.skill,last.bossEnraged,actor?.class,foe??undefined,Boolean(previous.enemy));
+      }
+    }
+    if(boundary!==token||save&&fresh.revision<save.revision) return;
+    if(modal.open&&(next&&!previous||result&&result.id!==renderedResult||view.team?.instance&&fresh.state.dungeon?.run?.teamInstance!==save?.state.dungeon?.run?.teamInstance)) modal.close();
+    save=fresh;
+    renderedCombat=next;
+    socialStamp=stamp;
+    if(last&&animate) inform(last.events.join(' '));
+    render(fresh.state.walking?.path??[]);
+    if(!next&&result&&result.id!==renderedResult){
+      renderedResult=result.id;
+      gameAudio.play(result.victory||result.winner===view.self?'vitoria':'derrota');
+      socialPanel.result(result);
+    }
+  },
+  travel(point,kind){
+    const p=save?.state;
+    if(!p) return;
+    if(kind==='room'&&p.dungeon?.run){
+      walkToService(point,()=>socialPanel.menu(),p.dungeon.run,true);
+      return;
+    }
+    if(kind!=='fight'){
+      walkToService(point,()=>socialPanel.menu());
+      return;
+    }
+    if(distance(p.pos,point)<=1&&!p.walking){socialPanel.menu();return;}
+    const destination=cardinal(point).map(cell=>route(p.pos,cell))
+      .filter(path=>path.length).sort((a,b)=>a.length-b.length)[0]?.at(-1);
+    if(destination) void walkTo(destination,()=>socialPanel.menu());
+    else inform('Escolha um caminho livre até o encontro.');
+  },
+  rewards(reward){return rewardGrid(reward,save!.state);},
+});
 async function act(action:string,data:object={},after?:()=>void){
+  const match=socialPanel.view?.combat;
+  if(match){
+    if(match.actor!==socialPanel.view?.self){inform('Aguarde a vez de seu campeão.');return;}
+    await socialPanel.command('turn',{id:match.id,turn:match.turn,action,target:targetEnemy,...data});
+    after?.();
+    return;
+  }
+  if(action!=='move') serviceArrival=undefined;
   await run(async()=>{
     const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
     const starting=action==='fight'||action==='dungeon'||action==='expeditionFight';
     const prepared=starting&&save?preloadHeroBattleArt(save.state):undefined;
+    const beforeState=save?.state;
+    const role=beforeState?.class;
+    const skillIndex='skill' in data&&typeof data.skill==='number'?data.skill:undefined;
+    if(starting&&save){
+      const starter='spawn' in data&&typeof data.spawn==='number'?data.spawn:
+        save.state.dungeon?.run?dungeonSpawn(save.state.dungeon.run):undefined;
+      prepareCombatAudio(save.state,starter===undefined?[]:encounterParty(starter));
+    }
     const reply=await api('/player/action','POST',{action,revision:save!.revision,target,...data});
     const result=reply.result!;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
-    if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,'skill' in data&&typeof data.skill==='number'?data.skill:undefined);
+    if(potionAction(action)) gameAudio.play('pocao');
+    if(role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save){
+      playRelease(championAttackSound(save.state,action,skillIndex).release);
+      const caster=arena.querySelector('.hero .fighter-body');
+      if(caster&&skillsFor[role][skillIndex]?.effect?.kind==='guard') burst(caster,'bloqueio_escudo');
+    }
+    if(!arena.hidden&&result.feedback.length){
+      await animateTurn(action,result.feedback,skillIndex,result.bossEnraged);
+      const stage=arena.querySelector('.battle-stage');
+      if(stage&&(result.outcome==='Vitória'||result.outcome==='Derrota')) battlePose(stage,result.outcome==='Vitória'?'victory':'defeat');
+    }
+    else if(result.bossEnraged) gameAudio.play('furia',.65);
     await prepared;
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
     render(result.path);
+    if(result.outcome==='Vitória'||result.outcome==='Derrota') gameAudio.play(result.outcome==='Vitória'?'vitoria':'derrota');
+    if(action==='missionClaim'||action==='claimQuest'||action==='regionClaim'||
+      result.events.some(event=>event.startsWith('Nova viagem rápida desbloqueada'))) gameAudio.play('missao_concluida');
+    if(action==='openChest'||result.treasure) gameAudio.play('bau_aberto');
     if(starting&&result.feedback.length&&!arena.hidden) void animateTurn(action,result.feedback);
     if(result.events.length) inform(result.events.join(' '));
     if(result.reward) showVictory(result.reward,result.events);
     else if(result.treasure) showTreasure(result.treasure);
-    else if(result.tutorial) showDungeonTutorial();
+    else if(result.tutorial||result.context==='dungeon') showDungeonTutorial();
     else if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
+    if(beforeState&&save&&!save.state.battle){
+      const gained=save.state.level>beforeState.level;
+      const recovered=potionAction(action)||action==='rest'||action==='expeditionShrine';
+      if(gained) burst(result.reward?modal.querySelector('.dialog-header')??board:board,'subida_nivel');
+      else if(recovered){
+        if(save.state.hp>beforeState.hp) burst(board,'cura');
+        if(save.state.mp>beforeState.mp) burst(board,'recuperacao_mana');
+      }
+    }
     after?.();
   });
 }
@@ -205,6 +364,9 @@ function logout(){
   void run(async()=>{
     await api('/player/session','DELETE');
     token='';
+    layoutPreference='landscape';
+    window.screen.orientation?.unlock?.();
+    socialPanel.reset();renderedCombat=undefined;renderedResult=socialStamp='';
     serviceArrival=undefined;
     sessionStorage.removeItem('tribo.session');
     save=null;
@@ -212,19 +374,29 @@ function logout(){
     render();
   });
 }
+function leaveLogin(){
+  if(!stopLogin) return;
+  stopLogin();
+  stopLogin=undefined;
+  shell.append(notice);
+}
 function login(){
+  if(stopLogin) return;
   screen.innerHTML=`
-    <section class="entry">
-      <div class="landscape" aria-hidden="true"><span>✦</span><i></i><b></b></div>
-      <h1>Entre no Vale</h1>
-      <p>Explore a floresta, enfrente criaturas e encontre o seu próximo equipamento.</p>
-      <form>
-        <label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
-        <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Mínimo de 8 caracteres"></label>
-        <div class="row"><button type="submit" value="login">Entrar</button><button type="submit" value="register" class="secondary">Criar conta</button></div>
-      </form>
+    <section class="login-entry">
+      <div class="login-art" aria-hidden="true"></div>
+      <div class="login-viewport">
+        <form class="login-form" aria-label="Entre no Vale">
+          <h1>Entre no Vale</h1>
+          <label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
+          <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Mínimo de 8 caracteres"></label>
+          <div class="row"><button type="submit" value="login">Entrar</button><button type="submit" value="register" class="secondary">Criar conta</button></div>
+        </form>
+      </div>
     </section>`;
   const form=screen.querySelector('form')!;
+  form.append(notice);
+  stopLogin=loginBackdrop(screen.querySelector('.login-art')!,screen.querySelector('.login-viewport')!);
   form.onsubmit=event=>{
     event.preventDefault();
     const which=(event as SubmitEvent).submitter as HTMLButtonElement;
@@ -232,7 +404,10 @@ function login(){
       const reply=await api('/auth/'+(which?.value??'login'),'POST',Object.fromEntries(new FormData(form)));
       if(!reply.token){inform(reply.message??'Cadastro recebido.');return;}
       token=reply.token;
+      layoutPreference='landscape';
+      lockOrientation(layoutPreference);
       sessionStorage.setItem('tribo.session',token);
+      leaveLogin();
       save=(await api('/player')).save??null;
       inform('');
       render();
@@ -259,7 +434,7 @@ function choose(){
     const portrait=figure(job,female);
     portrait.className='portrait';
     portrait.setAttribute('aria-hidden','true');
-    card.append(portrait,text('strong',female?c.feminine:c.name),text('small',c.skills[0]));
+    card.append(portrait,text('strong',female?c.feminine:c.name),text('small',c.skills[0]),text('span',classIntroductions[job],'choice-description'));
     cards.push(card);
     grid.append(card);
   }
@@ -267,7 +442,7 @@ function choose(){
     if(!selected){inform('Escolha um personagem.');return;}
     const reply=await api('/player','POST',{name:name.value,...selected});
     save=reply.save!;
-    inform('Toque no terreno para andar. Toque em um monstro para vê-lo.');
+    inform(save.state.tutorial?'':'Toque no terreno para andar. Toque em um monstro para vê-lo.');
     render();
   })),button('Sair',logout,'secondary'));
 }
@@ -275,11 +450,17 @@ function meter(label:string,current:number,max:number,style:string){
   const wrap=text('div','','meter '+style);
   const bar=document.createElement('progress');
   bar.max=max;
-  bar.value=current;
   bar.setAttribute('aria-label',label);
-  bar.setAttribute('aria-valuetext',current+' de '+max);
-  wrap.append(text('span',label+' '+current+'/'+max),bar);
+  wrap.append(text('span',''),bar);
+  setMeterValue(bar,current);
   return wrap;
+}
+function setMeterValue(bar:HTMLProgressElement,current:number){
+  bar.value=current;
+  bar.dataset.current=String(current);
+  bar.setAttribute('aria-valuetext',current+' de '+bar.max);
+  const label=bar.previousElementSibling!;
+  label.textContent=bar.getAttribute('aria-label')+' '+current+'/'+bar.max;
 }
 const attributes=['HP','MP','ATQ','MAG','DEF','RES','AGI','CRÍTICO','PRECISÃO','ESQUIVA','DANO MÁGICO DE HABILIDADE'];
 const statLabel=(index:number,value:number)=>(value>0?'+':'')+value+(index===10?'%':index===7||index===8||index===9?' p.p.':'')+' '+attributes[index];
@@ -305,6 +486,11 @@ function openBackpack(slot?:EquipmentSlot){
     view.prepend(status);
   }
   show(slot?'Mochila · '+slot:'Mochila',[view,...(slot?[button('Voltar ao Campeão',championPanel,'secondary')]:[])]);
+  if(currentTutorialStep(p.tutorial)==='bag') addLessonToDialog('bag','Conferi a mochila',[
+    'Use os filtros para localizar as peças e as poções. Abra um item para conferir seus atributos.',
+  ]);
+  const training=missionView(p,'preparando-campeao',serverNow());
+  if(!p.battle&&!p.dungeon&&training?.record&&training.state!=='claimed'&&!training.progress[0]) void act('missionBag');
 }
 function confirmBagExpansion(){
   const p=save!.state;
@@ -314,13 +500,6 @@ function confirmBagExpansion(){
   confirm.disabled=p.gold<next.cost;
   show('Ampliar mochila',[text('p',next.capacity+' espaços por '+next.cost.toLocaleString('pt-BR')+' ouro.'),
     text('p','Saldo atual · '+p.gold.toLocaleString('pt-BR')+' ouro'),confirm,button('Voltar à mochila',inventory,'secondary')]);
-}
-function inventoryStackIcon(stack:StackDefinition){
-  if(stack.kind==='book') return bookIcon(stack.book.image);
-  if(stack.kind==='dungeonKey') return dungeonImage('interativos/chave_'+stack.key,'item-icon');
-  if(stack.kind==='boss') return accessoryImage('pedras/'+stack.icon,'item-icon gem-icon');
-  if(stack.upgrade) return accessoryImage('pedras/'+stack.upgrade.image,'item-icon gem-icon');
-  return stack.kind==='supply'?supplyIcon(stack.key):itemIcon('material');
 }
 function favoriteButton(id:string,back:()=>void){
   const favorite=isFavorite(save!.state,id);
@@ -348,7 +527,7 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
   if(price){
     notes.push(text('p','Valor de venda · '+price+' ouro por unidade'));
     if(isFavorite(p,stack.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
-    else if(quantity>0&&atMerchant(p)){
+    else if(quantity>0&&atMerchant(p,supply?'supplies':'materials')){
       const sell=(amount:number,label:string)=>button(label+' · '+amount*price+' ouro',
         ()=>void act(supply?'sellSupply':'sellMaterial',{id:stack.id,quantity:amount},back));
       actions.push(sell(1,'Vender 1'));
@@ -386,12 +565,13 @@ function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
   const notes=[...bookInfo(book),text('p','Quantidade '+quantity),text('p','Venda · '+book.price+' ouro por unidade')];
   if(requirement) notes.push(text('p',requirement));
   if(isFavorite(p,book.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
-  else if(atMerchant(p)&&quantity>0){
+  else if(atMerchant(p,'books')&&quantity>0){
     const sell=(amount:number,label:string)=>button(label+' · '+amount*book.price+' ouro',
       ()=>void act('sellBook',{id:book.id,quantity:amount},back));
     notes.push(sell(1,'Vender 1'));
     if(quantity>1) notes.push(sell(quantity,'Vender pilha'));
   }
+  if(!learn.disabled&&!shopView) notes.unshift(...contextHelp('books',book.id));
   show(book.name,[...notes,learn,favoriteButton(book.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')],'Fechar',shopView?p.gold:undefined);
 }
 function recoveryBox(){
@@ -462,8 +642,8 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
       }
     }
   }
-  if(!worn&&!favorite&&item.price>0&&atEquipmentTrader(p)){
-    actions.push(button('Confirmar venda · '+item.price+' ouro',()=>void act('sell',{id:item.id},back)));
+  if(!worn&&!favorite&&gearResale(item)>0&&atEquipmentTrader(p)){
+    actions.push(button('Confirmar venda · '+gearResale(item)+' ouro',()=>void act('sell',{id:item.id},back)));
   }
   const icon=equipmentIcon(item);
   icon.classList.add('bag-preview');
@@ -474,7 +654,7 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
     ...(weaponDefinition(item.definition)||armorDefinition(item.definition)?[text('p',equipmentType(item))]:[]),
     ...armorSetDetails(p,item),
-    text('p','Origem: '+item.origin+(item.price>0?' · Venda: '+item.price+' ouro':'')),
+    text('p','Origem: '+item.origin+(gearResale(item)>0?' · Venda: '+gearResale(item)+' ouro':'')),
     ...(favorite?[text('small','Favorito · Protegido contra venda','gain')]:[]),
     ...equipmentBreakdown(item),...notes,...actions,
     favoriteButton(equipmentKey(item),()=>itemDetails(item,options)),
@@ -499,43 +679,91 @@ function equipmentBreakdown(item:Item){
   return [...rows,...itemStats(item).map(([index,bonus])=>text('p',prefix+statLabel(index,bonus),'gain'))];
 }
 
-function walkToService(target:Point,open:()=>void,inside?:DungeonRun){
+function finishArrival(){
+  const open=serviceArrival;
+  serviceArrival=undefined;
+  open?.();
+}
+
+async function syncArrival(){
+  if(!save?.state.walking){finishArrival();return;}
+  if(working){window.setTimeout(()=>{if(board.dataset.walking==='false') void syncArrival();},45);return;}
+  const current=save;
+  let arrived=false;
+  await run(async()=>{
+    const reply=await api('/player');
+    if(save!==current||!reply.save) return;
+    save=reply.save;
+    const pending=save.state.walking;
+    render(pending?.path??[]);
+    if(reply.result?.events.length) inform(reply.result.events.join(' '));
+    arrived=!pending;
+  });
+  if(arrived) finishArrival();
+}
+
+async function walkTo(target:Point,open?:()=>void,approach?:number){
+  if(!save) return;
+  if(working){
+    serviceArrival=undefined;
+    return;
+  }
+  if(modal.open) modal.close();
+  serviceArrival=open;
+  const before=save.revision;
+  await act('move',{...target,approach});
+  if(save?.revision===before){serviceArrival=undefined;return;}
+  if(board.dataset.walking!=='true'&&!save?.state.walking) finishArrival();
+}
+
+function stopWalkIfMoving(){
+  if(board.dataset.walking==='true'||save?.state.walking) stopWalk();
+}
+
+function stopWalk(){
+  serviceArrival=undefined;
+  if(working||!save) return;
+  scene?.stopWalking();
+  board.dataset.walking='false';
+  void act('stopWalk');
+}
+
+function walkToService(target:Point,open:()=>void,inside?:DungeonRun,beside=false){
   const p=save?.state;
-  if(!p||working||serviceArrival) return;
+  if(!p||working) return;
   if(p.battle||p.dungeon&&!inside){
     inform('Termine a batalha ou saia da masmorra primeiro.');
     return;
   }
   const position=(state:Player)=>inside?state.dungeon?.run?.pos??inside.pos:state.pos;
-  if(distance(position(p),target)<=1){
-    if(board.dataset.walking==='true') serviceArrival=open;
-    else open();
+  const arrived=()=>{
+    if(!save||!inRange(position(save.state),target)||beside&&!distance(position(save.state),target)) return;
+    open();
+  };
+  if(inRange(position(p),target)&&(!beside||distance(position(p),target))&&!p.walking&&board.dataset.walking!=='true'){
+    serviceArrival=undefined;
+    arrived();
     return;
   }
   let destination=target;
   if(inside){
-    const route=[{x:target.x,y:target.y+1},{x:target.x-1,y:target.y},{x:target.x+1,y:target.y},{x:target.x,y:target.y-1}]
-      .map(point=>dungeonRoute(inside,point)).filter(path=>path.length).sort((a,b)=>a.length-b.length)[0];
-    if(!route){inform('Escolha um caminho livre até o objeto.');return;}
-    destination=route[route.length-1];
-  }
-  if(modal.open) modal.close();
-  void act('move',destination,()=>{
-    if(!save||distance(position(save.state),target)>1) return;
-    if(board.dataset.walking==='true') serviceArrival=open;
-    else open();
-  });
+    const path=cardinal(target).map(point=>dungeonRoute(inside,point))
+      .filter(path=>path.length).sort((a,b)=>a.length-b.length)[0];
+    if(!path){serviceArrival=undefined;inform('Escolha um caminho livre até o objeto.');return;}
+    destination=path[path.length-1];
+  }else if(!distance(p.pos,target)&&p.walking){stopWalk();return;}
+  void walkTo(destination,arrived);
 }
 
 function openInn(title:string,target:Point){
   const open=(rested=false)=>{
     const p=save!.state;
     const [maxHp,maxMp]=stats(p);
-    show(title,[text('p',rested?'Vida e mana restauradas.':'Descanse para recuperar toda a vida e a mana.'),
+    show(title,[text('p',rested?'Vida e mana restauradas.':'Recupere toda a vida e a mana. '+(innCost(p)?'Preço do descanso · '+innCost(p)+' ouro.':'Descanso gratuito.')),
       meter('HP',p.hp,maxHp,'hp'),meter('MP',p.mp,maxMp,'mp'),
-      button('Descansar',()=>void act('rest',{},()=>open(true)))]);
+      lessonTarget(button('Descansar',()=>void act('rest',{},()=>open(true))),'inn')]);
   };
-  walkToService(target,open);
+  walkToService(target,()=>{open();recordMissionVisit('inn');});
 }
 
 function openForge(title:string){
@@ -549,6 +777,7 @@ function openForge(title:string){
   socket.prepend(forgeImage('socket'),' ');
   trade.prepend(forgeImage('hammer'),' ');
   show(title,[forgeImage('anvil','item-icon bag-preview'),upgrade,socket,trade]);
+  recordMissionVisit('forge');
 }
 
 function forgeList(mode:'upgrade'|'socket',back:()=>void){
@@ -592,15 +821,21 @@ function upgradeDetails(id:string,back:()=>void){
     const buy=button('Aprimorar',()=>void act('forge',{id,step},()=>upgradeDetails(id,back)));
     const cost=text('p','Necessário · '+plan.count+' '+material.name+' · Disponível '+stackQuantity(p,material));
     cost.prepend(inventoryStackIcon(material),' ');
+    const ingredients=gatheringForgeRecipes[step];
+    const alternate=button('Aprimorar com coleta',()=>void act('forge',{id,step,method:'gathering'},()=>upgradeDetails(id,back)),'secondary');
+    alternate.disabled=p.gold<plan.gold||ingredients.some(([id,count])=>stackQuantity(p,stackDefinition(id)!)<count);
     notes.push(text('h3','Após aprimorar para +'+(step+1)),
       ...itemStats(candidate).map(([index,value])=>text('p',statLabel(index,current.get(index)??0)+' → '+statLabel(index,value),
         value>(current.get(index)??0)?'gain':'')),
       text('p',plan.gold+' ouro · Saldo '+p.gold),cost);
     buy.disabled=!!reason;
     if(reason) notes.push(text('small',reason));
-    notes.push(buy);
+    notes.push(buy,text('h3','Alternativa com recursos naturais'),...ingredients.map(([id,count])=>ingredientLine(id,count)),alternate);
   }else if(reason) notes.push(text('p',reason));
   show(itemName(item),[...notes,button('Voltar aos equipamentos',back,'secondary')]);
+  if(plan&&material&&currentTutorialStep(p.tutorial)==='forge') addLessonToDialog('forge','Conferi o orçamento',[
+    'Compare o ganho previsto com o custo e os materiais. Você pode voltar quando tiver o necessário.',
+  ],id);
 }
 
 function socketDetails(id:string,back:()=>void,key?:SocketGem){
@@ -644,11 +879,14 @@ function socketDetails(id:string,back:()=>void,key?:SocketGem){
   button('Voltar às pedras',reopen,'secondary')]);
 }
 
-function shop(title:string,backToForge?:()=>void){
+function shop(title:string,backToForge?:()=>void,npc?:{stock:'all'|'supplies'|'books';back:()=>void}){
   const p=save!.state;
-  const reopen=()=>shop(title,backToForge);
+  const reopen=()=>shop(title,backToForge,npc);
+  const sellsGear=!npc||npc.stock==='all';
+  const sellsSupplies=!npc||npc.stock!=='books';
+  const sellsBooks=!npc||npc.stock!=='supplies';
   const products=text('div','','inventory-grid');
-  for(const key of backToForge?[]:supplyKeys){
+  for(const key of backToForge||!sellsSupplies?[]:supplyKeys){
     if(key==='arcane'&&p.class!=='mago') continue;
     const {name,cost,level,rarity}=supplies[key];
     const card=button(name,()=>purchaseSupplyDetails(key,reopen),'inventory-item');
@@ -658,7 +896,7 @@ function shop(title:string,backToForge?:()=>void){
     if(p.level<level) card.append(text('small','Libera no Nv. '+level));
     products.append(card);
   }
-  for(const {gear,cost} of shopGear.filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
+  for(const {gear,cost} of (sellsGear?shopGear:[]).filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
     const equipped=p.items.some(item=>item.definition===gear.definition&&equippedSlot(p.equipped,item));
     const restriction=purchaseGearRestriction(p,gear);
     const card=button(gear.name,()=>purchaseDetails(gear,cost,equipped,reopen),'inventory-item');
@@ -672,7 +910,7 @@ function shop(title:string,backToForge?:()=>void){
     products.append(card);
   }
   const booksForPurchase=text('div','','inventory-grid');
-  for(const book of books.filter(item=>item.sources.includes('merchant')&&bookSkill(item).role===p.class)){
+  for(const book of (sellsBooks?books:[]).filter(item=>item.sources.includes('merchant')&&bookSkill(item).role===p.class)){
     const details=button(book.name,()=>{
       const current=save!.state;
       const buy=button('Comprar · '+book.cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
@@ -685,7 +923,7 @@ function shop(title:string,backToForge?:()=>void){
     booksForPurchase.append(details);
   }
   const grid=text('div','','inventory-grid');
-  for(const item of p.items.filter(item=>item.price>0||equippedSlot(p.equipped,item))){
+  for(const item of (sellsGear?p.items:[]).filter(item=>gearResale(item)>0||equippedSlot(p.equipped,item))){
     const equipped=equippedSlot(p.equipped,item);
     const details=button(itemName(item),()=>itemDetails(item,{shop:reopen,back:reopen}),'inventory-item');
     applyRarity(details,item.rarity);
@@ -693,7 +931,7 @@ function shop(title:string,backToForge?:()=>void){
     const level=text('small',' · Nv. '+item.level);
     level.prepend(rarityBadge(item.rarity));
     details.append(level);
-    details.append(equipped?text('small','Equipado','equipped-badge'):text('small',item.price+' ouro'));
+    details.append(equipped?text('small','Equipado','equipped-badge'):text('small',gearResale(item)+' ouro'));
     if(isFavorite(p,equipmentKey(item))) details.append(text('small','Favorito','equipped-badge'));
     grid.append(details);
   }
@@ -707,6 +945,7 @@ function shop(title:string,backToForge?:()=>void){
   const booksForSale=text('div','','inventory-grid');
   const suppliesForSale=text('div','','inventory-grid');
   for(const stack of stacks){
+    if(!(stack.kind==='supply'?sellsSupplies:stack.kind==='book'?sellsBooks:sellsGear)) continue;
     const quantity=stackQuantity(p,stack);
     const product=stack.kind==='book'?stack.book:stack.kind==='supply'?supplies[stack.key]:stack.upgrade;
     if(!product||quantity<=0) continue;
@@ -717,21 +956,15 @@ function shop(title:string,backToForge?:()=>void){
     if(isFavorite(p,stack.id)) details.append(text('small','Favorito','equipped-badge'));
     (stack.kind==='book'?booksForSale:stack.kind==='supply'?suppliesForSale:materialsForSale).append(details);
   }
-  show(title,[text('h3','Comprar'),products,
-    text('h3','Comprar livros'),booksForPurchase,
-    text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
+  show(title,[...(products.childElementCount?[text('h3','Comprar'),products]:[]),
+    ...(sellsBooks?[text('h3','Comprar livros'),booksForPurchase]:[]),
+    ...(sellsGear?[text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.')]:[]),
     ...(suppliesForSale.childElementCount?[text('h3','Vender consumíveis'),suppliesForSale]:[]),
     ...(booksForSale.childElementCount?[text('h3','Vender livros'),booksForSale]:[]),
-    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[])],'Fechar',p.gold,p.potions);
+    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[]),
+    ...(npc?[button('Voltar à conversa',npc.back,'secondary')]:[])],'Fechar',p.gold,p.potions);
 }
 
-function supplyIcon(key:Supply){
-  const image=supplies[key].image;
-  if(image) return consumableImage(image);
-  const icon=itemIcon('elixir');
-  icon.dataset.boost=key;
-  return icon;
-}
 function useSupplyButton(p:Player,key:Supply,quantity:number,label:string,after?:()=>void){
   const product=supplies[key];
   const reason=supplyRestriction(p,key,quantity,stats(p));
@@ -748,7 +981,7 @@ function useSupplyButton(p:Player,key:Supply,quantity:number,label:string,after?
   },'secondary');
   use.disabled=!!reason;
   if(reason) use.append(text('small',' · '+reason));
-  return use;
+  return product.effect.kind==='restore'&&product.effect.resource==='hp'?lessonTarget(use,'potion'):use;
 }
 function purchaseSupplyDetails(key:Supply,back:()=>void){
   const p=save!.state;
@@ -818,7 +1051,7 @@ function championPanel(){
 function worldMap(){
   const p=save!.state;
   const current=regionAt(p.pos);
-  const cards=text('div','','world-list');
+  const cards=text('div','','world-list bodywide-list');
   for(const region of mapRegions){
     const card=text('article','','world-card map-overview-card');
     card.append(regionMiniMap(region),text('strong',region.name),
@@ -831,44 +1064,46 @@ function worldMap(){
     },'secondary');
     preview.setAttribute('aria-label','Ver '+region.name+' no mapa');
     card.append(preview);
-    if(isExpansion(region)&&region!==current){
+    const gate=portalStates(p).find(entry=>entry.region===region);
+    if(gate) card.append(text('small',gate.unlocked?'Portal liberado':portalRequirement(gate.requiredBoss!,region.name)));
+    if(region!==current){
       const enter=button('Caminhar até a entrada',()=>{
         const entrance=mapEntrance(region);
         if(distance(save!.state.pos,entrance)===0) return;
         modal.close();
-        void act('move',entrance);
+        void walkTo(entrance);
       },'secondary');
       enter.setAttribute('aria-label','Caminhar até '+region.name);
       card.append(enter);
     }
     cards.append(card);
   }
-  show('Mapa-múndi',[cards,button('Portal de viagem',travelPortal,'secondary')]);
+  show('Mapa-múndi',[button('Ver todas as regiões',()=>{modal.close();scene?.previewWorld();},'secondary'),
+    cards,button('Portal de viagem',travelPortal,'secondary')]);
 }
 
 function travelPortal(){
   const p=save!.state;
   const current=regionAt(p.pos);
   const origin=current?spot(current,'portal'):worldPortal;
-  const close=distance(p.pos,origin)<=1;
-  const destinations=mapRegions.filter(region=>region!==current&&canUsePortal(region,p.level,p.world?.portals));
+  if(!inRange(p.pos,origin)||p.walking||board.dataset.walking==='true'){
+    walkToService(origin,travelPortal);
+    return;
+  }
   const cards=text('div','','world-list');
-  if(!current&&!destinations.length) cards.append(text('p','Descubra um portal a pé ou alcance o nível recomendado.'));
-  else if(!close) cards.append(button('Ir ao portal de viagem',()=>{
-    modal.close();
-    void act('move',origin,travelPortal);
-  }));
   if(current){
     const home=button('Viajar ao Vale do Freixo',()=>{modal.close();void act('travel',{region:'vale'});},'secondary');
-    home.disabled=!close;
     cards.append(home);
   }
-  for(const region of destinations){
-    const card=text('article','','world-card');
-    card.append(text('strong',region.name));
-    const travel=button('Viajar',()=>{modal.close();void act('travel',{region:region.id});},'secondary');
-    travel.disabled=!close;
-    card.append(travel);
+  for(const state of portalStates(p)){
+    const {region,unlocked,requiredBoss}=state;
+    if(region===current) continue;
+    const card=text('article','','world-card portal-option '+(unlocked?'portal-active':'portal-locked'));
+    const heading=text('strong',region.name);
+    if(unlocked){
+      card.append(effectImage('portal','portal-emblem'),heading,
+        button('Viajar',()=>{modal.close();void act('travel',{region:region.id});},'secondary'));
+    }else card.append(text('span','🔒','portal-lock'),heading,text('p',portalRequirement(requiredBoss!,region.name)));
     cards.append(card);
   }
   show('Portal de viagem',[cards,button('Mapa-múndi',worldMap,'secondary')]);
@@ -879,18 +1114,15 @@ function regionalService(id:Service,destination?:Region){
   const p=save.state;
   const current=regionAt(p.pos);
   if(id==='portal'){
-    if(destination&&destination!==current){
-      show('Portal · '+destination.name,[button('Ir a pé',()=>{
-        modal.close();
-        void act('move',spot(destination,'portal'),travelPortal);
-      })]);
-    }else travelPortal();
+    const region=destination??current;
+    walkToService(region?spot(region,'portal'):worldPortal,travelPortal);
     return;
   }
   const region=destination??current;
   if(!region) return;
   const title=services[id].label+' · '+region.name;
   const target=spot(region,id);
+  if(id==='quest'){goToMissionNpc(region.id);return;}
   if(id==='inn'){openInn(title,target);return;}
   const dungeon=id==='dungeon'?dungeonForRegion(region.id):undefined;
   if(dungeon&&!p.dungeon){
@@ -899,13 +1131,10 @@ function regionalService(id:Service,destination?:Region){
   }
   if(id==='forge'){walkToService(target,()=>openForge(title));return;}
   if(id==='shop'){walkToService(target,()=>shop(title));return;}
-  if(isExpansion(region)){
-    if(id==='quest') walkToService(target,()=>show(title,[text('p','Local reservado para futuras missões.')]));
-    return;
-  }
+  if(isExpansion(region)) return;
   if(distance(p.pos,target)>1){
     show(title,[text('p','Aproxime-se para interagir.'),button('Aproximar-se',()=>{
-      modal.close();void act('move',target,()=>regionalService(id));
+      walkToService(target,()=>regionalService(id));
     })]);
     return;
   }
@@ -913,17 +1142,6 @@ function regionalService(id:Service,destination?:Region){
   const perform=(action:string,label:string)=>button(label,()=>void act(action,{},reopen));
   const resources=p.world?.resources?.[region.id]??0;
   if(id==='dungeon'){dungeonDialog(region.name,regionalDungeon(region),region.level);return;}
-  if(id==='quest'){
-    const progress=p.world?.quests?.[region.id];
-    const notes=[text('p','Derrote três inimigos da região. Recompensa: '+region.level*40+' XP e '+region.level*10+' ouro.')];
-    if(!progress) notes.push(perform('regionQuest','Aceitar expedição'));
-    else{
-      notes.push(meter('Inimigos',progress.kills,3,'xp'));
-      if(progress.claimed) notes.push(text('p','Recompensa resgatada.'));
-      else if(progress.kills>=3) notes.push(perform('regionClaim','Entregar expedição'));
-    }
-    show(title,notes);return;
-  }
   if(id==='collect'){show(title,[text('p',region.material+' · '+resources+' na mochila'),perform('collectRegion','Coletar')]);return;}
   if(id==='chest'||id==='secret'){
     const action=id==='chest'?'openChest':'openSecret';
@@ -945,8 +1163,7 @@ function rewardTile(label:string,amount:number,icon:HTMLElement,rarity?:string){
   return tile;
 }
 
-function showVictory(reward:Reward,events:string[]){
-  const p=save!.state;
+function rewardGrid(reward:Reward,p:Player){
   const rewards=text('div','','reward-grid');
   const material=stackDefinition(reward.materialId);
   rewards.append(rewardTile('XP',reward.xp,itemIcon('xp')),rewardTile('Ouro',reward.gold,itemIcon('gold')),
@@ -978,11 +1195,16 @@ function showVictory(reward:Reward,events:string[]){
   }
   const foundSupply=stackDefinition(reward.consumable);
   if(foundSupply?.kind==='supply') rewards.append(rewardTile(foundSupply.name,1,supplyIcon(foundSupply.key),supplies[foundSupply.key].rarity));
-  const notes=[text('p',reward.monster+' derrotado.'),rewards];
+  return rewards;
+}
+
+function showVictory(reward:Reward,events:string[]){
+  const p=save!.state;
+  const notes=[text('p',reward.monster+' derrotado.'),rewardGrid(reward,p)];
   if(reward.firstBossVictory) notes.unshift(text('p','Primeira vitória · +50% de XP e ouro','gain'));
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
-  for(const event of events.filter(event=>event.includes('Mochila cheia')||event.startsWith('Portal liberado'))) notes.push(text('p',event));
+  for(const event of events.filter(event=>event.includes('Mochila cheia')||event.startsWith('Nova viagem rápida desbloqueada'))) notes.push(text('p',event));
   if(reward.recovery?.length){
     const names=[...new Set(reward.recovery.map(entry=>entry.kind==='equipment'?entry.item.name:stackDefinition(entry.id)!.name))];
     notes.push(text('small','Na caixa: '+names.join(', ')),button('Abrir caixa de recuperação',recoveryBox,'secondary'));
@@ -995,30 +1217,407 @@ function showVictory(reward:Reward,events:string[]){
   if(reward.expedition) notes.push(expeditionCompletion(reward.expedition));
   if(p.dungeon&&!p.dungeon.run) notes.push(button('Ver próxima etapa',()=>regionAt(p.pos)?regionalService('dungeon'):openLandmark('dungeon')));
   show('Vitória',notes,'Continuar aventura');
+  if(currentTutorialStep(p.tutorial)==='victory'&&p.tutorial?.wonOpeningBattle) addLessonToDialog('victory','Conferi os ganhos',[
+    'XP aumenta seu nível. O ouro pode ser usado em lojas e no ferreiro. Os itens recebidos vão para a mochila.',
+  ]);
 }
 
-function journal(){
+const legacyMissionProgress=(p:Player,region:MissionRegion)=>region==='vale'?p.quest:
+  p.world?.quests?.[region as typeof regions[number]['id']];
+function legacyMission(region:MissionRegion,interact=false){
   const p=save!.state;
-  const status=questStatus(p);
-  const notes=[text('strong',quest.name),text('p','Derrote '+quest.count+' slimes e volte para falar com Lia.'),
-    text('p',quest.xp+' XP · '+quest.gold+' ouro · '+quest.potions+' poções')];
-  if(status==='available') notes.push(text('p','Disponível com Lia, perto do acampamento.'));
-  else notes.push(meter('Slimes',p.quest!.kills,quest.count,'xp'));
-  if(status==='ready') notes.push(text('p','Objetivo concluído. Entregue a missão a Lia.','gain'));
-  if(status==='claimed') notes.push(text('p','Recompensa resgatada.','gain'));
-  for(const region of regions){
-    const progress=p.world?.quests?.[region.id];
-    if(!progress) continue;
-    notes.push(text('strong','Expedição · '+region.name));
-    notes.push(progress.claimed?text('p','Recompensa resgatada.'):meter('Inimigos',progress.kills,3,'xp'));
+  const area=mapRegions.find(entry=>entry.id===region);
+  if(area&&isExpansion(area)) return;
+  const old=legacyMissionProgress(p,region);
+  if(!interact&&!old) return;
+  const count=region==='vale'?quest.count:3;
+  const name=region==='vale'?quest.name:'Expedição · '+area!.name;
+  const card=text('article','','quest-legacy');
+  card.append(text('strong',name),text('p',region==='vale'?'Derrote cinco slimes no Vale.':
+    'Derrote três inimigos da região.'),text('small',region==='vale'?
+      quest.xp+' XP · '+quest.gold+' ouro · '+quest.potions+' poções':area!.level*40+' XP · '+area!.level*10+' ouro'));
+  if(old) card.append(meter(region==='vale'?'Slimes':'Inimigos',old.kills,count,'xp'));
+  if(old?.claimed) card.append(text('p',missionStatus.claimed,'gain'));
+  else if(interact&&!old) card.append(button(region==='vale'?'Aceitar missão':'Aceitar expedição',()=>
+    void act(region==='vale'?'acceptQuest':'regionQuest',{},()=>questBoard(region))));
+  else if(old&&old.kills>=count){
+    if(interact) card.append(button(region==='vale'?'Entregar missão':'Entregar expedição',()=>
+      void act(region==='vale'?'claimQuest':'regionClaim',{},()=>questBoard(region))));
+    else card.append(text('p',missionStatus.ready,'gain'));
+  }else if(old) card.append(text('small',missionStatus.active));
+  return card;
+}
+
+type QuestTab=MissionCategory|'complete';
+const missionTabs:Record<QuestTab,string>={main:'Principais',side:'Secundárias',daily:'Diárias',complete:'Concluídas'};
+let questTab:QuestTab='main';
+const missionKindIcon=(view:MissionView)=>view.state==='claimed'?'objetivo_concluido':view.state==='ready'?'missao_entrega':
+  view.mission.category==='main'?'missao_principal':view.mission.category==='daily'?'ampulheta':'missao_secundaria';
+function missionCurrentGoal(view:MissionView){
+  const {mission,progress}=view;
+  const index=mission.objectives.findIndex((goal,index)=>progress[index]<goal.count);
+  const step=index<0?mission.objectives.length-1:index;
+  return mission.objectives[step].label+' · '+progress[step]+'/'+mission.objectives[step].count;
+}
+function missionCard(view:MissionView,back:()=>void){
+  const {key,mission,state}=view;
+  const card=button(mission.name,()=>questDetails(key,back),'secondary quest-card');
+  card.replaceChildren(questIcon(missionKindIcon(view)),text('strong',mission.name));
+  card.append(text('small',missionCategory[mission.category]+' · '+missionStatus[state],'quest-state'),
+    text('small',view.record?missionCurrentGoal(view):missionRegionName(mission.region)+' · Nível '+mission.level,'quest-card-goal'));
+  return card;
+}
+function journal(tab:QuestTab=questTab){
+  questTab=tab;
+  const p=save!.state,now=serverNow();
+  const tabs=text('nav','','quest-tabs');
+  tabs.setAttribute('aria-label','Categorias do diário');
+  for(const key of Object.keys(missionTabs) as QuestTab[]){
+    const tabButton=button(missionTabs[key],()=>journal(key),'secondary');
+    tabButton.setAttribute('aria-pressed',String(key===tab));
+    tabs.append(tabButton);
   }
-  show('Missões',notes);
+  const views=missionsFor(p,now);
+  const page=text('div','','quest-list');
+  const showOnPage=(view:MissionView)=>view.state!=='claimed'&&
+    (view.state!=='locked'||(view.mission.category==='side'&&view.mission.level<=p.level+2));
+  const entries=views.filter(view=>tab==='complete'?view.state==='claimed':
+    view.mission.category===tab&&(tab==='daily'?view.expires!==undefined:showOnPage(view)));
+  if(tab==='daily'){
+    const rotation=text('p','Renovação diária à meia-noite do servidor (00h UTC).','quest-renewal');
+    rotation.prepend(questIcon('ampulheta'));
+    page.append(rotation);
+    page.append(button('Baú diário',()=>openJourney('Diárias'),'secondary'));
+    entries.sort((a,b)=>a.mission.name.localeCompare(b.mission.name));
+  }
+  for(const view of entries) page.append(missionCard(view,()=>journal(tab)));
+  if(tab==='daily'){
+    const pending=views.filter(view=>view.mission.category==='daily'&&view.expires===undefined&&view.state==='ready');
+    if(pending.length) page.append(text('h3','Recompensas de dias anteriores'),...pending.map(view=>missionCard(view,()=>journal(tab))));
+  }
+  if(tab==='side'||tab==='complete'){
+    for(const region of missionRegions){
+      const old=legacyMissionProgress(p,region);
+      if(!old||old.claimed!==(tab==='complete')) continue;
+      const legacy=legacyMission(region);
+      if(legacy) page.append(legacy);
+    }
+  }
+  if(!page.firstChild) page.append(text('p',tab==='main'?'Fale com Lia no Vale do Freixo.':'Nenhuma missão nesta categoria.'));
+  show('Diário de missões',[tabs,page,button('Semanais e eventos',()=>openJourney('Semanais'),'secondary')]);
+}
+function goToMissionNpc(region:MissionRegion){
+  walkToService(missionNpc(region).position,()=>questBoard(region));
+}
+function questBoard(region:MissionRegion){
+  const p=save!.state;
+  if(!nearMissionNpc(p,region)) return;
+  const list=text('div','','quest-list');
+  const entries=missionsFor(p,serverNow()).filter(view=>view.mission.region===region&&view.state!=='claimed'&&
+    (view.state!=='locked'||view.mission.category==='side'&&view.mission.level<=p.level+2));
+  entries.sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready')||
+    Number(b.mission.category==='main')-Number(a.mission.category==='main'));
+  for(const view of entries) list.append(missionCard(view,()=>questBoard(region)));
+  const old=legacyMission(region,true);
+  if(old) list.append(old);
+  if(!list.firstChild) list.append(text('p','Volte aqui quando houver novas missões.'));
+  show(missionNpc(region).name,[text('p',missionRegionName(region)),list]);
+}
+function questDetails(key:string,back:()=>void){
+  const p=save!.state;
+  const view=missionView(p,key,serverNow());
+  if(!view){back();return;}
+  const {mission,state,progress}=view;
+  const [issuer]=missionIssuers(mission.id);
+  const who=issuer?npcDefinition(issuer):missionNpc(mission.region);
+  const reopen=()=>questDetails(key,back);
+  const perform=(action:string,label:string,secondary=false)=>
+    lessonTarget(button(label,()=>void act(action,{id:key},reopen),secondary?'secondary':''),'mission');
+  const caption=text('p',missionCategory[mission.category]+' · '+missionStatus[state],'quest-renewal');
+  caption.prepend(questIcon(missionKindIcon(view)));
+  const goals=text('ul','','quest-goals');
+  mission.objectives.forEach((goal,index)=>{
+    const complete=progress[index]>=goal.count;
+    const line=text('li',goal.label+' · '+progress[index]+'/'+goal.count);
+    if(complete) line.prepend(questIcon('objetivo_concluido'));
+    goals.append(line);
+  });
+  const prizes=text('div','','reward-grid');
+  prizes.append(rewardTile('XP',mission.reward.xp,itemIcon('xp')),rewardTile('Ouro',mission.reward.gold,itemIcon('gold')));
+  for(const [id,amount] of missionRewardItems(mission,p.class)){
+    const stack=stackDefinition(id)!;
+    prizes.append(rewardTile(stack.name,amount,inventoryStackIcon(stack)));
+  }
+  const notes:HTMLElement[]=[caption,text('p',mission.description),
+    text('small',who.name+' · '+missionRegionName(mission.region)),
+    text('small','Nível recomendado '+mission.level+(mission.category==='daily'?' · Renova diariamente':' · Resgate único')),
+    ...view.missing.map(requirement=>text('p',requirement,'quest-requirement')),text('h3','Objetivos'),goals,
+    text('h3','Recompensas'),prizes];
+  const near=nearMissionIssuer(p,mission);
+  const remote=mission.category==='daily';
+  const npc=()=>button('Ir falar com '+who.name,()=>issuer?speakToNpc(issuer):goToMissionNpc(mission.region),'secondary');
+  if(state==='available') notes.push(near||remote?perform('missionAccept','Aceitar missão'):npc());
+  if(state==='ready') notes.push(near||remote?perform('missionClaim',remote?'Resgatar recompensa':'Entregar missão'):npc());
+  const tracked=p.missions?.tracked?.includes(key);
+  if(tracked) notes.push(perform('missionTrack','Parar de acompanhar',true));
+  else if(view.record&&state!=='claimed'){
+    if((p.missions?.tracked?.length??0)<missionBalance.trackLimit) notes.push(perform('missionTrack','Acompanhar',true));
+    else notes.push(text('small','Remova uma missão do acompanhamento para adicionar outra.'));
+  }
+  if(view.record&&state!=='claimed'&&mission.category==='side') notes.push(button('Abandonar missão',()=>{
+    show('Abandonar '+mission.name+'?',[text('p','Os objetivos serão reiniciados se você aceitar a missão novamente.'),
+      button('Confirmar abandono',()=>void act('missionAbandon',{id:key,confirm:true},back)),
+      button('Voltar',reopen,'secondary')]);
+  },'secondary'));
+  notes.push(button('Voltar',back,'secondary'));
+  show(mission.name,notes);
+}
+
+function inspectMissionObject(object:MissionObject){
+  walkToService(object.position,()=>{
+    if(!save||!activeMissionObjects(save.state).some(entry=>entry.id===object.id)) return;
+    const crystal=object.art==='fragmento_cristal';
+    const cooldown=crystal&&Number(save.state.world?.gathered?.gelo??0)>serverNow();
+    const pickup=button('Coletar',()=>void act(crystal?'collectRegion':'missionCollect',{id:object.id},()=>modal.close()));
+    pickup.disabled=cooldown;
+    show(object.name,[questIcon(object.art,'objetos'),text('p',cooldown?'O recurso ainda está se regenerando.':
+      object.art==='caixa_suprimentos'?'Suprimentos para seu primeiro aprimoramento.':'Objeto ligado ao objetivo da missão.'),pickup]);
+  });
+}
+function recordMissionVisit(kind:'inn'|'forge'){
+  const p=save?.state;
+  if(!p||p.dungeon||!missionsFor(p,serverNow()).some(view=>view.record&&view.state!=='claimed'&&
+    view.mission.objectives.some((goal,index)=>'event' in goal&&goal.event.kind===(kind==='inn'?'visitInn':'visitForge')&&
+      (!goal.event.region||goal.event.region===(regionAt(p.pos)?.id??'vale'))&&view.progress[index]<goal.count))) return;
+  void act('missionVisit',{id:kind});
+}
+function renderMissionTracker(p:Player){
+  const now=serverNow();
+  const tracked=(p.missions?.tracked??[]).flatMap(key=>{
+    const view=missionView(p,key,now);
+    return view?[view]:[];
+  });
+  if(!tracked.length) return;
+  const panel=text('aside','','quest-tracker');
+  panel.setAttribute('aria-label','Acompanhamento de missões');
+  const minimized=p.missions?.minimized??false;
+  const toggle=button(minimized?'Mostrar objetivos':'Minimizar objetivos',()=>
+    void act('missionTracker',{minimized:!minimized}),'secondary');
+  toggle.setAttribute('aria-expanded',String(!minimized));
+  panel.append(toggle);
+  if(!minimized) for(const view of tracked){
+    const entry=button(view.mission.name,()=>questDetails(view.key,()=>journal(view.mission.category)),'secondary quest-tracker-entry');
+    const complete=view.state==='ready'||view.state==='claimed';
+    if(complete) entry.prepend(questIcon('objetivo_concluido'));
+    entry.append(text('small',missionCurrentGoal(view)+(complete?' · '+missionStatus[view.state]:'')));
+    panel.append(entry);
+  }
+  return panel;
+}
+
+let gathering:{id:string;timer:number}|undefined;
+modal.addEventListener('close',()=>{
+  if(!gathering||modal.open) return;
+  const {id,timer}=gathering;
+  gathering=undefined;
+  clearTimeout(timer);
+  if(save?.state.exploration?.pending?.id===id) void act('gatherCancel',{id});
+});
+
+function gatherProgress(site:ResourcePoint){
+  const pending=save?.state.exploration?.pending;
+  if(!pending||pending.id!==site.id) return;
+  const bar=document.createElement('progress');
+  bar.max=site.time;
+  bar.setAttribute('aria-label','Progresso da coleta');
+  const status=text('p','Coletando '+stackDefinition(site.stack)!.name+'…');
+  const update=()=>{
+    if(gathering?.id!==site.id) return;
+    bar.value=Math.max(0,Math.min(site.time,site.time-(pending.readyAt-serverNow())));
+    if(bar.value<bar.max) requestAnimationFrame(update);
+  };
+  const finish=()=>{
+    if(gathering?.id!==site.id) return;
+    if(working){
+      gathering.timer=window.setTimeout(finish,120);
+      return;
+    }
+    gathering=undefined;
+    if(!modal.open){
+      void act('gatherCancel',{id:site.id});
+      return;
+    }
+    void act('gatherFinish',{id:site.id},()=>exploreDialog(site));
+  };
+  const timer=window.setTimeout(finish,Math.max(0,pending.readyAt-serverNow())+55);
+  gathering={id:site.id,timer};
+  show(site.name,[explorationIcon('recursos_mapa/'+site.art,'explore-portrait'),status,bar],'Cancelar coleta');
+  update();
+}
+
+function exploreDialog(site:ExplorePoint){
+  const p=save!.state;
+  if(p.battle||p.dungeon||distance(p.pos,site.position)>1) return;
+  const now=serverNow();
+  const progress=p.exploration;
+  if(site.kind==='resource'){
+    const readyAt=progress?.resources?.[site.id]??0;
+    const wait=Math.ceil((readyAt-now)/1000);
+    const stack=stackDefinition(site.stack)!;
+    const notes=[explorationIcon('recursos_mapa/'+site.art,'explore-portrait'),
+      text('p',site.quantity+' × '+stack.name+' · '+site.time/1000+' s de coleta')];
+    if(wait>0) notes.push(text('p','Esgotado · Reaparece em '+wait+' s.'));
+    else notes.push(lessonTarget(button(progress?.pending?.id===site.id?'Retomar coleta':'Coletar',()=>
+      void act('gatherStart',{id:site.id},()=>gatherProgress(site))),'gather'));
+    show(site.name,notes);
+  }else if(site.kind==='chest'){
+    const when=progress?.chests?.[site.id];
+    const wait=when!==undefined&&site.respawn?Math.ceil((when+site.respawn-now)/1000):0;
+    const opened=when!==undefined&&(!site.respawn||wait>0);
+    const view:HTMLElement[]=[dungeonImage('objetos/bau_'+(site.respawn?'comum':'especial')+'_'+(opened?'aberto':'fechado'),'explore-portrait')];
+    if(opened) view.push(text('p',wait>0?'Já aberto · Renova em '+Math.ceil(wait/60)+' min.':'Tesouro único já recolhido.'));
+    else if(site.level!==undefined&&p.level<site.level) view.push(text('p','Disponível no nível '+site.level+'.'));
+    else view.push(button('Abrir baú',()=>void act('exploreChest',{id:site.id})));
+    show(site.name,view);
+  }else{
+    const known=progress?.discoveries?.[site.id]!==undefined;
+    show(site.name,[dungeonImage('interativos/santuario','explore-portrait'),text('p',site.description),
+      known?text('p','Descoberta registrada','gain'):button('Registrar descoberta',()=>void act('exploreDiscover',{id:site.id},()=>exploreDialog(site)))]);
+  }
+}
+
+function openExplorationLog(){
+  const found=discoveries.filter(site=>save!.state.exploration?.discoveries?.[site.id]!==undefined);
+  show('Descobertas',[...(found.length?found.map(site=>button(site.name,()=>show(site.name,[
+    text('p',site.description),button('Voltar às descobertas',openExplorationLog,'secondary'),
+  ]),'secondary')):[text('p','Passe perto de um marco antigo para registrar sua primeira descoberta.')]),
+  button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
+function ingredientLine(id:StackId,count:number){
+  const stack=stackDefinition(id)!;
+  const available=stackQuantity(save!.state,stack);
+  const label=text('p',stack.name+' · '+available+'/'+count,available>=count?'gain':'');
+  label.prepend(inventoryStackIcon(stack),' ');
+  return label;
+}
+
+function alchemyMenu(back:()=>void){
+  const go=()=>alchemyMenu(back);
+  show('Preparar poções · Elara',[
+    text('p','Use materiais coletados para preparar as poções do jogo.'),
+    ...potionRecipes.map(recipe=>{
+      const buttonEl=button(supplies[recipe.id].name,()=>alchemyDetails(recipe.id,go),'secondary');
+      buttonEl.prepend(supplyIcon(recipe.id),' ');
+      return buttonEl;
+    }),button('Voltar à conversa',back,'secondary'),
+  ]);
+}
+function alchemyDetails(key:Supply,back:()=>void){
+  const recipe=potionRecipes.find(entry=>entry.id===key)!;
+  const product=supplies[key];
+  const p=save!.state;
+  const brew=button('Preparar poção',()=>void act('brewPotion',{id:key},()=>alchemyDetails(key,back)));
+  brew.disabled=p.level<product.level||recipe.ingredients.some(([id,count])=>stackQuantity(p,stackDefinition(id)!)<count);
+  show(product.name,[supplyIcon(key),text('p',product.description),text('p','Nível '+product.level),
+    ...recipe.ingredients.map(([id,count])=>ingredientLine(id,count)),brew,button('Voltar às receitas',back,'secondary')]);
+}
+
+function speakToNpc(id:NpcId){
+  const npc=npcDefinition(id);
+  walkToService(npc.position,()=>{
+    if(save!.state.npcsMet?.includes(id)&&!(id==='aldren'&&currentTutorialStep(save!.state.tutorial)==='npc')) npcDialogue(id);
+    else void act('npcTalk',{id},()=>npcDialogue(id,true));
+  });
+}
+
+function npcDialogue(id:NpcId,intro=false){
+  const npc=npcDefinition(id);
+  const p=save!.state;
+  if(p.battle||p.dungeon||distance(p.pos,npc.position)>1) return;
+  const back=()=>npcDialogue(id);
+  const views=npcMissionViews(id);
+  const art=text('div','','npc-dialogue');
+  const chapter=storyProgress(p)[npc.chapter??-1];
+  const phrase=intro?npc.intro:views.some(view=>view.state==='ready')?
+    'Você voltou com o que combinamos. Vamos conferir os resultados.':
+    chapter?.state==='complete'?'Suas descobertas já fazem parte da história de Eldrath.':npc.advice;
+  const description=text('div','','npc-lines');
+  description.append(text('strong',npc.job),text('p',phrase));
+  art.append(npcPortrait(id),description);
+  const choices=text('div','','npc-options');
+  if(intro) choices.append(button('Pular introdução',back,'secondary'));
+  choices.append(button('Conversar',()=>show(npc.name,[text('p',npc.advice),button('Voltar',back,'secondary')]),'secondary'));
+  if(views.length){
+    choices.append(button('Ver missões',()=>npcQuestBoard(id),'secondary'));
+    const ready=views.filter(view=>view.state==='ready');
+    if(ready.length) choices.append(button('Entregar missão',()=>ready.length===1?
+      questDetails(ready[0].key,back):npcQuestBoard(id,true),'secondary'));
+  }
+  if(npc.trade){
+    const title=npc.trade==='supplies'?'Loja de consumíveis':npc.trade==='books'?'Livros de poder':'Loja';
+    choices.append(button('Comprar e vender'+(npc.trade==='supplies'?' consumíveis':npc.trade==='books'?' livros':''),
+      ()=>shop(title+' · '+npc.name,undefined,{stock:npc.trade!,back}),'secondary'));
+  }
+  if(id==='elara') choices.append(button('Preparar poções',()=>alchemyMenu(back),'secondary'));
+  if(npc.skills) choices.append(button('Aprender habilidades',()=>npcBooks(id),'secondary'));
+  if(npc.chapter!==undefined) choices.append(button('História de Eldrath',()=>openStory(back),'secondary'));
+  if(npc.dungeon){
+    const info=dungeonInfo(npc.dungeon);
+    choices.append(button('Caminhar até '+info.name,()=>walkToService(info.entry,()=>expeditionDoor(npc.dungeon!)),'secondary'));
+  }
+  show(npc.name,[art,choices]);
+}
+
+function npcMissionViews(id:NpcId){
+  const p=save!.state;
+  return missionsFor(p,serverNow()).filter(view=>missionIssuers(view.mission.id).includes(id)&&view.state!=='claimed'&&
+    (view.state!=='locked'||view.mission.level<=p.level+2&&view.mission.category==='side'));
+}
+function npcQuestBoard(id:NpcId,deliver=false){
+  const back=()=>npcQuestBoard(id,deliver);
+  const list=text('div','','quest-list');
+  const views=npcMissionViews(id).filter(view=>!deliver||view.state==='ready')
+    .sort((a,b)=>Number(b.state==='ready')-Number(a.state==='ready'));
+  list.append(...views.map(view=>missionCard(view,back)));
+  if(!views.length) list.append(text('p',deliver?'Nenhuma missão aguarda entrega.':'Volte quando houver novas missões.'));
+  show(deliver?'Entregar missões':'Missões · '+npcDefinition(id).name,[list,
+    button('Voltar à conversa',()=>npcDialogue(id),'secondary')]);
+}
+
+function npcBooks(id:NpcId){
+  const p=save!.state;
+  const back=()=>npcBooks(id);
+  const choices=books.filter(book=>bookSkill(book).role===p.class&&stackQuantity(p,stackDefinition(book.id)!)>0)
+    .map(book=>button(book.name,()=>showBook(book,back,false),'secondary'));
+  show('Aprender habilidades',[
+    text('p',choices.length?'Escolha um livro da sua mochila.':'Freya ensina com livros de poder. Você pode encontrá-los em recompensas ou adquirir um na loja.'),
+    ...choices,button('Árvore de habilidades',openSkillTree,'secondary'),
+    button('Voltar à conversa',()=>npcDialogue(id),'secondary'),
+  ]);
+}
+
+function openStory(back=openMapMenu){
+  const notes=text('div','','quest-list');
+  const chapters=storyProgress(save!.state);
+  chapters.forEach((chapter,index)=>{
+    const entry=button((index+1)+'. '+chapter.title,()=>show(chapter.title,[
+      text('p',chapter.story),text('small',npcDefinition(chapter.guide).name),
+      text('p',chapter.state==='complete'?chapter.ending:chapter.next),
+      button('Voltar à história',()=>openStory(back),'secondary'),
+    ]),'secondary story-chapter');
+    entry.disabled=chapter.state==='locked';
+    entry.append(text('small',chapter.state==='complete'?'Concluído':chapter.state==='locked'?'Bloqueado':'Capítulo atual'));
+    notes.append(entry);
+  });
+  show('História de Eldrath',[text('p',eldrathIntro),notes,button('Voltar',back,'secondary')]);
 }
 
 function openLandmark(id:Landmark){
   if(!save) return;
   const p=save.state;
   const spot=landmarks[id];
+  if(id==='ranger'){goToMissionNpc('vale');return;}
   if(id==='forge'){walkToService(spot,()=>openForge(spot.name));return;}
   if(id==='merchant'){walkToService(spot,()=>shop(spot.name));return;}
   if(id==='dungeon'&&!p.dungeon){
@@ -1030,17 +1629,6 @@ function openLandmark(id:Landmark){
       modal.close();
       void act('move',{x:spot.x,y:spot.y},()=>openLandmark(id));
     })]);
-    return;
-  }
-  if(id==='ranger'){
-    const status=questStatus(p);
-    const notes=[text('strong',quest.name),text('p','Os slimes se espalharam pelas trilhas. Derrote cinco para proteger o vale.'),
-      text('p',quest.xp+' XP · '+quest.gold+' ouro · '+quest.potions+' poções')];
-    if(status==='available') notes.push(button('Aceitar missão',()=>void act('acceptQuest',{},()=>openLandmark(id))));
-    else notes.push(meter('Slimes',p.quest!.kills,quest.count,'xp'));
-    if(status==='ready') notes.push(button('Entregar missão',()=>void act('claimQuest',{},()=>openLandmark(id))));
-    if(status==='claimed') notes.push(text('p','Recompensa resgatada.','gain'));
-    show(spot.name,notes);
     return;
   }
   dungeonDialog(spot.name,dungeonStages,10);
@@ -1074,9 +1662,8 @@ function expeditionDoor(id:DungeonId){
 
 function showDungeonTutorial(){
   show('Sua primeira masmorra',[
-    text('p','Ande até o inimigo e escolha Enfrentar. A vitória libera a passagem.'),
-    text('p','Abra baús para encontrar recompensas e use as poções da mochila quando precisar.'),
-    text('p','Derrote o chefão final e use o portal para voltar ao mapa.'),
+    text('p',contextLessons.dungeon.tip),
+    text('p','Ande até o inimigo e escolha Enfrentar. A vitória libera a passagem. Confira o objetivo junto ao número da sala.'),
   ],'Começar a explorar');
 }
 
@@ -1134,7 +1721,8 @@ function inspectDungeonObject(id:DungeonInteract){
       image.className='encounter-art';
       show(enemy.name+' · Nv. '+enemy.level,[
         image,text('p','Sala '+(current.room+1)+'/'+info.rooms.length+' · '+dungeonObjective(current)),
-        perform('Enfrentar','expeditionFight'),
+        current.teamInstance?button('Solicitar batalha em equipe',()=>socialPanel.offer('propose-room',{})):
+          perform('Enfrentar','expeditionFight'),
       ],'Voltar');
     }else if(id==='door'||id==='lever'){
       const notes=[text('p',dungeonObjective(current))];
@@ -1161,14 +1749,14 @@ function inspectDungeonObject(id:DungeonInteract){
     }else{
       show('Portal de saída',[perform('Voltar ao mapa','expeditionExit')],'Voltar');
     }
-  },run);
+  },run,id==='enemy');
 }
 
 function dungeonDialog(title:string,stages:readonly number[],level:number){
   const p=save!.state;
   const region=regionAt(p.pos);
   const stage=p.dungeon?.stage??0;
-  const monster=encounter(stages[stage]);
+  const monster=encounter(stages[stage],undefined,stage);
   const begin=button(stage?'Próxima etapa':'Entrar na cripta',()=>{modal.close();void act('dungeon');});
   const notes=[encounterArt(stages[stage]),text('p','Etapa '+(stage+1)+'/'+stages.length+' · '+monster.name+' · Nv. '+monster.level),
     text('p','Nível recomendado: '+level+' · Bônus final: '+(dungeonReward.xp+(region?.level??0)*15)+' XP e '+(dungeonReward.gold+(region?.level??0)*5)+' ouro'),begin];
@@ -1230,48 +1818,81 @@ function encounterArt(id:number){
 }
 
 function inspect(id:number){
-  if(!save||working) return;
+  const player=save?.state;
+  if(!player||working||player.battle||player.dungeon) return;
+  serviceArrival=undefined;
+  const enemy=spawnPosition(player,id);
+  if(!encounterAvailable(player,id,serverNow())){
+    inform('O inimigo está retornando. Volte mais tarde.');
+    return;
+  }
+  if(nearEncounter(player,id)&&distance(player.pos,enemy)>0&&!player.walking&&board.dataset.walking!=='true'){
+    showEncounter(id);
+    return;
+  }
+  const path=approachEncounter(player,id);
+  if(!path.length&&!(player.walking&&nearEncounter(player,id))){
+    inform('Não há um caminho livre para se aproximar deste inimigo.');
+    return;
+  }
+  void walkTo(path.at(-1)??player.pos,()=>{
+    if(!save||!encounterAvailable(save.state,id,serverNow())||!nearEncounter(save.state,id)){
+      inform('O inimigo mudou de lugar ou ficou indisponível.');
+      return;
+    }
+    showEncounter(id);
+  },id);
+}
+
+function showEncounter(id:number){
+  const player=save!.state;
   const spawn=spawns[id];
-  const player=save.state;
   const rank=spawnRank(player,id);
   const m=encounter(id,rank);
-  const position=spawnPosition(player,id);
-  const gap=distance(player.pos,position);
-  const fight=button(gap<=1?'Enfrentar':'Aproximar-se',()=>{
+  const fight=button('Enfrentar',()=>{
     modal.close();
-    if(gap<=1) void act('fight',{spawn:id});
-    else void act('move',position).then(()=>inspect(id));
+    if(!save||!encounterAvailable(save.state,id,serverNow())||!nearEncounter(save.state,id)){
+      inform('O inimigo precisa estar disponível, na mesma região e ao alcance.');
+      return;
+    }
+    void act('fight',{spawn:id});
   });
+  if(openingEnemy(player,id)) lessonTarget(fight,'fight');
+  const difficultyNotes=()=>{
+    if(currentTutorialStep(player.tutorial)==='difficulty'&&(player.respawn[id]??0)<=serverNow()){
+      addLessonToDialog('difficulty','Comparei a dificuldade',[difficultyNames,difficultyLesson],id);
+    }
+  };
   const portrait=encounterArt(id);
   void preloadHeroBattleArt(player);
   portrait.className='encounter-art';
   const boss=m.tier==='boss';
   const party=encounterParty(id).map(member=>encounter(member,spawnRank(player,member)));
-  const heroProfile=playerCombat(save.state);
+  const heroProfile=playerCombat(player);
   const enemyProfile=enemyCombat(m);
   const odds=text('p','Seus golpes: '+oddsLabel(strikeChances(heroProfile,enemyProfile))
     +' | '+m.name+': '+oddsLabel(strikeChances(enemyProfile,heroProfile)));
+  const difficulty=encounterDifficulty(player,party);
   if(party.length>1){
-    const level=Math.max(...party.map(member=>member.level));
-    const difficulty=level+party.length-1>save.state.level+2?'Difícil':'Moderado';
     show('Grupo de '+party.length+' inimigos',[portrait,text('p',difficulty),odds,
       ...party.map(member=>text('p',member.name+' · Nv. '+member.level)),
       text('p',party.reduce((sum,member)=>sum+member.xp,0)+' XP · '+party.reduce((sum,member)=>sum+member.gold,0)+' ouro'),fight]);
+    difficultyNotes();
     return;
   }
   const category=enemyCategory(m.tier,rank,spawn.challenge?.category==='miniboss');
   const tag=enemyCategories[category];
   const specialEncounter=boss||category==='miniboss';
   const gapInLevels=m.level-player.level;
-  const challenge=gapInLevels+(specialEncounter?2:0);
-  const difficulty=challenge>=7?'Perigoso':challenge>=3?'Difícil':challenge<=-3?'Fácil':'Normal';
   const material=spawn.challenge?.material;
   const info=text('p',tag.name+' · '+difficulty,'enemy-category');
   info.style.color=tag.color;
   if(tag.icon) info.prepend(tag.icon+' ');
   const rewards=[m.xp+' XP',m.gold+' ouro',...(material?[bossMaterials[material].name]:[]),
     boss&&!spawn.challenge?'equipamento garantido':'chance de equipamento'];
-  const notes=[portrait,info,text('p',rewards.join(' · ')),odds];
+  const available=(player.respawn[id]??0)<=serverNow();
+  const contextual=available?category==='elite'?'elite':specialEncounter?'boss':undefined:undefined;
+  const notes=[portrait,info,text('p',rewards.join(' · ')),odds,...(contextual?contextHelp(contextual,id):[])];
   if(specialEncounter&&gapInLevels>=5) notes.push(text('p',
     'Atenção! Este inimigo é mais poderoso que seu campeão. Melhore seu nível e equipamentos antes de enfrentá-lo.','enemy-warning'));
   if(specialEncounter){
@@ -1281,8 +1902,14 @@ function inspect(id:number){
   }
   const remaining=(player.respawn[id]??0)-serverNow();
   if(remaining>0) notes.push(text('p','Disponível novamente em '+Math.ceil(remaining/60_000)+' min.'));
-  else notes.push(fight);
+  else{
+    notes.push(fight);
+    if(socialPanel.view?.team?.leader===socialPanel.view?.self&&socialPanel.view?.team?.members.length!>=2){
+      notes.push(button('Enfrentar em equipe',()=>socialPanel.offer('propose-fight',{spawn:id}),'secondary'));
+    }
+  }
   show(m.name+' · Nv. '+m.level,notes,specialEncounter?'Voltar':'Fechar');
+  difficultyNotes();
 }
 function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   const action=button(label,run,'battle-action'+(primary?' primary':''));
@@ -1291,61 +1918,147 @@ function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   action.prepend(icon);
   return action;
 }
-async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number){
+const potionAction=(action:string)=>['useSupply','potion','manaPotion','drinkBoost','drinkXp'].includes(action);
+function playRelease(release:readonly Sound[]){
+  release.forEach((sound,index)=>gameAudio.play(sound,index===0?.83:.55));
+}
+function playImpact(event:TurnFeedback,impact:Sound){
+  const sound=impactSound(event,impact);
+  gameAudio.play(sound,.88);
+  if(event.critical) gameAudio.play('critico',.42);
+  else if(event.target==='hero'&&event.kind==='hit'&&!event.blocked&&sound!=='dano') gameAudio.play('dano',.22);
+}
+function prepareCombatAudio(p:Player,enemies:readonly number[]){
+  const attacks=[championAttackSound(p,'attack'),championAttackSound(p,'special'),
+    ...activeSkills(p).map(skill=>championAttackSound(p,'skill',skill.index)),
+    ...enemies.flatMap(id=>{
+      const spawn=spawns[id];
+      const styles=spawn.challenge?[...spawn.challenge.skills,spawn.challenge.fury].flatMap(move=>{
+        const style=move&&enemyTechniqueSound(move);
+        return style?[style]:[];
+      }):[];
+      if(spawn.regional?.skill) styles.push(regionalTechniqueSound(spawn.regional.skill));
+      return [enemyAttackSound(id),...styles.map(style=>enemyAttackSound(id,style))];
+    })];
+  gameAudio.prepare([...new Set(['escudo_bloqueio','escudo_magico','escudo_magico_bloqueio','magia_cura','furia',...attacks.flatMap(attack=>[...attack.release,attack.impact])] as Sound[])]);
+}
+function onAnimationCue(element:Element,animation:Animation,at:number,play:()=>void){
+  const frame=()=>{
+    if(!element.isConnected||animation.playState==='idle') return;
+    if(Number(animation.currentTime)>=at||animation.playState==='finished') play();
+    else requestAnimationFrame(frame);
+  };
+  frame();
+}
+async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true,
+  remoteRole?:Class,remoteBody?:Element,versusChampion=false){
   const stage=arena.querySelector('.battle-stage');
   if(!stage) return;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced=reducedEffects();
   const animations:Promise<unknown>[]=[];
   const player=save?.state;
-  const role=player?.class;
+  const role=remoteRole??player?.class;
   const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
-  const struck=feedback.find(event=>event.target==='foe')?.enemy;
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
-  const physical=!reduced&&!rage&&offensive&&player&&player.class!=='mago'
-    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>event.enemy!))
+  const heroSound=player&&role?championAttackSound({...player,class:role},action,skillIndex):undefined;
+  const heroBody=stage.querySelector('.hero .fighter-body');
+  const feedbackHero=remoteRole&&!versusChampion?remoteBody??heroBody:heroBody;
+  if(!remoteRole) battlePose(stage,rage?'fury':action==='attack'?'attack':action==='skill'?'skill':
+    feedback.some(event=>event.target==='hero'&&event.kind==='hit')?'hit':'battle-idle');
+  const release=()=>{if(heroSound) playRelease(heroSound.release);};
+  const contact=(event:TurnFeedback,sound:Sound)=>{
+    playImpact(event,sound);
+    const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
+    const effect=feedbackEffect(event,sound);
+    if(target&&effect) burst(target,effect);
+  };
+  const heroImpact=(event:TurnFeedback)=>{if(heroSound) contact(event,heroSound.impact);};
+  const heard=new Set<TurnFeedback>();
+  const projectileImpact=()=>{
+    for(const event of hitEvents){
+      heroImpact(event);
+      heard.add(event);
+    }
+  };
+  const showFuryDamage=(event:TurnFeedback)=>{
+    if(event.kind!=='hit'||event.effect) return;
+    const target=event.target==='hero'?heroBody:foeBody(event.enemy);
+    const local=target?.parentElement?.querySelector<HTMLProgressElement>('.hp progress');
+    const meter=local??(event.target==='foe'?arena.querySelector<HTMLProgressElement>('.boss-health progress'):null);
+    if(meter) setMeterValue(meter,Math.max(0,Number(meter.dataset.current)-event.amount));
+  };
+  const physical=!reduced&&!rage&&!remoteRole&&offensive&&player&&player.class!=='mago'
+    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
     :undefined;
   if(physical) animations.push(physical.finished);
-  if(!reduced&&rage&&role){
-    const targets=feedback.flatMap(event=>event.target==='foe'&&event.kind!=='heal'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
-    await animateFury(stage,role,[...new Set(targets)]);
-  }else if(!reduced&&offensive&&role==='mago'){
-    if(!(action==='skill'&&skillIndex!==undefined&&await animateSpell(stage,skillIndex,struck))){
-      const projectile=text('span','','combat-projectile '+role);
-      const area=stage.getBoundingClientRect();
-      const from=stage.querySelector('.hero .fighter-art')?.getBoundingClientRect();
-      const to=foeBody(struck)?.querySelector('.fighter-art')?.getBoundingClientRect();
-      const center=(rect:DOMRect|undefined,defaultX:string)=>rect?
-        {left:rect.left-area.left+rect.width/2+'px',top:rect.top-area.top+rect.height/2+'px'}:{left:defaultX};
-      stage.append(projectile);
-      animations.push(projectile.animate([
-        {...center(from,'24%'),opacity:0,scale:.65},{opacity:1,offset:.17},
-        {...center(to,'75%'),opacity:.8,scale:1.3},
-      ],{duration:240,fill:'forwards'}).finished.catch(()=>{}).finally(()=>projectile.remove()));
-    }
+  if(rage){
+    release();
+    const caster=remoteBody??heroBody;
+    if(caster) burst(caster,'furia');
   }
-  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect);
+  if(!reduced&&rage&&role){
+    const targets=versusChampion?(heroBody?[heroBody]:[]):[...new Set(hitEvents.map(event=>foeBody(event.enemy)))]
+      .filter((element):element is Element=>Boolean(element));
+    if(!targets.length&&!versusChampion){const enemy=foeBody();if(enemy) targets.push(enemy);}
+    const fury=animateFury(stage,role,targets);
+    animations.push(fury.finished);
+    await fury.impact;
+    if(stage.isConnected){
+      for(const event of versusChampion?feedback.filter(entry=>entry.target==='hero'):hitEvents) showFuryDamage(event);
+      projectileImpact();
+      if(versusChampion&&heroSound) for(const event of feedback.filter(e=>e.target==='hero'&&!e.effect)){
+        heroImpact(event);heard.add(event);
+      }
+    }
+  }else if(!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
+    const element=projectileFor(heroSound.impact);
+    await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
+      release:()=>{if(index===0) release();},
+      impact:()=>{heroImpact(event);heard.add(event);},
+    })));
+  }
+  const projectileInMotion=!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event));
   const strikes=feedback.length-retaliation.length;
   const retaliationDelay=physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
+  const animatedCounters=new Set<TurnFeedback>();
+  if(bossEnraged){
+    gameAudio.play('furia',.65);
+    const boss=foeBody();
+    if(boss) burst(boss,'furia');
+  }
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
-    if(attacker) animations.push(attacker.animate([
-      {translate:'0'},{translate:'-17px 0',offset:.42},{translate:'0'},
-    ],{duration:200,delay:retaliationDelay+index*125,easing:'ease-in-out'}).finished.catch(()=>{}));
+    if(!attacker) continue;
+    const delay=retaliationDelay+index*125;
+    const duration=200;
+    const hitAt=.42;
+    const motion=attacker.animate([
+      {translate:'0'},{translate:'-17px 0',offset:hitAt},{translate:'0'},
+    ],{duration,delay,easing:'ease-in-out'});
+    const sound=enemyAttackSound(event.enemy,event.attackStyle);
+    if(event.strikeStart!==false) onAnimationCue(attacker,motion,delay,()=>playRelease(sound.release));
+    onAnimationCue(attacker,motion,delay+duration*hitAt,()=>contact(event,sound.impact));
+    animatedCounters.add(event);
+    animations.push(motion.finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
-    const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
+    const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     if(!target) continue;
     const hitIndex=hitEvents.indexOf(event);
     const counterIndex=retaliation.indexOf(event);
     const delay=physical&&hitIndex>=0?physical.impacts[hitIndex]:
-      physical&&counterIndex>=0?retaliationDelay+counterIndex*125:
+      counterIndex>=0&&!reduced?retaliationDelay+counterIndex*125+84:
       physical?retaliationDelay:
       rage&&event.target==='foe'?(event.effect?140:20):index*115;
-    const label=event.kind==='miss'?'Errou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR');
+    const label=event.kind==='miss'?'Esquivou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR')+
+      (event.resource==='mp'?' MP':event.blocked?' · Bloqueio':'');
     const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
-      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:''));
+      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:'')+
+      (event.resource==='mp'?' mana-recovery':event.blocked?' blocked':''));
+    if(event.resource==='mp') floating.setAttribute('aria-label','Mana recuperada '+event.amount);
     if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
     if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
     if(event.effect==='bleed') floating.setAttribute('aria-label','Dano de sangramento '+event.amount);
@@ -1355,20 +2068,40 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
         {duration:165,delay:60+delay});
     }
-    animations.push(floating.animate([
+    const number=floating.animate([
       {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
       {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
-    ],{duration:reduced?260:575,delay,fill:'both'}).finished.catch(()=>{}).finally(()=>floating.remove()));
+    ],{duration:reduced?260:575,delay,fill:'both'});
+    if(event.kind==='heal'&&event.target==='hero'&&potionAction(action)){
+      onAnimationCue(target,number,delay,()=>{
+        const effect=feedbackEffect(event,'pocao');
+        if(effect) burst(target,effect);
+      });
+    }else if(!heard.has(event)&&!animatedCounters.has(event)&&!(hitIndex>=0&&projectileInMotion)){
+      onAnimationCue(target,number,delay,()=>{
+        if(hitIndex>=0){
+          if(!physical&&!rage) release();
+          heroImpact(event);
+        }else{
+          const sounds=enemyAttackSound(event.enemy,event.attackStyle);
+          if(counterIndex>=0&&event.strikeStart!==false) playRelease(sounds.release);
+          contact(event,counterIndex>=0?sounds.impact:'dano');
+        }
+      });
+    }
+    animations.push(number.finished.catch(()=>{}).finally(()=>floating.remove()));
   }
   await Promise.all(animations);
+  if(stage.isConnected&&!remoteRole) battlePose(stage,'battle-idle');
 }
-function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
+function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:CombatView){
+  if(!reducedEffects()) void preloadFury(p.class).catch(()=>{});
   arena.dataset.terrain=terrainAt(spawnPosition(p,battle.spawn))??'forest';
   if(p.dungeon&&!regionAt(p.pos)) arena.dataset.terrain='ruins';
   const foe=battleEncounter(battle);
-  const boss=foe.tier==='boss';
+  const boss=!match?.enemy&&foe.tier==='boss';
   const a=stats(p);
-  const content=text('div','','battle-content');
+  const content=text('div','','battle-content'+(match?' shared-battle':''));
   const top=text('div','','battle-top');
   const tools=text('div','','battle-tools');
   const fury=furyCharge(p);
@@ -1385,6 +2118,26 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   specialPanel.append(orb,name);
   tools.append(specialPanel,orientationButton());
   top.append(tools);
+  if(match){
+    const current=match.fighters.find(player=>player.id===match.actor);
+    const indicator=text('div','','shared-turn');
+    indicator.append(text('strong',(match.actor===socialPanel.view?.self?'Sua vez':'Vez de '+(current?.name??'outro campeão'))),
+      text('small',Math.ceil(Math.max(0,match.deadline-serverNow())/1000)+' s','shared-clock'));
+    top.append(indicator);
+    if(match.mode==='coop'){
+      const allies=text('div','','shared-allies');
+      for(const ally of match.fighters.filter(player=>player.id!==socialPanel.view?.self)){
+        const row=text('div','','fighter-ally');
+        row.dataset.id=ally.id;
+        const art=figure(ally.class,ally.female,'',ally.staff);
+        art.className='fighter-art';
+        row.append(art,text('small',ally.name+(ally.online?'':' · Offline')),
+          meter('HP de '+ally.name,ally.hp,ally.maxHp,'hp'),meter('MP de '+ally.name,ally.mp,ally.maxMp,'mp'));
+        allies.append(row);
+      }
+      top.append(allies);
+    }
+  }
   const expedition=p.dungeon?.run;
   if(expedition) top.append(text('small',dungeonInfo(expedition.id).name+' · Sala '+(expedition.room+1)+'/'+dungeonInfo(expedition.id).rooms.length));
   else if(p.dungeon) top.append(text('small','Cripta do Freixo · '+(p.dungeon.stage+1)+'/'+dungeonStages.length));
@@ -1396,6 +2149,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const group=units.length>1;
   const stage=text('div','','battle-stage'+(group?' group-encounter':''));
   const hero=text('div','','fighter hero '+p.class);
+  hero.dataset.animation='battle-idle';
   const heroKey=p.class+':'+p.female+':'+staffStyle(p);
   if(battleHero?.key!==heroKey) battleHero={key:heroKey,element:heroBattleArt(p)};
   const heroArt=battleHero.element;
@@ -1429,14 +2183,17 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const formation=group?text('div','','foe-stack'):stage;
   if(group) formation.dataset.count=String(units.length);
   for(const unit of units){
-    const enemy=battleEncounter(unit);
+    const enemy=match?.enemy?{...battleEncounter(unit),name:match.enemy.name,level:match.enemy.level,hp:match.enemy.maxHp}:battleEncounter(unit);
     const entry=spawns[unit.spawn];
     const category=enemyCategory(enemy.tier,unit.rank,entry.challenge?.category==='miniboss');
     const opponent=text('div','','fighter foe '+category+(unit.enraged?' enraged':''));
     opponent.dataset.enemy=String(unit.spawn);
     const foeKey=entry.challenge?.id??(entry.region&&entry.index===5?entry.region:entry.kind);
     let foeArt;
-    if(entry.challenge){
+    if(match?.enemy){
+      foeArt=figure(match.enemy.class,match.enemy.female,'-side',match.enemy.staff);
+      opponent.classList.add('pvp-foe',match.enemy.class);
+    }else if(entry.challenge){
       if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:challengeBattleArt(entry.challenge.image)};
       foeArt=battleFoe.element;
     }else if(entry.regional) foeArt=regionalMonsterArt(entry.regional);
@@ -1475,6 +2232,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
         opponent.append(select);
       }else opponent.append(text('strong',name));
       opponent.append(meter('HP do inimigo',unit.hp,enemy.hp,'hp'));
+      if(match?.enemy) opponent.append(meter('MP do adversário',match.enemy.mp,match.enemy.maxMp,'mp'));
     }
     if(unit.poison>0&&unit.hp>0) opponent.append(text('small','Envenenado · '+unit.poison,'poison'));
     formation.append(opponent);
@@ -1494,8 +2252,8 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   }
   quick.disabled=!first||p.mp<first.cost;
   actions.append(
-    quick,
-    battleButton('Atacar','⚔',()=>void act('attack')),
+    lessonTarget(quick,'skill'),
+    lessonTarget(battleButton('Atacar','⚔',()=>void act('attack')),'attack'),
     battleButton('Habilidades','✦',()=>{
       const abilities=selected.map(s=>{
         const rank=p.skillRanks?.[s.index]??0;
@@ -1507,8 +2265,9 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
       show('Habilidades',abilities.length?abilities:[text('p','Nenhuma habilidade selecionada.')]);
     }),
     battleButton('Defender','◈',()=>void act('defend')),
-    battleButton('Itens','✚',()=>{
+    lessonTarget(battleButton('Itens','✚',()=>{
       const choices=supplyKeys.flatMap(key=>{
+        if(match?.enemy&&key!=='health'&&key!=='mana') return [];
         const amount=stackQuantity(p,stackDefinition(supplyId(key))!);
         if(!amount) return [];
         const option=useSupplyButton(p,key,amount,supplies[key].name+' ×'+amount);
@@ -1517,19 +2276,135 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
         return [option];
       });
       show('Itens',choices.length?choices:[text('p','A mochila está sem consumíveis.')]);
-    }),
+    }),'potion'),
     battleButton('Fugir','➜',()=>void act('flee')),
   );
+  if(match&&match.actor!==socialPanel.view?.self){
+    for(const control of actions.querySelectorAll('button')) control.disabled=true;
+    orb.disabled=true;
+  }
   content.append(top,log,stage,actions);
   arena.replaceChildren(content);
 }
+function audioSettings(){
+  const fields=text('div','','audio-settings');
+  const settings=gameAudio.settings;
+  const volumes=[['general','Volume geral'],['music','Volume da música'],['effects','Volume dos efeitos']] as const;
+  for(const [key,name] of volumes){
+    const row=text('label','','audio-volume');
+    const value=document.createElement('output');
+    const range=document.createElement('input');
+    const label=text('span',name);
+    range.type='range';
+    range.min='0';
+    range.max='100';
+    range.value=String(Math.round(settings[key]*100));
+    value.value=range.value+'%';
+    range.addEventListener('input',()=>{
+      gameAudio.set(key,Number(range.value)/100);
+      value.value=range.value+'%';
+    });
+    range.setAttribute('aria-label',name);
+    row.append(label,value,range);
+    fields.append(row);
+  }
+  for(const [key,name] of [
+    ['muteMusic','Silenciar música'],['muteEffects','Silenciar efeitos'],['muteAll','Silenciar todo o áudio'],
+  ] as const){
+    const row=text('label','','audio-mute');
+    const checkbox=document.createElement('input');
+    checkbox.type='checkbox';
+    checkbox.checked=settings[key];
+    checkbox.addEventListener('change',()=>gameAudio.set(key,checkbox.checked));
+    row.append(checkbox,text('span',name));
+    fields.append(row);
+  }
+  show('Configurações de áudio',[fields,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
+function sendTutorial(action:string,data:object={},after?:()=>void){
+  if(!save) return;
+  void run(async()=>{
+    const reply=await api('/player/action','POST',{action,revision:save!.revision,...data});
+    save=reply.save!;
+    if(reply.result?.events.length){
+      inform(reply.result.events.join(' '));
+      render();
+    }else syncTutorial();
+    after?.();
+  });
+}
+
+function syncTutorial(){
+  coach.sync(save?.state);
+  if(ready&&save) scene?.updateTutorialTarget(save.state,serverNow());
+}
+
+function addLessonToDialog(step:'bag'|'forge'|'difficulty'|'victory',label:string,lines:string[],id?:string|number){
+  const note=text('section','','tutorial-context');
+  const confirm=button(label,()=>sendTutorial('tutorialInspect',{step,id},()=>note.remove()),'secondary');
+  note.append(...lines.map(line=>text('p',line)),confirm);
+  modal.querySelector('.dialog-body')?.prepend(note);
+}
+
+function contextHelp(context:Exclude<TutorialContext,'dungeon'>,id:string|number){
+  if(save!.state.tutorial?.contexts.includes(context)) return [];
+  const note=text('section','','tutorial-context');
+  const lesson=contextLessons[context];
+  note.append(text('h3',lesson.title),text('p',lesson.tip),
+    button('Entendi',()=>sendTutorial('tutorialContext',{context,id},()=>note.remove()),'secondary'));
+  return [note];
+}
+
+function openHelp(){
+  const topics=text('div','','help-topics');
+  for(const [title,...lines] of helpTopics()){
+    const category=document.createElement('details');
+    category.append(text('summary',title),...lines.map(line=>text('p',line)));
+    topics.append(category);
+  }
+  const heading=text('p','Guia do iniciante');
+  heading.prepend(beginnerGuideIcon());
+  const replay=button('Repetir tutorial',()=>show('Repetir o tutorial?',[
+    text('p','Seu campeão, equipamentos e missões serão preservados. A recompensa do tutorial pode ser recebida uma vez.'),
+    button('Confirmar e repetir',()=>sendTutorial('tutorialReplay',{confirm:true},()=>modal.close())),
+    button('Voltar à ajuda',openHelp,'secondary'),
+  ],'Cancelar'),'secondary');
+  replay.disabled=Boolean(save!.state.dungeon||save!.state.battle);
+  show('Tutorial e Ajuda',[heading,topics,replay,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
+function openJourney(tab:JourneyTab='Conquistas'){
+  if(!save) return;
+  show('Jornada do campeão',journeyView(save.state,serverNow(),festival,tab,openJourney,
+    (action,data)=>void act(action,data,()=>openJourney(tab)),()=>journal('daily')));
+}
+
+function visualSettings(){
+  const label=text('label','','audio-mute');
+  const checkbox=document.createElement('input');
+  checkbox.type='checkbox';
+  checkbox.checked=effectPreference();
+  checkbox.onchange=()=>setEffectsReduced(checkbox.checked);
+  label.append(checkbox,text('span','Reduzir efeitos visuais'));
+  show('Efeitos visuais',[label,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
 function openMapMenu(){
+  stopWalkIfMoving();
   const inExpedition=Boolean(save?.state.dungeon?.run);
   show('Menu do mapa',[
     ...(inExpedition?[]:[button('Mapa-múndi',worldMap,'secondary')]),
     button('Árvore de habilidades',openSkillTree,'secondary'),
+    button('História de Eldrath',()=>openStory(),'secondary'),
+    button('Jornada do campeão',()=>openJourney(),'secondary'),
+    ...(inExpedition?[]:[button('Descobertas',openExplorationLog,'secondary')]),
+    button('Configurações de áudio',audioSettings,'secondary'),
+    button('Efeitos visuais',visualSettings,'secondary'),
+    button('Tutorial e Ajuda',openHelp,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
+    button('Multiplayer',()=>socialPanel.menu(),'secondary'),
     ...(inExpedition?[]:[button('Hospedaria',()=>{
       const position=save!.state.pos;
       const region=regionAt(position);
@@ -1542,12 +2417,31 @@ function render(path:Point[]=[]){
   clearTimeout(respawnTimer);
   const wasBattling=!arena.hidden;
   const boardWasHidden=board.hidden;
-  const battling=Boolean(save?.state.battle);
+  const match=socialPanel.view?.combat;
+  const battling=Boolean(save?.state.battle||save?.state.multiplayerMatch);
+  gameAudio.scene(battling?'batalha':'exploracao');
+  document.body.classList.toggle('in-login',!token);
+  if(document.documentElement.dataset.layout!==(token?layoutPreference:'portrait')) refreshLayout();
+  if(token) leaveLogin();
+  syncTutorial();
   arena.hidden=!battling;
   shell.inert=battling;
   document.body.classList.toggle('in-battle',battling);
   document.body.classList.toggle('in-world',Boolean(save));
+  if(save?.state.multiplayerMatch){
+    if(match?.id!==save.state.multiplayerMatch){
+      const reconnect=text('p','Reconectando à batalha…','shared-reconnect');
+      reconnect.prepend(socialIcon('reconexao'));
+      arena.replaceChildren(reconnect);
+      return;
+    }
+    const player={...save.state,...match.selfBattle,battle:match.battle};
+    prepareCombatAudio(player,battleUnits(match.battle).map(unit=>unit.spawn));
+    renderBattle(player,match.battle,match);
+    return;
+  }
   if(save?.state.battle){
+    prepareCombatAudio(save.state,battleUnits(save.state.battle).map(unit=>unit.spawn));
     renderBattle(save.state,save.state.battle);
     return;
   }
@@ -1587,34 +2481,41 @@ function render(path:Point[]=[]){
     screen.replaceChildren(hud);
   }
   if(!scene){
+    preloadEffects();
     board.setAttribute('aria-busy','true');
     scene=new World();
     scene.onMove=pt=>{
-      if(serviceArrival) return;
+      serviceArrival=undefined;
       const run=save?.state.dungeon?.run;
       if(run){
-        if(dungeonRoute(run,pt).length) void act('move',pt);
+        if(dungeonRoute(run,pt).length) void walkTo(pt);
+        else stopWalkIfMoving();
         return;
       }
-      if(!areaAt(pt)){inform('Fim da área explorável.');return;}
-      if(save&&distance(save.state.pos,pt)) void act('move',pt);
+      if(!areaAt(pt)){stopWalkIfMoving();inform('Fim da área explorável.');return;}
+      if(save&&(save.state.walking||distance(save.state.pos,pt))) void walkTo(pt);
+      else stopWalkIfMoving();
     };
     scene.onMonster=inspect;
+    scene.onPlayer=profile=>socialPanel.profile(profile);
     scene.onDungeonObject=inspectDungeonObject;
+    scene.onMissionObject=inspectMissionObject;
+    scene.onExplore=point=>walkToService(point.position,()=>exploreDialog(point));
     scene.onLandmark=openLandmark;
+    scene.onNpc=speakToNpc;
     scene.onRegionService=regionalService;
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
     scene.onWalk=moving=>{
       board.dataset.walking=String(moving);
-      if(!moving&&serviceArrival){
-        const open=serviceArrival;
-        serviceArrival=undefined;
-        open();
-      }
+      if(!moving) void syncArrival();
+    };
+    scene.onPose=(pose,frame)=>{
+      board.dataset.pose=pose;
+      board.dataset.walkFrame=String(frame);
     };
     scene.onReady=()=>{
       ready=true;
-      if(save&&!save.state.battle) scene?.updateState(save.state,[],serverNow());
+      if(save&&!save.state.battle) scene?.updateState(save.state,save.state.walking?.path??[],serverNow());
       board.setAttribute('aria-busy','false');
       scene?.scale.refresh();
     };
@@ -1624,7 +2525,16 @@ function render(path:Point[]=[]){
     scene.updateState(p,path,serverNow());
   }
   const now=serverNow();
-  const respawns=Object.values(p.respawn).filter(t=>t>now);
+  window.clearTimeout(missionTimer);
+  if(!p.battle) missionTimer=window.setTimeout(()=>{
+    if(!save||save.state.battle) return;
+    render();
+    if(modal.open&&modal.querySelector('#dialog-title')?.textContent==='Diário de missões') journal();
+  },nextMissionRenewal(now)-now+50);
+  const respawns=[...Object.values(p.respawn),...Object.values(p.exploration?.resources??{}),...explorationChests.flatMap(site=>{
+    const opened=p.exploration?.chests?.[site.id];
+    return opened!==undefined&&site.respawn?[opened+site.respawn]:[];
+  })].filter(t=>t>now);
   if(respawns.length&&!p.battle) respawnTimer=window.setTimeout(()=>{if(save?.state===p&&!working) render();else if(save?.state===p) respawnTimer=window.setTimeout(()=>{if(save?.state===p) render();},250);},Math.min(...respawns)-now+25);
   const zoom=button('+',()=>scene?.zoom(1.28),'secondary');
   zoom.setAttribute('aria-label','Aproximar mapa');
@@ -1638,36 +2548,82 @@ function render(path:Point[]=[]){
     if(view) inform(view);
   },'secondary');
   angle.setAttribute('aria-label','Mudar ângulo do mapa');
-  camera.append(angle,unzoom,center,zoom);
+  const fit=button('⊞',()=>scene?.fitRegion(),'secondary');
+  fit.setAttribute('aria-label','Ver região inteira');
+  camera.append(angle,unzoom,fit,center,zoom);
   const shortcuts=text('nav','','map-shortcuts');
   shortcuts.setAttribute('aria-label','Navegação do jogo');
-  const character=battleButton('Campeão','♜',championPanel);
+  const character=lessonTarget(battleButton('Campeão','♜',championPanel),'equip');
+  const availableRewards=rewardCount(p,serverNow(),festival);
   for(const [label,glyph,run] of [
-    ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','◆',journal],
+    ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','',()=>journal()],
     ...(expedition?[]:[[p.dungeon?'Cripta':'Loja',p.dungeon?'◈':'◉',()=>regionAt(p.pos)?
       regionalService(p.dungeon?'dungeon':'shop'):openLandmark(p.dungeon?'dungeon':'merchant')]] as const),
     ['Menu','☰',openMapMenu],
-  ] as const) shortcuts.append(battleButton(label,glyph,run));
+  ] as const){
+    const shortcut=battleButton(label,glyph,run);
+    if(label==='Missões'){
+      lessonTarget(shortcut,'mission');
+      shortcut.prepend(questIcon('diario_missoes'));
+    }
+    if(label==='Inventário') lessonTarget(shortcut,currentTutorialStep(p.tutorial)==='potion'?'potion':'bag');
+    if(label==='Menu') lessonTarget(shortcut,'inn');
+    if(label==='Menu'&&availableRewards){
+      shortcut.classList.add('journey-available');
+      shortcut.title=availableRewards+' recompensas da jornada disponíveis';
+    }
+    shortcuts.append(shortcut);
+  }
   shortcuts.prepend(character);
-  controls.replaceChildren(shortcuts,camera);
-  if(!expedition&&p.quest&&!p.quest.claimed){
+  if(socialPanel.enabled){
+    const network=battleButton('Multiplayer','',()=>socialPanel.menu());
+    network.setAttribute('aria-label','Multiplayer');
+    network.classList.add('social-shortcut');
+    network.prepend(socialIcon('cooperativo'));
+    network.dataset.unread=String((socialPanel.view?.unread??0)+(socialPanel.view?.invitations.length??0)+(socialPanel.view?.proposal?1:0));
+    shortcuts.append(network);
+    shortcuts.style.setProperty('--shortcuts',String(shortcuts.childElementCount));
+  }
+  const stop=button('Parar caminhada',stopWalk,'secondary stop-walk');
+  controls.replaceChildren(shortcuts,camera,stop);
+  controls.append(scene.minimap.canvas);
+  const tracker=!p.dungeon&&renderMissionTracker(p);
+  if(tracker) controls.prepend(tracker);
+  if(!expedition&&!tracker&&p.quest&&!p.quest.claimed){
     const objective=button(questStatus(p)==='ready'?'Entregue a missão a Lia':'Slimes · '+p.quest.kills+'/'+quest.count,journal,'secondary tracked-quest');
     controls.prepend(objective);
   }
 }
 void run(async()=>{
   const cfg=await api('/config');
+  festival=cfg.festival;
   online=Boolean(cfg.online);
+  socialPanel.enabled=Boolean(cfg.multiplayer??cfg.online);
   mode.textContent=online?'Online':'Modo de teste';
   if(token) save=(await api('/player')).save??null;
   render();
 });
 render();
 
+let presencePending=false;
+let multiplayerConnected=true;
 window.setInterval(()=>{
-  if(!online||!token||!save) return;
+  if(!socialPanel.enabled||!token||!save||presencePending) return;
   const currentToken=token;
-  void api('/player/nearby').then(reply=>{
-    if(currentToken===token&&ready) scene?.updatePresence(reply.players??[]);
-  }).catch(()=>{ /* O mapa mantém a última atualização até a próxima consulta. */ });
-},3500);
+  presencePending=true;
+  void Promise.all([
+    api('/player/nearby').then(reply=>{
+      if(currentToken===token&&ready) scene?.updatePresence(reply.players??[]);
+    }),
+    socialPanel.poll(),
+  ]).then(()=>{multiplayerConnected=true;}).catch(()=>{
+    multiplayerConnected=false;
+    const timer=document.querySelector('.shared-clock');
+    if(timer) timer.textContent='Sincronização indisponível';
+  }).finally(()=>{presencePending=false;});
+},multiplayer.pollMs);
+window.setInterval(()=>{
+  const match=socialPanel.view?.combat;
+  const timer=document.querySelector('.shared-clock');
+  if(match&&timer&&navigator.onLine&&multiplayerConnected) timer.textContent=Math.ceil(Math.max(0,match.deadline-serverNow())/1000)+' s';
+},250);

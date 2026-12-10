@@ -42,7 +42,7 @@ Utilizar preferencialmente:
 - Phaser 3 como engine 2D.
 - Vite para desenvolvimento e build.
 - Node.js para o servidor multiplayer.
-- Colyseus para salas multiplayer, sincronização e gerenciamento de sessões.
+- API HTTP do servidor do TRIBO para presença, equipes e turnos sincronizados.
 - Supabase Auth para autenticação.
 - Supabase PostgreSQL para persistência de dados.
 - Capacitor para empacotamento Android.
@@ -1060,32 +1060,7 @@ Implementar permissões de cargos no servidor.
 
 ## 31. MULTIPLAYER ONLINE
 
-O multiplayer deverá ser real, não simulado.
-
-Jogadores autenticados deverão compartilhar regiões e visualizar outros jogadores conectados.
-
-Implementar:
-
-- Sincronização de posição.
-- Sincronização de direção.
-- Aparência do personagem.
-- Nome e nível acima do personagem.
-- Indicador de batalha.
-- Entrada e saída de jogadores.
-- Reconexão.
-- Salas por região.
-- Chat global ou regional.
-- Lista de amigos.
-- Convites para grupos.
-- Chat de guilda.
-
-Os combates PvE iniciais serão instanciados individualmente.
-
-Preparar grupos cooperativos de até quatro jogadores em uma etapa posterior.
-
-Não permitir que um jogador ataque outro livremente durante a exploração.
-
-Preparar uma arena PvP voluntária para implementação futura.
+As regras de presença, equipes de até três jogadores, chat e arena voluntária estão no [Prompt 20/22](#prompt-2022--multiplayer-e-funcionalidades-sociais).
 
 ## 32. SEGURANÇA E ANTICHEAT
 
@@ -1442,7 +1417,7 @@ Preservar o objetivo de um RPG mobile multiplayer acessível para iniciantes dur
 INICIE O DESENVOLVIMENTO.
 ## Expansão do mapa-múndi
 
-O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e libera cada destino pelo nível recomendado ou pela descoberta do portal a pé.
+O Vale do Freixo e as cinco regiões formam um mapa contínuo, ligado por uma estrada. A Floresta Esmeralda, a Floresta do Esquecimento, as Montanhas do Gelo Eterno, as Terras da Cinza e o Reino das Sombras têm níveis recomendados de 10, 20, 30, 40 e 50. A exploração a pé começa no nível 1. A viagem rápida exige proximidade de um portal e segue a cadeia de chefões regionais descrita no Prompt 18.
 
 Cada região tem mais de cinco vezes a área caminhável do mapa inicial. Toda região tem povoado, loja, ferreiro, hospedaria, expedição, recurso renovável, baú, santuário, masmorra de cinco etapas e chefe no mundo. Os inimigos comuns começam com poder de ataque de 110, 300, 500, 680 e 850 conforme a região. O dano sofrido passa pela defesa do herói, com mitigação adicional de 12 pontos por nível em encontros regionais. A vida e o poder de ataque aumentam para elites e chefões. Cada monstro pode deixar equipamento. Chefões sempre geram equipamento. Quando a mochila está cheia, a peça vai para a caixa de recuperação. O chefe do Reino das Sombras tem nível 75. O nível máximo do herói segue em 50.
 
@@ -1463,7 +1438,7 @@ O Vale do Freixo, a Vila do Freixo, o Bosque Ocidental e as Ruínas do Freixo j�
 | Pântano Sombrio | 15 a 20 | Duas entradas ao sul dos campos da Floresta Esmeralda | Canal de água profunda, duas pontes de madeira, caminhos de terra e ruínas |
 | Cemitério das Almas | 30 a 40 | Duas entradas ao sul dos campos das Montanhas do Gelo Eterno | Caminhos de pedra, cercas, sepulturas, árvores mortas e cripta fechada |
 
-As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a entrada** nas novas regiões. O nível recomendado é exibido nas placas, no mapa-múndi e ao chegar. A viagem rápida segue a liberação por nível ou descoberta do portal. Cada povoado tem um ponto de chegada junto ao portal, mercador, hospedaria e ferreiro.
+As conexões permitem ida e volta a pé. O mapa-múndi oferece **Caminhar até a entrada** nas novas regiões. O nível recomendado é exibido nas placas, no mapa-múndi e ao chegar. A viagem rápida segue a cadeia de chefões regionais. Cada povoado tem um ponto de chegada junto ao portal, mercador, hospedaria e ferreiro.
 
 O descanso e as caminhadas mantêm o saldo de Fúria. Os locais para missões, monstros, chefões e masmorras ficam identificados e reservados. A construção e o NPC do ferreiro usam o visual de Dorian em todos os povoados. Os sete ferreiros regionais ficam em suas estações, com o mesmo atendimento de comércio, aprimoramento e encaixe.
 
@@ -1578,3 +1553,111 @@ O santuário opcional recupera até metade da vida e da mana uma vez por tentati
 A tela de vitória final separa os ganhos da exploração do bônus de conclusão. A primeira conclusão de cada masmorra aumenta seu bônus. O servidor guarda a posição, a tentativa, o estado da batalha, recompensas, objetos usados, vitórias e prazos. A mochila e a caixa de recuperação continuam recebendo os itens. Menus, mochila e lojas têm fechamento visível no topo. As lojas mostram saldo e as poções de vida na barra fixa.
 
 Veja [Balanceamento](BALANCING.md) e [Assets](ASSETS.md) para probabilidades, recargas e arquivos.
+
+## Prompt 14/24 · Missões principais, secundárias e diárias
+
+As missões do diário passam por seis estados: Bloqueada, Disponível, Aceita, Em andamento, Objetivos concluídos e Recompensa resgatada. Ao tocar no NPC, o campeão caminha até o raio de interação. O indicador de entrega tem prioridade sobre os indicadores de novas missões. O diário permite filtrar por Principais, Secundárias, Diárias e Concluídas. Até três missões podem ficar acompanhadas no mapa. O botão de minimizar e as escolhas são salvos por campeão.
+
+### Missões cadastradas
+
+| Área e NPC | Missões |
+| --- | --- |
+| Vale do Freixo · Lia, a Patrulheira | **Principais, em ordem:** Primeiros passos (3 batalhas comuns), Preparando o campeão (mochila e arma equipada), Recuperando as forças (hospedaria e descanso), A arte do ferreiro (visita e aprimoramento com Dorian). **Secundárias:** Ervas medicinais (5 ervas), A mensagem perdida (carta e entrega), A ameaça da floresta (Rei da Floresta), Segredos subterrâneos (Caverna dos Ancestrais). |
+| Floresta Esmeralda · Patrulheira Esmeralda | Ronda Esmeralda (5 monstros). |
+| Pântano Sombrio · Patrulheira do Pântano | Criaturas do pântano (5 monstros), O veneno da gruta (Cogumelo Venenoso Gigante), A ameaça da Hidra (Hidra do Pântano), Exploração venenosa (Gruta Venenosa). |
+| Floresta do Esquecimento · Vigia do Deserto | Perigos da areia (5 monstros), Mapa antigo (pergaminho), Segredos do Faraó (Faraó de Arenito), A tumba esquecida (Tumba do Faraó). |
+| Montanhas do Gelo Eterno · Batedora do Gelo | Sobrevivendo ao frio (5 monstros), Cristais congelados (3 cristais glaciais), O terror das montanhas (Dragão Glacial), Expedição glacial (Caverna Glacial). |
+| Cemitério das Almas · Vigia das Almas | Almas inquietas (5 mortos-vivos), O amuleto perdido (pingente), O reino dos mortos (Rei dos Mortos), A cripta proibida (Cripta dos Condenados). |
+| Terras da Cinza · Patrulheiro da Cinza | Criaturas das chamas (5 monstros), As forças da obsidiana (Minotauro de Obsidiana), O senhor do magma (Dragão de Magma), Fortaleza em chamas (Fortaleza de Magma). |
+| Reino das Sombras · Vigia das Sombras | Patrulha do Abismo (5 monstros). |
+
+As secundárias exigem o nível da região, do chefe ou da masmorra, conforme o caso. Os NPCs apresentam os requisitos das missões próximas ao nível do campeão. As expedições regionais anteriores e **A infestação de slimes** continuam disponíveis com o progresso existente. Ao abandonar uma secundária, uma confirmação antecede a remoção do progresso e dos objetos protegidos dessa missão. Itens normais continuam na mochila.
+
+Três diárias ficam disponíveis a cada período de 00h UTC a 00h UTC. A rotação considera o nível do campeão. Combates no Vale, descanso e visitas à hospedaria estão entre as opções iniciais. Raros, elites, o Javali Blindado, a Caverna dos Ancestrais, visitas regionais e pontos de coleta entram conforme o nível recomendado. Aceitação e resgate das diárias ficam disponíveis no diário. Após a renovação, as tarefas incompletas encerram e as recompensas prontas continuam disponíveis.
+
+As recompensas combinam XP e ouro com poções, chaves e, em **Mapa antigo**, um livro próprio da classe. O material de entrega utiliza os cristais glaciais existentes. Os demais objetos ficam protegidos no diário até a entrega. Suprimentos para o primeiro aprimoramento ficam em uma caixa ao lado da forja. Recompensas que excedem a capacidade da mochila vão para a caixa de recuperação. Consulte os valores no [Balanceamento](BALANCING.md).
+
+## Prompt 15/24 · NPCs, história de Eldrath e áudio
+
+Seis tribos guardavam as relíquias de Eldrath. A Ruptura enfraqueceu as relíquias, corrompeu os guardiões e espalhou criaturas pelos territórios. O campeão investiga o ocorrido a partir do Vale do Freixo. As três classes seguem a mesma história.
+
+| Região | NPCs e serviços | Capítulo | Marco de conclusão |
+| --- | --- | --- | --- |
+| Vale do Freixo | Aldren, história e missões principais. Elara, coleta e loja de consumíveis. | O despertar do campeão | A arte do ferreiro |
+| Pântano Sombrio | Thoren, caça e avisos sobre veneno. Mirella, travessias e Gruta Venenosa. | A corrupção do pântano | Criaturas do pântano ou A ameaça da Hidra |
+| Floresta do Esquecimento | Rashan, loja e entrega do pergaminho. Naima, relíquias e Tumba do Faraó. | Os segredos da areia | Mapa antigo ou Segredos do Faraó |
+| Montanhas do Gelo Eterno | Bjorn, proteção das rotas. Freya, cristais, loja de livros e aprendizado. | O silêncio das montanhas | Sobrevivendo ao frio ou O terror das montanhas |
+| Cemitério das Almas | Morvan, mortos-vivos e Cripta dos Condenados. Selene, pingente e investigação da corrupção. | As almas esquecidas | O amuleto perdido ou O reino dos mortos |
+| Terras da Cinza | Darius, criaturas vulcânicas e chefões. Lyra, Fortaleza de Magma e tesouros. | As chamas da Ruptura | O senhor do magma |
+
+Os nomes das regiões seguem os mapas atuais. O menu do mapa dá acesso a **História de Eldrath**. A entrega de um marco revela a descoberta do capítulo e abre o próximo capítulo disponível. O histórico identifica os resgates existentes, e visitar, lutar ou participar de masmorras segue as regras próprias do mapa. Lia e os outros postos mantêm o atendimento e os registros existentes. O mesmo registro de missão é exibido nos NPCs autorizados.
+
+Os diálogos abrem após a caminhada até o raio de interação. A introdução pode ser pulada e fica registrada por campeão. Falas de retorno indicam entregas pendentes, dão instruções de jogo ou reconhecem capítulos concluídos. Os postos novos têm ícones para missão disponível, em andamento e pronta para entrega.
+
+No menu do mapa, **Configurações de áudio** expõe volume geral, música e efeitos, iniciados em 70%, 35% e 65%, além de silenciamentos independentes. A preferência é salva no navegador. A trilha de exploração acompanha mapa, diálogos, lojas e masmorras fora de combate. Na batalha, ela pausa com uma transição suave. A faixa de exploração retoma do ponto anterior. A reprodução começa após interação e pausa quando a página fica oculta.
+
+## Prompt 16/24 · Balanceamento e exploração
+
+Monstros, chefões e masmorras seguem a curva configurada em `shared/combat-balance.ts`. O jogador pode examinar a dificuldade antes de entrar na batalha. Defender um ataque anunciado de um chefão abre duas respostas para agir enquanto ele se recompõe. A caverna inicial tem um perfil de entrada.
+
+Na exploração, toque em um recurso, caminhe até ele e selecione **Coletar**. As ervas levam dois segundos, a madeira leva três, e os minérios e cristais levam quatro. Cada recarga é salva por personagem. Baús únicos registram a abertura e baús renováveis exibem a próxima disponibilidade. Descobertas são registradas ao passar perto do local pela primeira vez e podem ser lidas pelo menu.
+
+Elara usa os materiais coletados em receitas de cinco poções já cadastradas. Dorian aceita uma receita alternativa de coleta em cada grau da forja. Lia, Aldren e Darius usam os registros da exploração no diário. Veja o [relatório do Prompt 16](PROMPT_16_RELATORIO.md) para a lista de áreas e a comparação de combate.
+
+## Prompt 17/24 · Login animado e tutorial interativo
+
+A tela de login exibe os seis campeões com os vídeos oficiais na proporção 9:16. A abertura de 12 segundos toca uma vez. O trecho de quatro segundos começa em seguida e fica em loop até a autenticação. O formulário fica na região inferior da composição e pode ser usado durante toda a abertura. A imagem estática atende a preferência por movimento reduzido e falhas de mídia. A trilha de exploração usa os controles de áudio existentes.
+
+Um campeão novo recebe a opção de iniciar ou pular o tutorial. As 16 etapas usam as ações já disponíveis no jogo. Depois de conversa e combate, o guia ensina mochila, equipamentos, poções, hospedaria, ferreiro, missões, dificuldade e coleta. O jogo registra as etapas concluídas e ignoradas. A conclusão paga 30 ouro uma vez por campeão. O guia contextual aparece quando o jogador alcança livros compatíveis, elites, minibosses, chefões e masmorras.
+
+Em **Menu → Tutorial e Ajuda**, o jogador pode abrir os 13 assuntos de referência e confirmar uma repetição do tutorial. Campeões de versões anteriores podem usar a ajuda no mesmo menu. O tutorial usa os atributos comuns do jogo desde a primeira batalha. Consulte o [relatório do Prompt 17](PROMPT_17_RELATORIO.md).
+
+## Prompt 18/24 · Caminhada, encontros próximos e portais
+
+Os seis campeões usam quatro direções no mapa. Cada ciclo tem seis fases com braços, botas e tecido derivados das vistas oficiais. O perfil original também fornece o lado espelhado. O passo ocupa 105 ms por tile e a última vista permanece ao parar. Toque ou clique em outro destino para recalcular a rota. O botão **Parar caminhada** encerra a marcha e cancela a interação pendente.
+
+Selecionar um monstro faz o campeão caminhar até um tile livre ao lado dele. A ficha abre quando o servidor confirma a chegada. A distância máxima é um tile ortogonal na mesma região. A seleção de um inimigo distante de outro bioma usa os caminhos terrestres. Chefões e minibosses continuam com suas confirmações e indicadores de dificuldade.
+
+A viagem rápida progride por Vale do Freixo, Floresta Esmeralda, Pântano Sombrio, Floresta do Esquecimento, Montanhas do Gelo Eterno, Cemitério das Almas, Terras da Cinza e Reino das Sombras. Cada destino exige o chefe da região imediatamente anterior e todos os requisitos anteriores. O portal do povoado escolhido deve estar ao alcance. O retorno ao Vale fica disponível a partir dos outros portais. As travessias a pé permanecem abertas com os avisos de dificuldade atuais.
+
+Golpes, projéteis, impactos e indicadores usam os eventos do turno. Brilhos de raridade, portais e partículas de bioma usam a arte fornecida. Em **Menu → Efeitos visuais**, o jogador pode reduzir o brilho e as partículas. A preferência do sistema por movimento reduzido também é respeitada. Consulte o [relatório do Prompt 18](PROMPT_18_RELATORIO.md).
+
+## Prompt 19/24 · Exploração em 2.5D e economia
+
+A exploração usa cenário em pixel art com fachadas, telhados e objetos apoiados em bases próprias. O chão, os caminhos, a água e as sombras ficam abaixo dos objetos. A posição dos pés define quem aparece à frente. Copas e telhados deixam o campeão visível ao passar atrás. A câmera segue a caminhada e os controles e o minimapa ficam sobre o mapa.
+
+O Vale, a Vila do Freixo, o Bosque Ocidental e as Ruínas do Freixo ganharam área e novos percursos. Os sete biomas regionais têm o dobro das dimensões anteriores. A Vila reúne a praça com freixo e fonte, hospedaria, salão, forja, comércio, alquimista, casas, trilhas, passagem sobre o riacho e portal. Os mesmos serviços continuam conectados às ações existentes. As seis masmorras exploráveis usam piso, paredes em relevo, obstáculos e objetos apoiados no chão, com o progresso e as posições das salas mantidos.
+
+A navegação usa um caminho cardinal até a entrada de um estabelecimento ou um tile vizinho ao inimigo. O servidor usa as bases das estruturas para colisão e valida a chegada. Os caminhos entre regiões continuam abertos e a viagem rápida segue a cadeia de chefões. As coordenadas externas dos saves passam para a versão 3. Pontos obstruídos são deslocados para um tile livre na mesma região.
+
+A fórmula de nível permanece `piso(100 × nível^1,5)`. As vitórias avaliam separadamente o nível de cada oponente. A diferença de até três níveis mantém a recompensa base de XP. Acima dessa faixa, inimigos inferiores passam a render menos e adversários superiores têm bônus limitado. Poções básicas, equipamento de nível inicial e os primeiros aprimoramentos custam menos. O Vale tem descanso gratuito. Hospedarias das outras regiões cobram um valor limitado ao ouro disponível e recuperam HP e MP numa ação. Consulte [Balanceamento](BALANCING.md) para os valores.
+
+## Prompt 20/22 · Multiplayer e funcionalidades sociais
+
+**Multiplayer** fica na barra inferior do mapa quando o servidor aceita sessões compartilhadas e também pode ser acessado pelo **Menu**. O mapa mostra campeões autenticados da mesma região em até 20 tiles, com limite de 32 por jogador. Dentro de masmorras de equipe, os campeões aparecem apenas na própria sala. A mesma arte direcional e a profundidade dos pés se aplicam aos campeões remotos. Toque no campeão para abrir o perfil.
+
+Solicitações, amizades e bloqueios são salvos. O chat regional acompanha a região, o chat de equipe acompanha o grupo e o chat privado exige amizade aceita. Mensagens têm até 240 caracteres e podem ser enviadas uma por segundo. Cada página carrega até 40 mensagens. Denúncias registram o alvo, o motivo e a mensagem, quando informada, para revisão no servidor.
+
+Equipes aceitam até três campeões de qualquer classe. Cada integrante opera seus próprios controles, caminha até o encontro e obedece a seus requisitos de portal. Todos confirmam o convite para iniciar. O servidor verifica proximidade, simultaneidade, recarga e diferença máxima de oito níveis. O combate sincroniza inimigos, vida, efeitos e ordem dos jogadores por agilidade, com desempate pela identidade da conta. Defender e curar contam para participação. O relógio de 30 segundos usa defesa automática ao expirar. A tolerância de reconexão é de 60 segundos. A ausência prolongada retira o integrante da batalha quando chega sua vez. A liderança passa a um integrante online após o prazo se o líder continuar ausente.
+
+| Campeões | Vida dos monstros | Dano dos monstros |
+| --- | --- | --- |
+| 1 | 100% | 100% |
+| 2 | 175% | 115% |
+| 3 | 245% | 130% |
+
+O servidor calcula os fatores uma vez por encontro, sobre o balanceamento original da espécie. Cada participante elegível recebe suas próprias recompensas e o progresso individual de missão, chefão e portal. O servidor grava a conclusão e os saves na mesma transação. A masmorra de equipe reaproveita as seis expedições, valida a chegada de cada campeão e mantém as regras de portas, alavancas, baús e chefe final. Sobreviventes que ainda estão na instância podem prosseguir pelas salas acessíveis.
+
+O duelo amistoso depende de convite e confirmação entre campeões próximos com até três níveis de diferença. A Arena PvP começa com a mesma faixa de três níveis. Após 45 segundos, a fila passa a aceitar até cinco níveis de diferença entre campeões de nível 8 ou superior. Cada jogador entra com vida e mana cheias, uma poção de cada tipo e Fúria zerada. O dano de uma ação PvP tem teto inicial de 32% da vida máxima do alvo. A saída restaura o estado PvE por meio do save separado. A pontuação parte de 1.000 e transfere até 20 pontos em uma vitória competitiva elegível, com pelo menos duas ações de cada participante. Desistência, ausência e duelo amistoso não alteram a pontuação. A mesma dupla aguarda 24 horas para voltar a se enfrentar no ranqueado. As quatro classificações têm páginas de 20 e mostram a própria posição. [Relatório do Prompt 20](PROMPT_20_RELATORIO.md)
+
+## Prompt 21/22 · Experiência horizontal e jornada do campeão
+
+O login mantém o vídeo original em formato vertical. O mapa, o combate e os menus passam a abrir em paisagem depois da autenticação. Em aparelhos que permitem orientar a tela, o jogo solicita o bloqueio horizontal. O aviso para virar o celular aparece se o aparelho continuar em retrato. O botão **H/V** permite escolher a apresentação manualmente.
+
+A câmera 2.5D usa como referência a proporção da praça mostrada pelo jogador. Na exploração, o quadro normal mantém o campeão perto de 11,5% da altura útil, com ajuste para telas compactas. Roda do mouse, pinça e controles usam a mesma projeção. O botão **Ver região inteira** enquadra a área pelas dimensões reais. **Mapa-múndi** mostra todos os destinos e informa a disponibilidade dos portais. A viagem segue a rota a pé ou as condições do portal. As coordenadas, a velocidade de 105 ms por tile e a colisão continuam validadas pelo servidor.
+
+Cada campeão tem atlas de corrida e respiração derivados dos vídeos oficiais. Os quadros da frente, das costas e do perfil são reproduzidos localmente. O outro lado usa o espelho do perfil. Ao parar, o campeão respira na última direção. Cajados com visuais de equipamento próprios usam as poses originais com a variação correspondente. Na batalha, os campeões aparecem cerca de 20% maiores e conservam a posição dos pés. Os três especiais de Fúria usam atlas transparentes da espada, flechas e bola de fogo. O cliente apresenta dano e som no quadro de contato da sequência que recebeu do servidor.
+
+**Jornada do campeão** reúne 12 conquistas e os títulos associados, um baú diário, quatro metas semanais e os eventos ativos. Os títulos aparecem nos perfis e são cosméticos. Metas semanais renovam à meia-noite UTC de segunda-feira. O baú diário depende de duas entregas diárias. Quem concluiu um objetivo pode resgatar seu baú depois da virada. O Festival da Vila do Freixo dura sete dias após a data UTC configurada no servidor. O progresso e o resgate usam o relógio do servidor e o save versionado.
+
+A revisão aumenta a vida do Crocodilo do Musgo, da Barata Gigante de nível 8 e dos encontros comuns e de elite das masmorras. A curva de XP, o dano dos monstros revisados, os efeitos de classe e as regras da Arena PvP praticadas no Prompt 20 conservam suas fórmulas. Consulte o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).

@@ -1,3 +1,14 @@
+import {spawnPosition} from '../shared/spawn-locations.js';
+import {victoryPayout} from '../shared/economy.js';
+import {stackDefinition} from '../shared/inventory.js';
+import {innCost,localInn} from '../shared/services.js';
+import {forgeLevels,socketPrice} from '../shared/enhancements.js';
+import {landmarks} from '../shared/adventure.js';
+import {movement} from '../shared/movement.js';
+import {tutorialGold,tutorialSteps} from '../shared/tutorial.js';
+import {resourcePoints} from '../shared/exploration.js';
+import {npcDefinition} from '../shared/npcs.js';
+import {missionNpc,missionObjects} from '../shared/missions.js';
 import {dungeonInfo} from '../shared/dungeons.js';
 import {mapEntrance,spot} from '../shared/regions.js';
 import {expansionRegions} from '../shared/expansion-regions.js';
@@ -9,12 +20,12 @@ import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import {battleEncounter,equipmentStats,spawns,stats,type Player} from '../shared/game.js';
+import {battleEncounter,equipmentStats,spawns,stats,xpRequired,type Player} from '../shared/game.js';
 import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
 import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
 
-test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:35_000},async()=>{
+test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:210_000},async()=>{
   const dir=await mkdtemp(join(tmpdir(),'tribo-integration-'));
   const reservation=createServer();
   reservation.listen(0,'127.0.0.1');
@@ -57,6 +68,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const starter=player.data.save.state.items[0];
     const legacy=player.data.save.state;
     delete legacy.backpack;
+    delete legacy.missions;
+    legacy.quest={kills:2,claimed:false};
+    legacy.world.quests={esmeralda:{kills:1,claimed:false}};
     legacy.items.push(...Array.from({length:40},(_,index)=>({...starter,id:'legado-'+index})));
     legacy.items[0]={...staffs[0].gear,id:starter.id,origin:'Loja'};
     const legendary={...legendaryStaffs[0].gear,id:'legado-39',origin:'Loja'};
@@ -80,9 +94,24 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(migrated.gems,{rubi:3});
     assert.equal(migrated.potions,3);
     assert.equal(migrated.gold,650);
+    assert.deepEqual(migrated.quest,{kills:2,claimed:false});
+    assert.deepEqual(migrated.world.quests,{esmeralda:{kills:1,claimed:false}});
+    assert.equal(migrated.missions.daily.ids.length,3);
 
-    const act=(body:object)=>call('/player/action','POST',body);
-    assert.equal((await act({action:'move',x:5,y:9,revision:0})).status,200);
+    const act=async(body:object)=>{
+      const response=await call('/player/action','POST',body);
+      if(response.status!==200||!('action' in body)||body.action!=='move') return response;
+      const walking=response.data.save.state.walking;
+      if(!walking) return response;
+      const remaining=walking.startedAt+walking.path.length*movement.tileMs-Date.now();
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,remaining)+25));
+      const arrived=await call('/player');
+      assert.equal(arrived.data.save.state.walking,undefined);
+      response.data.save=arrived.data.save;
+      response.data.result.events.push(...(arrived.data.result?.events??[]));
+      return response;
+    };
+    assert.equal((await act({action:'move',...spawnPosition(migrated,0),revision:0})).status,200);
     assert.equal((await act({action:'fight',spawn:0,revision:1})).status,200);
     let revision=2;
     let victory;
@@ -100,7 +129,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(charged.map(r=>r.status).sort(),[200,409]);
     revision++;
     assert.equal((await act({action:'favoriteItem',id:'equipment:'+starter.id,favorite:true,revision:revision++})).status,200);
-    assert.equal((await act({action:'move',x:4,y:9,revision:revision++})).status,200);
+    assert.equal((await act({action:'move',...landmarks.merchant,revision:revision++})).status,200);
     const rings=[];
     for(const slot of ['Anel 1','Anel 2']){
       const bought=await act({action:'purchase',id:'ring-guard',revision:revision++});
@@ -130,7 +159,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const save=(await call('/player')).data.save;
     assert.equal(save.revision,revision);
     assert.equal(save.state.name,'Iara');
-    assert.equal(save.state.gold,24);
+    const costs=['ring-guard','ring-guard','armas03-grimorio-aprendiz','armaduras04-mago-aprendiz-tunica','acessorios05-aneis-ferro']
+      .map(id=>shopGear.find(product=>product.gear.definition===id)!.cost);
+    assert.equal(save.state.gold,650+victory.gold-500-costs.reduce((sum,cost)=>sum+cost,0)+stackDefinition('gem:rubi')!.upgrade!.price);
     assert.equal(save.state.xp,25);
     assert.equal(save.state.battle,null);
     assert.equal(save.state.items.length,46);
@@ -191,7 +222,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
 
     library.state.gold=500;
     library.state.level=30;
-    library.state.pos={x:4,y:9};
+    library.state.pos={...landmarks.merchant};
     library.state.hp=3;
     library.state.manaPotions=6;
     await stop();
@@ -219,7 +250,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(restored.revision,healed.revision+2);
     assert.equal(restored.state.hp,123);
     assert.equal(restored.state.gold,345);
-    assert.deepEqual(restored.state.pos,{x:3,y:9});
+    assert.deepEqual(restored.state.pos,localInn);
     assert.deepEqual(restored.state.consumables,{healthMedium:2,return:0});
     assert.equal(restored.state.potions,library.state.potions);
     assert.equal(restored.state.manaPotions,6);
@@ -238,7 +269,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(withFury.state.fury,50);
     assert.equal(withFury.state.battle.fury,undefined);
     assert.equal((await act({action:'flee',revision:withFury.revision})).status,200);
-    assert.equal((await act({action:'move',x:3,y:16,revision:withFury.revision+1})).status,200);
+    assert.equal((await act({action:'move',...landmarks.forge,revision:withFury.revision+1})).status,200);
     const improve={action:'forge',id:starter.id,step:0,revision:withFury.revision+2};
     const upgraded=await Promise.all([act(improve),act(improve)]);
     assert.deepEqual(upgraded.map(result=>result.status).sort(),[200,409]);
@@ -251,7 +282,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const final=(await call('/player')).data.save;
     assert.equal(final.revision,forgeSave.revision+1);
     assert.equal(final.state.fury,50);
-    assert.equal(final.state.gold,145);
+    assert.equal(final.state.gold,345-forgeLevels[0].gold-socketPrice);
     assert.equal(final.state.materials.goblin,4);
     assert.equal(final.state.gems.rubi,0);
     assert.equal(final.state.equipped['Arma principal'],starter.id);
@@ -274,7 +305,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(expanded.revision,continued);
     assert.deepEqual(expanded.state.pos,inn);
     assert.equal(expanded.state.fury,50);
-    assert.equal(expanded.state.gold,final.state.gold);
+    assert.equal(expanded.state.gold,final.state.gold-innCost({...final.state,pos:inn}));
     assert.deepEqual(expanded.state.equipped,final.state.equipped);
 
     const spawn=spawns.findIndex(entry=>entry.regional?.id==='sanguessuga_gigante');
@@ -292,7 +323,8 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const encounter=await act({action:'fight',spawn,revision:continued++});
     assert.equal(encounter.status,200);
     const unit=encounter.data.save.state.battle;
-    const expected=battleEncounter(unit);
+    const enemy=battleEncounter(unit);
+    const expected=victoryPayout(experienced.level,enemy.level,enemy.xp,enemy.gold,xpRequired(experienced.level),enemy.category==='boss');
     await stop();
     await start();
     const visiting=(await call('/player')).data.save;
@@ -343,6 +375,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     const persisted=(await call('/player')).data.save.state;
     const record=persisted.challengeLog['rei-floresta'];
     assert.equal(record.wins,1);
+    assert.ok(persisted.world.fastTravel.includes('esmeralda'));
     assert.equal(record.firstVictory,record.lastDefeated);
     assert.equal(record.availableAt-record.lastDefeated,30*60_000);
     assert.equal(persisted.respawn[boss],record.availableAt);
@@ -387,7 +420,78 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(exit.data.save.state.pos,entry);
     assert.equal((await act({action:'enterExpedition',id,revision:continued})).status,400);
 
+    const mission='mensagem-perdida';
+    const issuer=missionNpc('vale').position;
+    const letter=missionObjects.find(object=>object.id==='carta')!.position;
+    assert.equal((await act({action:'move',...issuer,revision:continued++})).status,200);
+    assert.equal((await act({action:'missionAccept',id:mission,revision:continued++})).status,200);
+    assert.equal((await act({action:'missionTrack',id:mission,revision:continued++})).status,200);
+    assert.equal((await act({action:'move',...letter,revision:continued++})).status,200);
+    const collect={action:'missionCollect',id:'carta',revision:continued++};
+    const picked=await Promise.all([act(collect),act(collect)]);
+    assert.deepEqual(picked.map(response=>response.status).sort(),[200,409]);
+    assert.equal((await act({action:'move',...issuer,revision:continued++})).status,200);
+    await stop();
+    await start();
+    const beforeDelivery=(await call('/player')).data.save;
+    assert.deepEqual(beforeDelivery.state.missions.tracked,[mission]);
+    assert.equal(beforeDelivery.state.missions.records[mission].items.carta_selada,1);
+    const claimMission={action:'missionClaim',id:mission,revision:continued++};
+    const deliveries=await Promise.all([act(claimMission),act(claimMission)]);
+    assert.deepEqual(deliveries.map(response=>response.status).sort(),[200,409]);
+    const delivered=deliveries.find(response=>response.status===200)!.data.save.state;
+    await stop();
+    await start();
+    const restoredMissions=(await call('/player')).data.save;
+    assert.equal(restoredMissions.revision,continued);
+    assert.equal(restoredMissions.state.gold,beforeDelivery.state.gold+50);
+    assert.equal(restoredMissions.state.xp,delivered.xp);
+    assert.equal(restoredMissions.state.missions.records[mission].items.carta_selada,0);
+    assert.ok(restoredMissions.state.missions.records[mission].claimedAt);
+    assert.equal((await act({...claimMission,revision:continued})).status,400);
 
+    assert.equal((await act({action:'npcTalk',id:'aldren',revision:continued})).status,400);
+    assert.equal((await act({action:'move',...npcDefinition('aldren').position,revision:continued++})).status,200);
+    assert.equal((await act({action:'npcTalk',id:'aldren',revision:continued++})).status,200);
+    await stop();
+    await start();
+    const met=(await call('/player')).data.save;
+    assert.equal(met.revision,continued);
+    assert.deepEqual(met.state.npcsMet,['aldren']);
+    assert.ok(met.state.missions.records[mission].claimedAt);
+
+    const node=resourcePoints.find(entry=>entry.id==='vale-flor-norte')!;
+    assert.equal((await act({action:'move',...node.position,revision:continued++})).status,200);
+    assert.equal((await act({action:'gatherStart',id:node.id,revision:continued++})).status,200);
+    await stop();
+    await start();
+    const savedGather=(await call('/player')).data.save;
+    assert.equal(savedGather.state.exploration.pending.id,node.id);
+    const wait=Math.max(0,savedGather.state.exploration.pending.readyAt-Date.now()+20);
+    await new Promise<void>(resolve=>setTimeout(resolve,wait));
+    const finishGather={action:'gatherFinish',id:node.id,revision:continued++};
+    const collected=await Promise.all([act(finishGather),act(finishGather)]);
+    assert.deepEqual(collected.map(response=>response.status).sort(),[200,409]);
+    const afterGather=(await call('/player')).data.save;
+    assert.equal(afterGather.state.exploration.stock.flor_mana,node.quantity);
+    assert.ok(afterGather.state.exploration.resources[node.id]>Date.now());
+    assert.equal((await act({action:'gatherStart',id:node.id,revision:continued})).status,400);
+
+    assert.equal((await act({action:'tutorialReplay',confirm:true,revision:continued++})).status,200);
+    for(const step of tutorialSteps.slice(0,-1)){
+      assert.equal((await act({action:'tutorialSkipStep',step,revision:continued++})).status,200);
+    }
+    const finish={action:'tutorialFinish',revision:continued++};
+    const awarded=await Promise.all([act(finish),act(finish)]);
+    assert.deepEqual(awarded.map(response=>response.status).sort(),[200,409]);
+    await stop();
+    await start();
+    const tutorial=(await call('/player')).data.save;
+    assert.equal(tutorial.revision,continued);
+    assert.equal(tutorial.state.tutorial.mode,'complete');
+    assert.equal(tutorial.state.tutorial.rewardClaimed,true);
+    assert.equal(tutorial.state.gold,afterGather.state.gold+tutorialGold);
+    assert.equal((await act({...finish,revision:continued})).status,400);
 
   }finally{
     await stop();

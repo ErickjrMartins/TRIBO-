@@ -1,0 +1,261 @@
+{
+  "poses": {
+    "arqueiro-f-run": {
+      "source": "ARQUEIRA MOVIMENTO.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 420,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "arqueiro-f-idle": {
+      "source": "arqueira parada respeirando.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 1440,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "arqueiro-run": {
+      "source": "arqueiro MOVIMENTO.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 420,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "arqueiro-idle": {
+      "source": "arqueiro parado.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 1440,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "guerreiro-f-run": {
+      "source": "MOVIMENTOguerreira.mp4",
+      "directions": [
+        "down",
+        "left",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 420,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "guerreiro-f-idle": {
+      "source": "guerreira parada.mp4",
+      "directions": [
+        "down",
+        "left",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 1440,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "guerreiro-run": {
+      "source": "MOVIMENTO guerreiro.mp4",
+      "directions": [
+        "down",
+        "left",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 420,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "guerreiro-idle": {
+      "source": "guerreiro parado respirando.mp4",
+      "directions": [
+        "down",
+        "left",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 1440,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "maga-feminina-run": {
+      "source": "maga MOVIMENTO.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 420,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "maga-feminina-idle": {
+      "source": "maga parada certo.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 1440,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "mago-masculino-run": {
+      "source": "mago MOVIMENTO.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 420,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    },
+    "mago-masculino-idle": {
+      "source": "mago parado.mp4",
+      "directions": [
+        "down",
+        "right",
+        "up"
+      ],
+      "opposite": "mirror",
+      "framesPerDirection": 6,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cycleMs": 1440,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9270833333333334
+      },
+      "displayScale": 0.51
+    }
+  },
+  "effects": {
+    "guerreiro": {
+      "source": "FURIA GUERREIRO E GUERREIRA.mp4",
+      "frames": 44,
+      "columns": 6,
+      "frameWidth": 144,
+      "frameHeight": 160,
+      "intervalMs": 85,
+      "impactFrame": 20,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "arqueiro": {
+      "source": "furia flecha.mp4",
+      "frames": 44,
+      "columns": 6,
+      "frameWidth": 144,
+      "frameHeight": 160,
+      "intervalMs": 85,
+      "impactFrame": 17,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "mago": {
+      "source": "bola de fogo.mp4",
+      "frames": 44,
+      "columns": 6,
+      "frameWidth": 144,
+      "frameHeight": 160,
+      "intervalMs": 85,
+      "impactFrame": 7,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  }
+}

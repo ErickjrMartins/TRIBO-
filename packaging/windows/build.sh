@@ -21,6 +21,7 @@ npm exec -- tsc --target ES2023 --module NodeNext --moduleResolution NodeNext \
   --strict --esModuleInterop --skipLibCheck --rootDir . --outDir "$package/jogo" \
   --ignoreConfig server/index.ts
 cp server/schema.sql "$package/jogo/server/"
+cp -r server/migrations "$package/jogo/server/"
 cp -r dist "$package/jogo/"
 cp package.json package-lock.json "$package/jogo/"
 npm --prefix "$package/jogo" ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund

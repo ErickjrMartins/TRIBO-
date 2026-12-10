@@ -118,3 +118,52 @@ A tabela apresenta os valores base antes de efeitos, mitigação, acerto crític
 A primeira conclusão acrescenta 50% ao bônus de XP e ouro. A espera usa a hora do servidor e é calculada por masmorra, separadamente da recarga de chefões de mundo. Desistência e derrota aplicam cinco minutos. A experiência de cada luta usa a tabela do monstro e a fórmula de progressão existente. Cada chefe de masmorra usa o material especial e a tabela de equipamento do Prompt 12.
 
 O baú comum concede `8 + 2 × nível recomendado` em ouro, uma poção de vida pequena em 55% dos casos ou uma poção de mana pequena em 45%, e um fragmento de ferro. As três masmorras de nível 30 ou superior entregam dois fragmentos. O baú especial tenta conceder equipamento compatível em 60% das aberturas, livro em 22% e pedra em 18%. Quando o catálogo ou a rolagem do livro não oferece um item válido, entrega uma pedra apropriada ao nível. A chance de chave após vitória é 24% para monstros comuns, 42% para elites e 100% para minibosses. Cada primeira sala também tem uma chave recolhível.
+
+## Prompt 14/24 · Recompensas de missões
+
+| Missão ou grupo | XP | Ouro | Itens |
+| --- | ---: | ---: | --- |
+| Primeiros passos | 85 | 45 | 1 Poção de Vida Menor |
+| Preparando o campeão | 55 | 35 | |
+| Recuperando as forças | 70 | 40 | 1 Poção de Mana |
+| A arte do ferreiro | 125 | 70 | A caixa concede uma vez o custo de um aprimoramento +1 |
+| Ervas medicinais | 100 | 30 | 3 Poções de Vida Menor |
+| A mensagem perdida | 100 | 50 | |
+| Mapa antigo | 320 | 120 | 1 livro da classe da faixa regional 20 |
+| Cristais congelados | 490 | 210 | 2 Poções de Mana, mediante entrega de 3 cristais |
+| O amuleto perdido | 470 | 195 | 2 Poções de Vida Menor |
+| Caçadas regionais | Nível da região × 18 | Nível da região × 6 | 2 Poções de Vida Menor |
+| Chefões e minibosses | Nível do desafio × 27 | Nível do desafio × 10 | 2 Poções de Mana para chefões e 2 de Vida Menor para minibosses |
+| Conclusão de masmorra | 55% do bônus-base, arredondado para cima | 60% do bônus-base, arredondado para cima | 1 chave do tipo da masmorra |
+
+As diárias do Vale variam de 42 a 130 XP e de 20 a 60 ouro. Visitas regionais concedem nível da área × 8 em XP e × 3 em ouro. Cada missão de coleta regional exige três coletas no ponto da região e concede nível da área × 12 em XP e × 4 em ouro. A rotação é diária às 00h UTC. A fórmula de nível do campeão permanece a do documento de design.
+
+## Prompt 16/24 · Curvas em uso
+
+Os números dos Prompts 11 e 12 neste documento registram o estado daquelas etapas. Os valores vigentes estão em `shared/combat-balance.ts` e no [relatório com a comparação ponto a ponto](PROMPT_16_RELATORIO.md).
+
+| Categoria | Vida | Ataque | Defesa |
+| --- | ---: | ---: | ---: |
+| Comum | 1,00× | 1,00× | 1,00× |
+| Raro | 1,25× | 1,10× | 1,05× |
+| Elite | 1,80× | 1,20× | 1,15× |
+| Miniboss | 2,50× | 1,35× | 1,25× |
+| Chefão regional | 4,00× | 1,60× | 1,35× |
+| Chefão final de masmorra avançada | 5,00× | 1,70× | 1,40× |
+
+No Vale, miniboss e chefão usam o perfil introdutório. Raros ganham um nível e elites dois, com a categoria aplicada uma vez. Os limites de acerto são 65% a 99%, crítico de 50%, e a Fúria usa 3,8× antes dos graus. Os tempos de reaparecimento de ervas, madeira, minérios comuns e cristais são, respectivamente, dois, três, cinco e oito minutos.
+
+## Prompt 19/24 · Economia e experiência recebida
+
+Os parâmetros compartilhados de economia ficam em `shared/economy.ts`. A fórmula de nível, o teto 50 e os atributos e ações da matriz do Prompt 16 permanecem válidos.
+
+| Ajuste | Regra |
+| --- | --- |
+| Suprimentos | Poção de vida pequena 10, mana pequena 12 e antídoto 16 ouro. A revenda paga 40% do preço de compra, arredondado para baixo. |
+| Equipamento | Desconto de 15% para compras de peças até o nível 3. Revenda limitada a 50% do preço atual de compra e ao valor da instância. |
+| Forja | +1 a +5 custam 60, 180, 420, 900 e 1.800 ouro. Encaixar uma pedra custa 85 ouro. Os requisitos de materiais permanecem. |
+| Hospedaria | Vale gratuito. Outras regiões cobram 3 ouro por faixa de 10 níveis recomendados até 15, limitados ao saldo. Uma ação recupera HP e MP completos. |
+| Ouro de vitórias | Bônus de 20% nas vitórias de iniciantes contra inimigos comuns até nível 5. Inimigos muito abaixo rendem gradualmente menos, com piso de 50% da base. |
+| XP por inimigo | Diferença de até três níveis mantém a base. Abaixo disso, desconto de 8,5 pontos percentuais por nível de diferença excedente, com piso de 12% da base. Acima da faixa, bônus de 12% limitado a 38% do XP do próximo nível por inimigo. |
+| Missões e masmorras | A primeira missão principal rende 50 ouro. A conclusão de masmorras exploráveis rende 10% mais ouro, com o bônus original da primeira conclusão. |
+| Raridades | Comum 60%, incomum 25%, raro 10%, épico 4% e lendário 1% no sorteio básico. O sorteio regional de chefão usa 74% raro, 22% épico e 4% lendário. Tabelas especiais continuam ligadas às suas fontes. |

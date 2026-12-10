@@ -3,8 +3,13 @@ import {battleEncounter,spawns,type BattleEnemy} from '../shared/game.js';
 
 const legacyMove:Technique={name:'Golpe devastador',kind:'physical',power:1.35};
 
-export function challengeMove(unit:BattleEnemy,events:string[],opening:boolean,inDungeon:boolean){
-  if(opening||inDungeon) return;
+export function challengeMove(unit:BattleEnemy,events:string[],opening:boolean){
+  if(opening) return;
+  if(unit.recovering){
+    if(--unit.recovering===0) delete unit.recovering;
+    events.push(battleEncounter(unit).name+' perdeu o equilíbrio e se recompõe.');
+    return null;
+  }
   const foe=battleEncounter(unit);
   const challenge=spawns[unit.spawn].challenge;
   if(!challenge&&foe.tier!=='boss') return;
@@ -42,6 +47,7 @@ export function enrageBoss(unit:BattleEnemy,events:string[]){
   if(foe.tier!=='boss'||unit.enraged||unit.hp<=0||unit.hp>foe.hp*challengeEffects.furyThreshold) return;
   unit.enraged=true;
   events.push(foe.name+' está enfurecido!');
+  return true;
 }
 
 export function restoreBoss(unit:BattleEnemy,ratio:number,max?:number){

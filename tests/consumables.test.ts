@@ -28,8 +28,8 @@ test('catálogo conecta os 12 consumíveis a PNGs com canal alfa e preços compa
   assert.equal(keys.length,12);
   assert.equal(new Set(keys.map(key=>supplies[key].image)).size,12);
   assert.deepEqual(keys.map(key=>[supplies[key].level,supplies[key].cost,supplies[key].rarity]),[
-    [1,12,'Comum'],[10,35,'Incomum'],[25,85,'Raro'],[1,15,'Comum'],[10,40,'Incomum'],[25,95,'Raro'],
-    [1,20,'Comum'],[15,60,'Incomum'],[15,60,'Incomum'],[15,60,'Incomum'],[30,250,'Épico'],[1,50,'Incomum'],
+    [1,10,'Comum'],[10,35,'Incomum'],[25,85,'Raro'],[1,12,'Comum'],[10,40,'Incomum'],[25,95,'Raro'],
+    [1,16,'Comum'],[15,60,'Incomum'],[15,60,'Incomum'],[15,60,'Incomum'],[30,250,'Épico'],[1,50,'Incomum'],
   ]);
   for(const key of keys){
     const entry=supplies[key];
@@ -213,12 +213,12 @@ test('compras e vendas conferem nível, ouro, espaço e favoritos antes de alter
   assert.throws(()=>purchase('healthMedium',2),/nível 10/);
   assert.throws(()=>purchase('antidote',0),/Quantidade inválida/);
   assert.throws(()=>purchase('antidote',1.5),/Quantidade inválida/);
-  assert.throws(()=>purchase('antidote',8),/Ouro insuficiente/);
+  assert.throws(()=>purchase('antidote',10),/Ouro insuficiente/);
   assert.equal(p.gold,150);
   purchase('antidote',3);
   purchase('antidote');
   assert.equal(owned(p,'antidote'),4);
-  assert.equal(p.gold,70);
+  assert.equal(p.gold,86);
   const id=supplyId('antidote');
   act(p,{action:'favoriteItem',id,favorite:true});
   const sell=(quantity:number)=>act(p,{action:'sellSupply',id,quantity});
@@ -228,13 +228,13 @@ test('compras e vendas conferem nível, ouro, espaço e favoritos antes de alter
   sell(2);
   sell(1);
   assert.equal(owned(p,'antidote'),1);
-  assert.equal(p.gold,94);
+  assert.equal(p.gold,104);
   const filler=p.items[0];
   p.items.push(...Array.from({length:bagCapacity(p)-bagUsed(p)},(_,i)=>({...filler,id:'filler-'+i})));
   assert.throws(()=>purchase('return'),/Mochila cheia/);
   purchase('antidote',2);
   assert.equal(owned(p,'antidote'),3);
-  assert.equal(p.gold,54);
+  assert.equal(p.gold,72);
 });
 
 test('vitórias mantêm a poção de vida e novas recompensas vão para recuperação quando falta espaço',()=>{
@@ -282,7 +282,7 @@ test('chefia, masmorra, expedição e baú entregam consumíveis pelas fontes ex
 });
 
 test('as três poções de vida podem ser compradas e utilizadas dentro e fora de batalha',()=>{
-  for(const [key,restored,price] of [['health',40,12],['healthMedium',120,35],['healthLarge',300,85]] as const){
+  for(const [key,restored,price] of [['health',40,10],['healthMedium',120,35],['healthLarge',300,85]] as const){
     const p=ready(50);
     p.pos={...landmarks.merchant};
     p.gold=500;

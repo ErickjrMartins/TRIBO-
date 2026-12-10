@@ -1,9 +1,11 @@
+import {victoryPayout} from '../shared/economy.js';
+import {fightPrepared,prepareChampion} from './combat-fixtures.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {apply,loot,newPlayer} from '../server/rules.js';
 import {creatures} from '../shared/creatures.js';
-import {battleEncounter,classes,distance,encounter,route,spawnRank,spawns,stats,walkable} from '../shared/game.js';
+import {battleEncounter,classes,distance,encounter,route,spawnRank,spawns,stats,walkable,xpRequired} from '../shared/game.js';
 import {regionalRank,regionalRankRules,regionalSkills,regionalStatus} from '../shared/regional-monsters.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {arrival,regionAt,regionServices,spot} from '../shared/regions.js';
@@ -63,11 +65,12 @@ test('a categoria anunciada é estável e aumenta atributos, recompensas e recar
     assert.equal(p.battle?.hp,monster.hp);
     assert.equal(spawnRank(structuredClone(p),id),rank);
     p.battle!.hp=1;
+    const payout=victoryPayout(p.level,monster.level,monster.xp,monster.gold,xpRequired(p.level),false);
     const result=apply(p,{action:'attack'},()=>0,now);
-    assert.equal(result.reward?.xp,monster.xp);
-    assert.equal(result.reward?.gold,monster.gold);
+    assert.equal(result.reward?.xp,payout.xp);
+    assert.equal(result.reward?.gold,payout.gold);
     assert.equal(result.reward?.item?.origin,monster.name);
-    assert.equal(p.gold,monster.gold);
+    assert.equal(p.gold,payout.gold);
     assert.equal(p.materials?.slime,1);
     assert.equal(p.potions,4);
     assert.equal(p.fury,75);
@@ -125,22 +128,16 @@ test('seis técnicas regionais reaproveitam defesa, resistência e efeitos tempo
   }
 });
 
-test('as três classes vencem comuns da primeira região com o equipamento inicial e recebem armas adequadas',()=>{
+test('as três classes vencem comuns da primeira região com equipamento do próprio nível e recebem armas adequadas',()=>{
   for(const role of Object.keys(classes) as (keyof typeof classes)[]){
     for(const {id,monster} of regional){
       const common=encounter(id);
       const prize=loot(role,id,()=>0);
       assert.ok(prize&&prize.level<=common.level&&prize.class===role);
       if(monster.region!=='pantano') continue;
-      const p=newPlayer('Iniciante',role,false);
-      p.level=common.level;
-      [p.hp,p.mp]=stats(p);
+      const p=prepareChampion(role,common.level,0);
       p.battle={spawn:id,hp:common.hp,poison:0,rank:'common'};
-      let outcome='';
-      for(let i=0;i<12&&p.battle;i++){
-        outcome=apply(p,p.fury===100?{action:'special'}:{action:'skill',skill:0},()=>.5).outcome;
-      }
-      assert.equal(outcome,'Vitória',role+' · '+common.name);
+      assert.equal(fightPrepared(p,()=>.5),'Vitória',role+' · '+common.name);
     }
   }
 });

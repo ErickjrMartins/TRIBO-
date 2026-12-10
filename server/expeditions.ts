@@ -1,3 +1,4 @@
+import {economy} from '../shared/economy.js';
 import {randomUUID} from 'node:crypto';
 import {bookDrop} from '../shared/books.js';
 import {
@@ -39,7 +40,7 @@ export function finishExpedition(p:Player,run:DungeonRun,now:number){
   run.complete=true;
   log[run.id]={completions:(previous?.completions??0)+1,firstCompletedAt:previous?.firstCompletedAt??now,
     lastCompletedAt:now,availableAt:now+info.cooldown};
-  return {name:info.name,rooms:info.rooms.length,bonusXp:Math.floor(info.xp*extra),bonusGold:Math.floor(info.gold*extra),first};
+  return {name:info.name,rooms:info.rooms.length,bonusXp:Math.floor(info.xp*extra),bonusGold:Math.round(info.gold*extra*economy.dungeon.completionGoldMultiplier),first};
 }
 
 export function expeditionSummary(run:DungeonRun,finish:Omit<DungeonCompletion,'xp'|'gold'|'loot'>):DungeonCompletion{
@@ -57,7 +58,7 @@ function openChest(p:Player,run:DungeonRun,random:()=>number,award:Award){
   const drops:RecoveryEntry[]=[];
   let gold=0;
   if(room.chest==='common'){
-    gold=8+info.level*2;
+    gold=economy.dungeon.commonChestBase+info.level*economy.dungeon.commonChestPerLevel;
     drops.push({kind:'stack',id:random()<.55?'supply:health':'supply:mana',quantity:1},
       {kind:'stack',id:'material:goblin',quantity:info.level>=30?2:1});
   }else{
@@ -85,7 +86,7 @@ function openChest(p:Player,run:DungeonRun,random:()=>number,award:Award){
 }
 
 export function expeditionAction(
-  p:Player,input:Record<string,unknown>,now:number,random:()=>number,result:ExpeditionResult,award:Award,
+  p:Player,input:Record<string,unknown>,now:number,random:()=>number,result:ExpeditionResult,award:Award,walked?:Point[],
 ){
   const current=p.dungeon?.run;
   switch(input.action){
@@ -110,7 +111,7 @@ export function expeditionAction(
       if(!current) return false;
       const run=available(p,current,'Termine o combate antes de andar.');
       insist(typeof input.x==='number'&&typeof input.y==='number','Destino inválido.');
-      result.path=dungeonRoute(run,{x:input.x,y:input.y});
+      result.path=walked??dungeonRoute(run,{x:input.x,y:input.y});
       insist(result.path.length>0,'Escolha um destino livre na sala.');
       run.pos={...result.path[result.path.length-1]};
       return true;

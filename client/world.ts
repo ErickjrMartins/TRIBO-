@@ -1,31 +1,46 @@
+import type {Presence} from '../shared/social.js';
+import {LocalMap} from './local-map.js';
+import {FreixoMap,mapLabel,mapLabelDepth,preloadScenery,shadowDepth,visibleIn,type ViewBounds} from './map-scenery.js';
+import {outdoorTile as tile} from '../shared/map-scale.js';
+import {explorationFrame} from './creature-scale.js';
+import {drawWeather} from './weather.js';
+import {effectURL,reducedEffects} from './visual-effects.js';
+import {portalStates} from '../shared/portals.js';
+import {directionBetween,movement,type Direction} from '../shared/movement.js';
+import {buildWalkAtlas,directionalPose,walkFrameAt,walkOrigin} from './walking-art.js';
+import {championMotion} from './champion-animation.js';
+import {currentTutorialStep,openingEnemy} from '../shared/tutorial.js';
+import {explorePoints,resourcePoints,type ExplorePoint} from '../shared/exploration.js';
+import {preloadResources,resourceTexture} from './exploration-art.js';
+import {npcDefinition,npcIds,type NpcId} from '../shared/npcs.js';
+import {npcTexture,preloadNpcs} from './npc-art.js';
+import {activeMissionObjects,missionIndicator,missionNpc,missionRegions,missionsFor,storyNpcIndicator,type MissionRegion,type MissionObject} from '../shared/missions.js';
+import {preloadQuestArt,questTexture} from './quest-art.js';
 import {dungeonForRegion,roomObjects,roomPoints,roomSize,type DungeonInteract,type DungeonRun} from '../shared/dungeons.js';
-import {doorTexture,preloadDungeons} from './dungeon-art.js';
+import {doorTexture,objectTexture,preloadDungeons} from './dungeon-art.js';
 import {drawDungeonRoom,indoorPoint,dungeonOffset} from './dungeon-room.js';
 import {enemyCategories,enemyCategory} from '../shared/enemy-categories.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {challengeTexture,preloadChallenges} from './challenge-art.js';
 import {preloadRegionalMonsters,regionalMonsterTexture} from './regional-monster-art.js';
-import {drawMapForge,preloadMapForge} from './map-forge.js';
+import {drawMapSmith,preloadMapForge} from './map-forge.js';
 import {expansionApproaches,expansionRegions} from '../shared/expansion-regions.js';
 import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
 import {preloadRegionCreatures,RegionalMap} from './region-scene.js';
 import {isExpansion,mapRegions,regionAt,regionServices,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
-import treeArt from './map-art/freixo.webp';
-import campArt from './map-art/acampamento.webp';
-import shopArt from './map-art/mercador.webp';
-import cryptArt from './map-art/cripta.webp';
-import {dungeonSpawn,encounter,spawnRank, home, monsters, spawns, type Player, type Point} from '../shared/game.js';
-import {landmarks,questStatus,type Landmark,type Presence} from '../shared/adventure.js';
-import {areas, bridge, houses, river, trees, walls} from '../shared/world-map.js';
+import {distance,dungeonSpawn,encounter,spawnRank, monsters, spawns, type Player, type Point} from '../shared/game.js';
+import {landmarks,type Landmark} from '../shared/adventure.js';
+import {areaAt,areas,worldBounds} from '../shared/world-map.js';
+import {innAt,localInn} from '../shared/services.js';
 
-const tile=32;
 const initialZoom=1.05;
-const minZoom=.12;
+const explorationPitch=.22;
+type MapExtent={x:number;y:number;width:number;height:number};
+const outdoorExtent={x:worldBounds.left,y:worldBounds.top,
+  width:worldBounds.right-worldBounds.left,height:worldBounds.bottom-worldBounds.top};
 const mapAngles=[0,-.38,.38];
-const grassSpan=512;
-type ViewBounds={left:number;top:number;right:number;bottom:number};
 const angleBetween=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x);
 const angleDelta=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
@@ -66,21 +81,49 @@ const average=(a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 
 export class World extends Phaser.Scene {
   player?:Phaser.GameObjects.Image;
+  readonly minimap=new LocalMap();
   enemies:Phaser.GameObjects.GameObject[]=[];
   private position?:Point;
   private staff?:string;
   private regional=mapRegions.map(region=>new RegionalMap(this,region));
   private zoomBeforePreview?:number;
+  private automaticZoom=true;
+  private overview?:'region'|'world';
+  private framedExtent?:MapExtent;
+  private overviewLayer?:Phaser.GameObjects.Container;
+  private portalFlags=new Set<string>();
+  private overviewNames=new Map<string,Phaser.GameObjects.Text>();
   private angle=0;
   private yaw=0;
-  private pitch=0;
+  private pitch=explorationPitch;
   private mapZoom=initialZoom;
   private perspective={scale:1,vertical:1,depth:0};
-  private grass=new Map<string,Phaser.GameObjects.Image>();
-  private grassBounds='';
+  private freixo=new FreixoMap(this);
+  private encounters:{enemy:(typeof spawns)[number];id:number;rank:ReturnType<typeof spawnRank>;position:Point;waiting:boolean}[]=[];
+  private visibleSector='';
   onRegionService=(id:Service,region?:Region)=>{};
+  onMissionObject=(object:MissionObject)=>{};
+  onExplore=(point:ExplorePoint)=>{};
+  private exploreSprites:{site:ExplorePoint;sprite:Phaser.GameObjects.Image}[]=[];
+  private missionMarkers:Phaser.GameObjects.GameObject[]=[];
+  private missionPoints:MissionObject[]=[];
+  private missionNpcs:MissionRegion[]=[];
+  private people:(Phaser.GameObjects.Ellipse|Phaser.GameObjects.Image|Phaser.GameObjects.Text)[]=[];
+  onNpc=(id:NpcId)=>{};
+  private tutorialMarker?:Phaser.GameObjects.Text;
+  private missionSignature='';
   private playerShadow?:Phaser.GameObjects.Ellipse;
-  private moving?:Phaser.Tweens.TweenChain;
+  private motion?:{trail:Point[];at:number;elapsed:number;from:Point};
+  private facing:Direction='down';
+  private stride=0;
+  private playerKey='';
+  private weather?:Phaser.GameObjects.Graphics;
+  private weatherTime=0;
+  private portalGlow?:Phaser.GameObjects.Image;
+  private warriorFlip=false;
+  private activeAtlas=new Set<string>();
+  private poseSignature='';
+  onPose=(state:string,frame:number)=>{};
   private visibleSpawns=new Map<number,Point>();
   private enemyLayout='';
   private interior?:DungeonRun;
@@ -89,7 +132,10 @@ export class World extends Phaser.Scene {
   private outdoorCamera?:{zoom:number;yaw:number;pitch:number};
   onDungeonObject=(id:DungeonInteract)=>{};
   private following=false;
-  private party=new Map<string,{sprite:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text}>();
+  private party=new Map<string,{sprite:Phaser.GameObjects.Image;label:Phaser.GameObjects.Text;
+    shade:Phaser.GameObjects.Ellipse;presence:Presence;elapsed:number;atlas?:string;walking:boolean}>();
+  private remoteAtlases=new Set<string>();
+  onPlayer=(profile:Presence)=>{};
   private landmarks=new Map<Landmark,Phaser.GameObjects.Text>();
   onMove=(p:Point)=>{};
   onMonster=(id:number)=>{};
@@ -101,108 +147,42 @@ export class World extends Phaser.Scene {
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
     preloadRegionCreatures(this.load);
     preloadMapForge(this.load);
+    preloadScenery(this.load);
     preloadRegionalMonsters(this.load);
     preloadChallenges(this.load);
     preloadDungeons(this.load);
+    preloadQuestArt(this.load);
+    preloadNpcs(this.load);
+    preloadResources(this.load);
     for(const [path,url] of Object.entries(creatureAssets)){
       this.load.image(creatureTexture(Number(path.slice(-7,-5))),url);
     }
-    this.load.image('freixo-tree',treeArt);
-    this.load.image('freixo-camp',campArt);
-    this.load.image('freixo-shop',shopArt);
-    this.load.image('freixo-crypt',cryptArt);
+    this.load.image('portal-glow',effectURL('portal'));
   }
   create(){
-    this.makeGrassTexture();
-    const ground=this.add.graphics().setDepth(-1_000_000);
-    const decoration=new Phaser.Math.RandomDataGenerator(['vale-expandido']);
-    for(const area of [...areas].reverse()){
-      for(let y=area.y;y<area.y+area.height;y++) for(let x=area.x;x<area.x+area.width;x++){
-        const left=x*tile,top=y*tile;
-        const path=x===4||y===9||(y===5&&x>=4&&x<=7)||x===-4||(y===18&&x>=0&&x<=9);
-        const ruins=area.terrain==='ruins';
-        const colors=ruins?[0x4d5045,0x555747,0x595a49]:path?[0x8a7350,0x927b55,0x9a8159]:[0x3d5840,0x405b42,0x425e43,0x455e44];
-        ground.fillStyle(decoration.pick(colors)).fillRect(left,top,tile,tile);
-        if(ruins){
-          ground.fillStyle(0x33382f,.48).fillRect(left,top,tile,1).fillRect(left,top+16,tile,1)
-            .fillRect(left+12,top,1,16).fillRect(left+23,top+16,1,16);
-        }
-        for(let i=0;i<12;i++){
-          ground.fillStyle(decoration.pick(ruins?[0x757563,0x3d4238]:path?[0xb09064,0x725d43]:[0x557751,0x304633,0x718453]),.67)
-            .fillRect(left+decoration.between(1,29),top+decoration.between(1,29),decoration.between(1,3),2);
-        }
-      }
-    }
-    for(const water of river){
-      const x=water.x*tile,y=water.y*tile;
-      ground.fillStyle(0x23493e).fillRect(x,y,tile,tile);
-      ground.fillStyle(0x2c5e63).fillRect(x+5,y,22,tile);
-      ground.fillStyle(0x63a19c,.45).fillRect(x+8,y+6,4,2).fillRect(x+16,y+20,7,1);
-      ground.fillStyle(0xabc7a5,.3).fillRect(x+5,y+26,13,1);
-    }
-    const crossing=center(bridge);
-    ground.fillStyle(0x342c22).fillRect(crossing.x-20,crossing.y-10,40,20);
-    for(let offset=-18;offset<=16;offset+=5){
-      ground.fillStyle(decoration.pick([0x966d43,0xa0794c,0x765b3e])).fillRect(crossing.x+offset,crossing.y-7,4,14);
-    }
-    ground.fillStyle(0xc49961).fillRect(crossing.x-20,crossing.y-9,40,2).fillRect(crossing.x-20,crossing.y+7,40,2);
-    for(const t of trees){
-      const {x,y}=center(t);
-      const variation=decoration.realInRange(.87,1.18);
-      this.add.ellipse(x+5,y+11,34*variation,14*variation,0x13231c,.8).setDepth(y-1);
-      const tree=this.add.image(x,y+8,'freixo-tree').setOrigin(.5,.88).setFlipX((t.x+t.y)%2===0).setDepth(y+1);
-      fitSprite(tree,49*variation,55*variation);
-    }
-    for(const wall of walls){
-      const x=wall.x*tile,y=wall.y*tile;
-      ground.fillStyle(0x252b25).fillRect(x,y,tile,tile);
-      for(let row=0;row<3;row++){
-        for(let col=0;col<3;col++){
-          ground.fillStyle(decoration.pick([0x666754,0x77775e,0x88836a]))
-            .fillRect(x+col*10+1,y+row*8+2,9,7);
-        }
-      }
-      ground.fillStyle(0x352d27).fillRect(x,y+25,32,4);
-      if((wall.x+wall.y)%3===0){
-        ground.fillStyle(0xba7543).fillCircle(x+15,y+22,3);
-        ground.fillStyle(0xffd489).fillRect(x+14,y+20,2,3);
-      }
-    }
-    for(const house of houses){
-      const {x,y}=center(house);
-      this.add.ellipse(x+5,y+8,39,13,0x15241b,.78).setDepth(y-1);
-      const building=this.add.image(x,y+5,'freixo-camp').setOrigin(.5,.84).setDepth(y);
-      fitSprite(building,51,49);
-    }
-    const camp=this.add.image(home.x*tile+14,home.y*tile-9,'freixo-camp').setOrigin(.5,.8).setDepth(home.y*tile-5);
-    fitSprite(camp,56,56);
-    this.add.text(home.x*tile+14,home.y*tile-32,'Hospedaria',{fontSize:'10px',color:'#fff1c7',stroke:'#171915',strokeThickness:3}).setOrigin(.5).setDepth(2000);
+    this.drawStoryNpcs();
+    this.drawExplorePoints();
+    mapLabel(this,localInn,'Hospedaria');
     for(const [id,spot] of Object.entries(landmarks) as [Landmark,typeof landmarks[Landmark]][]){
       const {x,y}=center(spot);
-      this.add.ellipse(x+2,y+8,27,13,0x101815,.7).setDepth(y-1);
       if(id==='ranger'){
-        const art=this.add.graphics().setDepth(y);
-        art.fillStyle(0x2a201b).fillRect(x-7,y-14,14,21);
-        art.fillStyle(0x3c6b50).fillRect(x-5,y-4,10,8);
-        art.fillStyle(0xd6a776).fillRect(x-4,y-11,8,7);
-        art.fillStyle(0xb8894d).fillRect(x-8,y-13,16,4);
-        art.fillStyle(0x735435).fillRect(x+6,y-5,2,12);
-      }else if(id==='forge'){
-        drawMapForge(this,x,y);
-      }else{
-        const art=this.add.image(x,y+5,id==='merchant'?'freixo-shop':doorTexture(dungeonForRegion('vale')!)).setOrigin(.5,.8).setDepth(y);
-        fitSprite(art,42,44);
+        const sprite=this.add.image(x,y,'arqueiro-f').setOrigin(.5,1).setDepth(y);
+        fitSprite(sprite,34,40);
+      }else if(id==='forge') drawMapSmith(this,x,y);
+      else if(id==='dungeon'){
+        const art=this.add.image(x,y,doorTexture(dungeonForRegion('vale')!)).setOrigin(.5,1).setDepth(y);
+        fitSprite(art,70,87);
       }
-      const label=this.add.text(x,y-22,spot.label,{fontFamily:'system-ui',fontSize:'10px',fontStyle:'bold',
-        color:'#f2d083',stroke:'#151915',strokeThickness:3}).setOrigin(.5,1).setDepth(2000);
-      this.landmarks.set(id,label);
+      this.landmarks.set(id,mapLabel(this,spot,spot.label));
     }
     const portal=center(worldPortal);
-    this.add.image(portal.x,portal.y,'freixo-crypt').setDisplaySize(30,35).setDepth(portal.y);
-    this.add.text(portal.x,portal.y+14,'Portal de viagem',{fontSize:'11px',color:'#ffe0a0',stroke:'#111915',strokeThickness:3}).setOrigin(.5,0).setDepth(3500);
+    this.portalGlow=this.add.image(portal.x,portal.y-tile-26,'portal-glow')
+      .setDisplaySize(55,60).setDepth(portal.y-tile+1).setAlpha(.33);
+    mapLabel(this,worldPortal,'Portal de viagem');
     const camera=this.cameras.main;
+    this.mapZoom=this.standardZoom();
     this.applyCamera();
-    camera.disableCull=true;
+    this.applyBounds();
     let viewport={width:camera.width,height:camera.height};
     this.scale.on(Phaser.Scale.Events.RESIZE,()=>{
       const x=camera.scrollX+viewport.width/2,y=camera.scrollY+viewport.height/2;
@@ -211,28 +191,54 @@ export class World extends Phaser.Scene {
         this.fitDungeon();
         this.recenter();
       }else{
+        if(this.automaticZoom) this.mapZoom=this.standardZoom();
+        if(this.framedExtent) this.mapZoom=this.fitExtent(this.framedExtent);
         this.applyCamera();
         camera.centerOn(x,y);
       }
     });
+    const trails=this.add.graphics().setDepth(-999_990);
     for(const region of expansionRegions){
       for(const approach of expansionApproaches(region)){
         const {x,y}=center(approach);
-        ground.fillStyle(0x787457,.92).fillRect(x-10,y,20,region.y*tile-y);
+        trails.fillStyle(0x615b43,.92).fillRect(x-32,y,64,region.y*tile-y)
+          .fillStyle(0x857756).fillRect(x-21,y,42,region.y*tile-y);
         const gate=center({x:approach.x,y:region.y});
         this.add.text(gate.x,gate.y-48,region.name+' ↓\nNível '+region.levelRange, {fontSize:'11px',color:'#ffe0a0',
-          stroke:'#171915',strokeThickness:3}).setOrigin(.5,1).setDepth(3500);
+          stroke:'#171915',strokeThickness:3}).setOrigin(.5,1).setDepth(mapLabelDepth);
       }
     }
     this.registerGestures();
     this.onReady();
   }
 
-  update(){
-    if(this.interior) return;
+  update(time:number,delta:number){
+    this.walk(delta);
+    if(!this.motion&&this.player){this.stride+=delta;this.championPose(false);}
+    this.updateRemotePoses(delta);
+    if(this.player){
+      const point={x:Math.floor(this.player.x/tile),y:Math.floor(this.player.y/tile)};
+      const trail=this.motion?.trail.at(-1);
+      this.minimap.draw(this.interior?{x:point.x-dungeonOffset,y:point.y}:point,trail?{
+        x:Math.floor(trail.x/tile)-(this.interior?dungeonOffset:0),
+        y:Math.floor(trail.y/tile),
+      }:undefined);
+    }
+    if(this.interior){this.weather?.clear();return;}
+    if(this.overview==='world') return;
     const view=this.viewBounds();
-    this.updateGrass(view);
-    for(const region of this.regional) region.update(view);
+    this.portalGlow?.setVisible(!reducedEffects());
+    if(reducedEffects()||this.cameras.main.zoom<.45) this.weather?.clear();
+    else if((this.weatherTime+=delta)>0){
+      this.weather??=this.add.graphics().setDepth(mapLabelDepth-1);
+      drawWeather(this.weather,view,this.weatherTime);
+    }
+    const hero=this.player?{x:this.player.x,y:this.player.y}:undefined;
+    this.freixo.update(view,hero,time);
+    for(const region of this.regional) region.update(view,hero);
+    this.drawEncounters(view);
+    for(const {sprite} of this.exploreSprites) sprite.setVisible(visibleIn(view,sprite.x,sprite.y));
+    for(const npc of this.people) npc.setVisible(visibleIn(view,npc.x,npc.y));
   }
 
   private viewBounds():ViewBounds{
@@ -244,38 +250,11 @@ export class World extends Phaser.Scene {
     return {left:x-dx,top:y-dy,right:x+dx,bottom:y+dy};
   }
 
-  private makeGrassTexture(){
-    const texture=this.textures.createCanvas('background-grass',256,256)!;
-    const ctx=texture.context;
-    const random=new Phaser.Math.RandomDataGenerator(['campos-freixo']);
-    ctx.fillStyle='#3e5140';
-    ctx.fillRect(0,0,256,256);
-    for(let dot=0;dot<6500;dot++){
-      ctx.fillStyle=random.pick(['#495b45','#41523a','#4b5944','#384b3a','#566047']);
-      ctx.fillRect(random.between(0,255),random.between(0,255),random.between(1,3),random.between(1,2));
-    }
-    texture.refresh();
-  }
-
-  private updateGrass({left,top,right,bottom}:ViewBounds){
-    const x0=Math.floor(left/grassSpan),x1=Math.floor(right/grassSpan);
-    const y0=Math.floor(top/grassSpan),y1=Math.floor(bottom/grassSpan);
-    const bounds=[x0,x1,y0,y1].join(',');
-    if(bounds===this.grassBounds) return;
-    this.grassBounds=bounds;
-    const visible=new Set<string>();
-    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
-      const key=x+','+y;
-      visible.add(key);
-      if(this.grass.has(key)) continue;
-      this.grass.set(key,this.add.image(x*grassSpan,y*grassSpan,'background-grass')
-        .setOrigin(0).setDisplaySize(grassSpan,grassSpan).setDepth(-1_010_000));
-    }
-    for(const [key,patch] of this.grass){
-      if(visible.has(key)) continue;
-      patch.destroy();
-      this.grass.delete(key);
-    }
+  private applyBounds(){
+    const camera=this.cameras.main;
+    if(this.interior){camera.removeBounds();return;}
+    const {left,top,right,bottom}=worldBounds;
+    camera.setBounds(left*tile,top*tile,(right-left)*tile,(bottom-top)*tile);
   }
 
   private screenPoint(event:PointerEvent|WheelEvent):Point|undefined{
@@ -315,9 +294,9 @@ export class World extends Phaser.Scene {
   cycleAngle(){
     this.angle=(this.angle+1)%3;
     this.yaw=mapAngles[this.angle];
-    this.pitch=this.angle?.92:0;
+    this.pitch=this.angle?.92:explorationPitch;
     this.applyCamera();
-    return ['Vista de cima','Vista inclinada à esquerda','Vista inclinada à direita'][this.angle];
+    return ['Vista elevada','Vista inclinada à esquerda','Vista inclinada à direita'][this.angle];
   }
 
   private zoomAt(factor:number,previous:Point,next=previous,yaw=0,pitch=0){
@@ -325,7 +304,13 @@ export class World extends Phaser.Scene {
     camera.stopFollow();
     this.following=false;
     const anchor=this.worldPoint(previous);
-    this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minZoom,3.5);
+    if(this.overview==='world'&&factor<=1) return;
+    const bounds=this.framedExtent??this.currentExtent();
+    const minimum=this.fitExtent(bounds);
+    if(factor<1&&this.mapZoom*factor<=minimum){this.frameExtent(bounds,'region');return;}
+    this.automaticZoom=false;
+    if(factor!==1) this.clearOverview();
+    this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minimum,Math.max(3.8,this.standardZoom()*1.6));
     this.yaw=angleDelta(0,this.yaw+yaw);
     this.pitch=Phaser.Math.Clamp(this.pitch+pitch,0,1);
     this.applyCamera();
@@ -347,25 +332,91 @@ export class World extends Phaser.Scene {
       this.mapZoom=this.zoomBeforePreview;
       this.zoomBeforePreview=undefined;
     }
+    if(this.overview){
+      this.clearOverview();this.automaticZoom=true;this.mapZoom=this.standardZoom();
+      this.pitch=this.interior?0:explorationPitch;
+    }
     this.applyCamera();
     if(this.interior) camera.centerOn((dungeonOffset+roomSize.width/2)*tile,roomSize.height*tile/2);
     else camera.centerOn(this.player.x,this.player.y);
   }
 
   previewRegion(region:Region){
+    this.frameExtent(region,'region');
+  }
+
+  fitRegion(){this.frameExtent(this.currentExtent(),'region');}
+
+  previewWorld(){
+    this.frameExtent(outdoorExtent,'world');
+    if(!this.overviewLayer){
+      const shapes=this.add.graphics();
+      for(const [i,area] of [...areas,...mapRegions].entries()){
+        shapes.fillStyle([0x4c674e,0x6e7753,0x8f7959,0x59726b,0x686871][i%5],.96)
+          .fillRect(area.x*tile,area.y*tile,area.width*tile,area.height*tile);
+      }
+      this.overviewLayer=this.add.container(0,0,[shapes]).setDepth(mapLabelDepth+10);
+      for(const region of [areas[4],...mapRegions]){
+        const id='id' in region?region.id:'vale';
+        const label=this.add.text((region.x+region.width/2)*tile,(region.y+region.height/2)*tile,'',{
+          fontFamily:'system-ui',fontSize:'170px',align:'center',fontStyle:'bold',color:'#fff3cd',
+          stroke:'#28221a',strokeThickness:20,wordWrap:{width:region.width*tile*.94},
+        }).setOrigin(.5);
+        this.overviewLayer.add(label);
+        this.overviewNames.set(id,label);
+      }
+    }
+    for(const [id,label] of this.overviewNames){
+      const name=mapRegions.find(region=>region.id===id)?.name??'Vale do Freixo';
+      label.setText(name+(id!=='vale'&&!this.portalFlags.has(id)?'\nPortal fechado':''));
+    }
+    this.overviewLayer.setVisible(true);
+  }
+
+  private standardZoom(){return Math.max(initialZoom,this.cameras.main.height*.115/(82*.51));}
+
+  private currentExtent():MapExtent{
+    if(this.interior) return {x:dungeonOffset,y:0,width:roomSize.width,height:roomSize.height};
+    return (this.position&&areaAt(this.position))??areas[4];
+  }
+
+  private fitExtent(bounds:MapExtent){
+    const camera=this.cameras.main;
+    return .87*Math.min(camera.width/(bounds.width*tile),camera.height/(bounds.height*tile));
+  }
+
+  private frameExtent(bounds:MapExtent,mode:'region'|'world'){
+    this.clearOverview();
     const camera=this.cameras.main;
     this.zoomBeforePreview??=this.mapZoom;
     camera.stopFollow();
     this.following=false;
-    const width=region.width*tile,height=region.height*tile;
-    this.mapZoom=Math.max(minZoom,Math.min((camera.width-36)/(width+72),(camera.height-96)/height));
+    this.automaticZoom=false;
+    this.overview=mode;
+    this.framedExtent=bounds;
+    this.yaw=this.pitch=0;
+    this.mapZoom=this.fitExtent(bounds);
     this.applyCamera();
-    camera.centerOn(region.x*tile+width/2,region.y*tile+height/2);
+    camera.centerOn((bounds.x+bounds.width/2)*tile,(bounds.y+bounds.height/2)*tile);
+  }
+
+  private clearOverview(){
+    this.overview=undefined;
+    this.framedExtent=undefined;
+    this.overviewLayer?.setVisible(false);
   }
 
   private select(screen:Point){
     const point=this.worldPoint(screen);
     const tilePoint={x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)};
+    if(this.overview==='world'){
+      const region=regionAt(tilePoint);
+      if(region) this.previewRegion(region);
+      return;
+    }
+    const peer=[...this.party.values()].find(({sprite})=>
+      Math.abs(point.x-sprite.x)<=14&&point.y>=sprite.y-38&&point.y<=sprite.y+8);
+    if(peer){this.onPlayer(peer.presence);return;}
     if(this.interior){
       const object=roomObjects(this.interior).find(id=>{
         const anchor=center(indoorPoint(roomPoints[id]));
@@ -375,31 +426,71 @@ export class World extends Phaser.Scene {
       else this.onMove({x:tilePoint.x-dungeonOffset,y:tilePoint.y});
       return;
     }
+    const object=this.missionPoints.find(item=>{
+      const anchor=center(item.position);
+      return Math.abs(point.x-anchor.x)<=13&&point.y>=anchor.y-23&&point.y<=anchor.y+10;
+    });
+    if(object){this.onMissionObject(object);return;}
+    const issuer=this.missionNpcs.find(id=>{
+      const anchor=center(missionNpc(id).position);
+      return Math.abs(point.x-anchor.x)<=20&&point.y>=anchor.y-51&&point.y<=anchor.y-17;
+    });
+    if(issuer){
+      if(issuer==='vale') this.onLandmark('ranger');
+      else this.onRegionService('quest',mapRegions.find(area=>area.id===issuer));
+      return;
+    }
+    const person=npcIds.find(id=>{
+      const anchor=center(npcDefinition(id).position);
+      return Math.abs(point.x-anchor.x)<=15&&point.y>=anchor.y-49&&point.y<=anchor.y+11;
+    });
+    if(person){this.onNpc(person);return;}
+    const site=explorePoints.find(entry=>{
+      const anchor=center(entry.position);
+      return Math.abs(point.x-anchor.x)<=15&&point.y>=anchor.y-24&&point.y<=anchor.y+12;
+    });
+    if(site){this.onExplore(site);return;}
     const region=regionAt(tilePoint);
     if(region){
       for(const id of regionServices(region)){
         const anchor=center(spot(region,id));
         const building=id==='inn'||id==='forge'||id==='shop';
-        const hit=building?Math.abs(point.x-anchor.x)<=24&&point.y>=anchor.y-36&&point.y<=anchor.y+16:
-          separation(point,anchor)<=15;
+        const hit=building?Math.abs(point.x-anchor.x)<=52&&point.y>=anchor.y-145&&point.y<=anchor.y+16:
+          id==='portal'?Math.abs(point.x-anchor.x)<=29&&point.y>=anchor.y-108&&point.y<=anchor.y+12:
+          separation(point,anchor)<=19;
         if(id!=='boss'&&hit){this.onRegionService(id,region);return;}
       }
-    }else if(separation(point,center(worldPortal))<=15){
+    }else if(Math.abs(point.x-center(worldPortal).x)<=28&&
+      point.y>=center(worldPortal).y-107&&point.y<=center(worldPortal).y+12){
       this.onRegionService('portal');
       return;
     }
-    const inn=center(home);
-    if(Math.abs(point.x-inn.x)<23&&point.y>=inn.y-50&&point.y<=inn.y+12){
+    const inn=center(localInn);
+    if(Math.abs(point.x-inn.x)<58&&point.y>=inn.y-92&&point.y<=inn.y+12){
       this.onRest();return;
     }
     const forge=center(landmarks.forge);
-    if(Math.abs(point.x-forge.x)<31&&point.y>=forge.y-45&&point.y<=forge.y+18){
+    if(Math.abs(point.x-forge.x)<50&&point.y>=forge.y-86&&point.y<=forge.y+18){
       this.onLandmark('forge');return;
+    }
+    const market=center(landmarks.merchant);
+    if(Math.abs(point.x-market.x)<=45&&point.y>=market.y-91&&point.y<=market.y+15){
+      this.onLandmark('merchant');return;
+    }
+    const alchemist=center(npcDefinition('elara').position);
+    if(Math.abs(point.x-alchemist.x)<=42&&point.y>=alchemist.y-90&&point.y<=alchemist.y+12){
+      this.onNpc('elara');return;
     }
     for(const [id,position] of Object.entries(landmarks) as [Landmark,typeof landmarks[Landmark]][]){
       if(separation(point,center(position))<=14){this.onLandmark(id);return;}
     }
-    const closest=[...this.visibleSpawns].find(([,position])=>separation(point,center(position))<=15);
+    const candidates=[...this.visibleSpawns];
+    const closest=candidates.find(([,position])=>separation(point,center(position))<=15)??
+      candidates.reverse().find(([id,position])=>{
+        const foot=center(position);
+        const [width,height]=explorationFrame(spawns[id]);
+        return Math.abs(point.x-foot.x)<width*.39&&point.y>=foot.y-height*.85&&point.y<=foot.y;
+      });
     if(closest){
       const [id,position]=closest;
       const {x,y}=center(position);
@@ -496,35 +587,84 @@ export class World extends Phaser.Scene {
     const ids=new Set(players.map(p=>p.id));
     for(const [id,actor] of this.party){
       if(ids.has(id)) continue;
+      this.tweens.killTweensOf(actor.sprite);
       actor.sprite.destroy();
       actor.label.destroy();
+      actor.shade.destroy();
       this.party.delete(id);
     }
     for(const player of players){
-      const {x,y}=center(player.pos);
+      const {x,y}=center(this.interior?indoorPoint(player.pos):player.pos);
       const key=figureKey(player.class,player.female);
       let actor=this.party.get(player.id);
       if(!actor){
-        const sprite=this.add.image(x,y,key).setOrigin(.5,.65).setDepth(y+1);
-        fitSprite(sprite,32,38);
-        const label=this.add.text(x,y-20,player.name+' · '+player.level,
-          {fontSize:'10px',color:'#9eeadd',stroke:'#10221d',strokeThickness:3}).setOrigin(.5,1).setDepth(2000);
-        actor={sprite,label};
+        const sprite=this.add.image(x,y,key).setOrigin(.5,1).setDepth(y+1);
+        const shade=this.add.ellipse(x,y,24,9,0x111d14,.5).setDepth(shadowDepth);
+        const label=this.add.text(x,y+7,'',{fontSize:'10px',color:'#9eeadd',stroke:'#10221d',strokeThickness:3})
+          .setOrigin(.5,0).setDepth(mapLabelDepth);
+        actor={sprite,label,shade,presence:player,elapsed:0,walking:false};
         this.party.set(player.id,actor);
-      }else{
-        const {sprite,label}=actor;
-        label.setText(player.name+' · '+player.level);
-        if(sprite.x===x&&sprite.y===y) continue;
-        const sideways=Math.abs(x-sprite.x)>Math.abs(y-sprite.y);
-        const suffix=sideways?'-side':y<sprite.y?'-back':'';
-        sprite.setTexture(key+suffix).setFlipX(sideways&&((x>sprite.x)===(player.class==='guerreiro')));
-        fitSprite(sprite,32,38);
-        this.tweens.killTweensOf(sprite);
-        this.tweens.add({targets:sprite,x,y,duration:310,onUpdate:()=>{
-          sprite.setDepth(sprite.y+1);
-          label.setPosition(sprite.x,sprite.y-20);
-        }});
       }
+      const {sprite,label,shade}=actor;
+      actor.presence=player;
+      label.setText(player.name+' · '+player.level+(player.battling?' · Em batalha':''));
+      label.setColor(player.battling?'#ffd08a':'#9eeadd');
+      const length=Math.hypot(x-sprite.x,y-sprite.y);
+      if(length<1) continue;
+      this.tweens.killTweensOf(sprite);
+      if(length>tile*10){
+        sprite.setPosition(x,y).setDepth(y+1);
+        shade.setPosition(x,y);
+        label.setPosition(x,y+7);
+        actor.walking=false;
+      }else{
+        actor.walking=true;
+        this.tweens.add({targets:sprite,x,y,duration:Math.max(105,Math.min(1400,length/tile*movement.tileMs)),
+          onUpdate:()=>{
+            sprite.setDepth(sprite.y+1);
+            shade.setPosition(sprite.x,sprite.y);
+            label.setPosition(sprite.x,sprite.y+7);
+          },onComplete:()=>{actor.walking=false;}});
+      }
+    }
+    for(const key of this.remoteAtlases){
+      if([...this.party.values()].some(actor=>actor.atlas===key)) continue;
+      this.textures.remove(key);
+      this.remoteAtlases.delete(key);
+    }
+  }
+
+  private updateRemotePoses(delta:number){
+    for(const actor of this.party.values()){
+      const {sprite,presence}=actor;
+      const facing=presence.direction;
+      const profile=facing==='left'||facing==='right';
+      const base=figureKey(presence.class,presence.female)+directionalPose(facing);
+      const style=presence.staff?base+'-'+presence.staff:base;
+      const source=this.textures.exists(style)?style:base;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const animated=(actor.walking||presence.moving)&&!presence.battling&&!reduced;
+      const flip=profile&&((facing==='right')===(presence.class==='guerreiro'));
+      actor.elapsed+=delta;
+      const motion=!reduced&&!presence.staff&&championMotion(this,figureKey(presence.class,presence.female),
+        animated?'run':'idle',facing,actor.elapsed);
+      if(motion){
+        actor.atlas=undefined;
+        sprite.setTexture(motion.key,motion.index).setOrigin(motion.origin.x,motion.origin.y).setScale(motion.scale).setFlipX(motion.flip);
+        continue;
+      }
+      if(animated){
+        const atlas='remote-walk-'+source;
+        buildWalkAtlas(this.textures,atlas,source,profile);
+        this.remoteAtlases.add(atlas);
+        actor.atlas=atlas;
+        sprite.setTexture(atlas,walkFrameAt(actor.elapsed)).setOrigin(walkOrigin.x,walkOrigin.y).setScale(.5);
+      }else{
+        actor.atlas=undefined;
+        sprite.setTexture(source).setOrigin(.5,1);
+        fitSprite(sprite,33,40);
+      }
+      sprite.setFlipX(flip);
     }
   }
 
@@ -534,10 +674,17 @@ export class World extends Phaser.Scene {
 
   private updateInterior(run:DungeonRun|undefined){
     if(Boolean(run)!==Boolean(this.interior)){
+      this.updatePresence([]);
       const camera=this.cameras.main;
-      this.moving?.stop();
+      this.stopWalking();
       this.zoomBeforePreview=undefined;
       if(run){
+        this.freixo.suspend();
+        for(const region of this.regional) region.suspend();
+        for(const enemy of this.enemies){this.tweens.killTweensOf(enemy);enemy.destroy();}
+        this.enemies=[];
+        this.visibleSpawns.clear();
+        this.enemyLayout='';
         this.outdoorCamera={zoom:this.mapZoom,yaw:this.yaw,pitch:this.pitch};
         this.fitDungeon();
         this.yaw=this.pitch=0;
@@ -551,6 +698,7 @@ export class World extends Phaser.Scene {
       }
     }
     this.interior=run;
+    this.applyBounds();
     const signature=run?[run.attempt,run.room,run.cleared.length,run.openGates.length,run.chests.length,run.keyFound,run.shrineUsed,run.complete].join(':'):'';
     if(signature===this.roomSignature) return;
     this.roomSignature=signature;
@@ -561,54 +709,251 @@ export class World extends Phaser.Scene {
     const foe=spawns[id];
     const texture=foe.challenge?challengeTexture(foe.challenge.id):foe.regional?regionalMonsterTexture(foe.regional):
       foe.creature?creatureTexture(foe.creature):foe.kind;
-    this.indoorObjects=drawDungeonRoom(this,run,tile,{texture,name:encounter(id).name});
+    this.indoorObjects=drawDungeonRoom(this,run,tile,{texture,name:encounter(id).name,frame:explorationFrame(foe)});
+  }
+
+  private drawExplorePoints(){
+    for(const site of explorePoints){
+      const {x,y}=center(site.position);
+      const texture=site.kind==='resource'?resourceTexture(site.art):site.kind==='chest'?
+        objectTexture('objetos/bau_'+(site.respawn?'comum':'especial')+'_fechado'):objectTexture('interativos/santuario');
+      const sprite=this.add.image(x,y+6,texture).setOrigin(.5,.83).setDepth(y);
+      fitSprite(sprite,site.kind==='chest'?25:36,36);
+      this.exploreSprites.push({site,sprite});
+    }
+  }
+
+  private updateExploration(p:Player,now:number){
+    for(const {site,sprite} of this.exploreSprites){
+      sprite.setVisible(!this.interior);
+      if(this.interior) continue;
+      if(site.kind==='resource'){
+        const unavailable=(p.exploration?.resources?.[site.id]??0)>now;
+        sprite.setAlpha(unavailable?.45:1);
+        if(unavailable) sprite.setTint(0x9b958c);else sprite.clearTint();
+      }else if(site.kind==='chest'){
+        const opened=p.exploration?.chests?.[site.id];
+        const spent=opened!==undefined&&(!site.respawn||opened+site.respawn>now);
+        const texture=objectTexture('objetos/bau_'+(site.respawn?'comum':'especial')+'_'+(spent?'aberto':'fechado'));
+        if(sprite.texture.key!==texture){
+          sprite.setTexture(texture);
+          fitSprite(sprite,25,36);
+        }
+      }else{
+        sprite.setAlpha(p.exploration?.discoveries?.[site.id]!==undefined?.73:1);
+      }
+    }
+  }
+
+  private drawStoryNpcs(){
+    for(const id of npcIds){
+      const npc=npcDefinition(id);
+      const {x,y}=center(npc.position);
+      const shade=this.add.ellipse(x,y,24,9,0x101715,.5).setDepth(shadowDepth);
+      const figure=this.add.image(x,y,npcTexture(id)).setOrigin(.5,1).setDepth(y);
+      fitSprite(figure,31,40);
+      const label=this.add.text(x,y+12,npc.name,{fontSize:'9px',color:'#ffe0a0',stroke:'#101b14',strokeThickness:3})
+        .setOrigin(.5,0).setDepth(mapLabelDepth);
+      this.people.push(shade,figure,label);
+    }
+  }
+
+  private updateMissions(p:Player,now:number){
+    const views=this.interior?[]:missionsFor(p,now);
+    const old=this.interior?[]:missionRegions.flatMap(region=>{
+      const marker=missionIndicator(p,region,now,views);
+      return marker?[{region,id:region,position:missionNpc(region).position,marker}]:[];
+    });
+    const added=this.interior?[]:npcIds.flatMap(id=>{
+      const marker=storyNpcIndicator(views,id);
+      return marker?[{id,position:npcDefinition(id).position,marker}]:[];
+    });
+    const npcs=[...old,...added];
+    const objects=this.interior?[]:activeMissionObjects(p);
+    const signature=[Boolean(this.interior),...npcs.map(({id,marker})=>id+'/'+marker.label),...objects.map(object=>object.id)].join(',');
+    if(signature===this.missionSignature) return;
+    this.missionSignature=signature;
+    for(const npc of this.people) npc.setVisible(!this.interior);
+    for(const object of this.missionMarkers) object.destroy();
+    this.missionMarkers=[];
+    this.missionPoints=objects;
+    this.missionNpcs=old.map(({region})=>region);
+    for(const {position,marker} of npcs){
+      const {x,y}=center(position);
+      const icon=this.add.image(x,y-35,questTexture(marker.art)).setDepth(3600);
+      fitSprite(icon,18,19);
+      const caption=this.add.text(x,y-46,marker.label,{fontSize:'9px',color:'#fff1ce',stroke:'#131715',strokeThickness:3})
+        .setOrigin(.5,1).setDepth(3600);
+      this.missionMarkers.push(icon,caption);
+      if('daily' in marker&&marker.daily){
+        const timer=this.add.image(x+11,y-28,questTexture('ampulheta')).setDepth(3601);
+        fitSprite(timer,10,12);
+        this.missionMarkers.push(timer);
+      }
+    }
+    for(const object of objects){
+      const {x,y}=center(object.position);
+      const art=this.add.image(x,y-4,questTexture(object.art)).setOrigin(.5,.66).setDepth(y+.5);
+      fitSprite(art,23,26);
+      const mark=this.add.ellipse(x,y+7,23,8).setStrokeStyle(1,0xffdd8d,.78).setDepth(y);
+      this.missionMarkers.push(mark,art);
+    }
+  }
+
+  updateTutorialTarget(p:Player,now:number){
+    const step=p.dungeon||p.battle?undefined:currentTutorialStep(p.tutorial);
+    let target:Point|undefined;
+    if(step==='npc') target=npcDefinition('aldren').position;
+    else if(step==='inn') target=innAt(p.pos);
+    else if(step==='forge'){
+      const region=regionAt(p.pos);
+      target=region?spot(region,'forge'):landmarks.forge;
+    }else if(step==='fight'||step==='attack'||step==='skill'||step==='victory'){
+      let best=Infinity;
+      for(const [id] of spawns.entries()){
+        if((p.respawn[id]??0)>now||!openingEnemy(p,id)) continue;
+        const point=spawnPosition(p,id);
+        const gap=distance(p.pos,point);
+        if(gap<best){best=gap;target=point;}
+      }
+    }else if(step==='gather'){
+      let best=Infinity;
+      for(const site of resourcePoints){
+        if((p.exploration?.resources?.[site.id]??0)>now||regionAt(site.position)!==regionAt(p.pos)) continue;
+        const gap=distance(p.pos,site.position);
+        if(gap<best){best=gap;target=site.position;}
+      }
+    }
+    if(!target){this.tutorialMarker?.setVisible(false);return;}
+    const {x,y}=center(target);
+    const marker=this.tutorialMarker??=this.add.text(0,0,'▼',{
+      fontFamily:'system-ui',fontSize:'19px',color:'#ffe5a0',stroke:'#21170b',strokeThickness:4,
+    }).setOrigin(.5,1).setDepth(mapLabelDepth+5);
+    marker.setPosition(x,y-42).setVisible(true);
+  }
+
+  private placeChampion(point:Point){
+    this.player!.setPosition(point.x,point.y).setDepth(point.y+1);
+    this.playerShadow!.setPosition(point.x,point.y);
+  }
+
+  private championPose(walking:boolean){
+    const player=this.player!;
+    const direction=this.facing;
+    const profile=direction==='left'||direction==='right';
+    const flip=profile&&((direction==='right')===this.warriorFlip);
+    const plain=this.playerKey+directionalPose(direction);
+    const styled=this.staff?plain+'-'+this.staff:plain;
+    const source=this.textures.exists(styled)?styled:plain;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion=!reduced&&!this.staff&&championMotion(this,this.playerKey,walking?'run':'idle',direction,this.stride);
+    if(motion){
+      const signature=motion.key+'/'+motion.index+'/'+motion.flip;
+      if(signature===this.poseSignature) return;
+      this.poseSignature=signature;
+      player.setTexture(motion.key,motion.index).setOrigin(motion.origin.x,motion.origin.y).setScale(motion.scale).setFlipX(motion.flip);
+      this.onPose((walking?'walk_':'idle_')+direction,motion.frame);
+      return;
+    }
+    const animate=walking&&!reduced;
+    const frame=animate?walkFrameAt(this.stride):0;
+    const breath=!walking&&!reduced?Math.floor(this.stride/120)%12:0;
+    const signature=[source,direction,walking,animate,frame,breath].join('/');
+    if(signature===this.poseSignature) return;
+    this.poseSignature=signature;
+    if(animate){
+      const key='walk-'+source;
+      buildWalkAtlas(this.textures,key,source,profile);
+      this.activeAtlas.add(key);
+      player.setTexture(key,frame).setOrigin(walkOrigin.x,walkOrigin.y).setScale(.5);
+    }else{
+      player.setTexture(source).setOrigin(.5,1);
+      fitSprite(player,33,40);
+      if(!reduced) player.scaleY*=1+.021*Math.sin(breath*Math.PI/6);
+    }
+    player.setFlipX(flip);
+    this.onPose((walking?'walk_':'idle_')+direction,frame);
+  }
+
+  private walk(delta:number){
+    const motion=this.motion;
+    if(!motion||!this.player) return;
+    this.stride+=delta;
+    motion.elapsed+=delta;
+    while(motion.at<motion.trail.length){
+      const from=motion.from;
+      const to=motion.trail[motion.at];
+      const length=separation(from,to);
+      const duration=length*movement.tileMs/tile;
+      if(length) this.facing=directionBetween(from,to);
+      if(motion.elapsed<duration){
+        const ratio=motion.elapsed/duration;
+        this.placeChampion({x:from.x+(to.x-from.x)*ratio,y:from.y+(to.y-from.y)*ratio});
+        this.championPose(true);
+        return;
+      }
+      this.placeChampion(to);
+      motion.elapsed-=duration;
+      motion.from=to;
+      motion.at++;
+    }
+    this.stopWalking();
+    if(this.following) this.recenter();
+    this.onWalk(false);
+  }
+
+  stopWalking(){
+    if(this.motion) this.stride=0;
+    this.motion=undefined;
+    if(this.player&&this.playerKey) this.championPose(false);
   }
 
   updateState(p:Player,path:Point[]=[],now=Date.now()){
     const run=p.dungeon?.run;
     this.updateInterior(run);
+    this.minimap.update(p,now);
     const position=run?indoorPoint(run.pos):p.pos;
+    if(!path.length&&!this.motion&&p.walking) path=p.walking.path;
     if(run) path=path.map(indoorPoint);
-    const status=questStatus(p);
-    this.landmarks.get('ranger')?.setText(status==='ready'?'✓ Entregar':status==='available'?'! Missão':'Lia');
+    this.updateMissions(p,now);
+    this.updateExploration(p,now);
+    this.updateTutorialTarget(p,now);
+    const gates=portalStates(p);
+    this.portalFlags=new Set(gates.filter(gate=>gate.unlocked).map(gate=>gate.region.id));
+    this.regional.forEach((region,index)=>region.setPortalActive(Boolean(gates.find(gate=>gate.region===mapRegions[index])?.unlocked)));
+    this.landmarks.get('ranger')?.setText('Lia');
     const key=figureKey(p.class,p.female);
     const spawn=center(position);
-    const camera=this.cameras.main;
     const previous=this.position;
     const staff=staffStyle(p);
+    if(this.playerKey!==key||this.staff!==staff){
+      for(const atlas of this.activeAtlas) this.textures.remove(atlas);
+      this.activeAtlas.clear();
+    }
+    this.playerKey=key;
+    this.warriorFlip=p.class==='guerreiro';
     const changedStaff=this.staff!==staff;
     this.staff=staff;
-    const texture=(pose='')=>key+pose+(staff?'-'+staff:'');
-    const shade=this.playerShadow??=this.add.ellipse(spawn.x,spawn.y+10,29,12,0x11221a,.82).setDepth(spawn.y-1);
-    const player=this.player??=this.add.image(spawn.x,spawn.y,texture()).setOrigin(.5,.65).setDepth(spawn.y+1);
+    this.playerShadow??=this.add.ellipse(spawn.x,spawn.y,28,10,0x11221a,.65).setDepth(shadowDepth);
+    this.player??=this.add.image(spawn.x,spawn.y,key).setOrigin(.5,1).setDepth(spawn.y+1);
     this.position=position;
     if(path.length){
-      this.moving?.stop();
+      if(this.overview) this.recenter();
+      if(p.walking) this.placeChampion(spawn);
+      const from={x:this.player.x,y:this.player.y};
+      const trail=path.map(center);
+      this.motion={trail,at:0,elapsed:0,from};
       if(!run){
-        camera.startFollow(player,false,.18,.18);
+        this.cameras.main.startFollow(this.player,true,.13,.13);
         this.following=true;
       }
       this.onWalk(true);
-      this.moving=this.tweens.chain({
-        targets:player,
-
-        onComplete:()=>{if(this.following) this.recenter();this.onWalk(false);},
-        tweens:path.map(pt=>{
-          const target=center(pt);
-          return {...target,duration:path.length>60?Math.max(12,4000/path.length):65,onUpdate:()=>{player.setDepth(player.y+1);shade.setPosition(player.x,player.y+10).setDepth(player.y-1);},onStart:()=>{
-            const sideways=target.x!==player.x;
-            const suffix=sideways?'-side':target.y<player.y?'-back':'';
-            player.setTexture(texture(suffix)).setFlipX(sideways&&((target.x>player.x)===(p.class==='guerreiro')));
-            fitSprite(player,33,40);
-          }};
-        }),
-      });
-    }else if(changedStaff||!previous||previous.x!==position.x||previous.y!==position.y){
-      this.moving?.stop();
-      this.onWalk(false);
-      player.setTexture(texture()).setFlipX(false).setPosition(spawn.x,spawn.y).setDepth(spawn.y+1);
-      fitSprite(player,33,40);
-      shade.setPosition(spawn.x,spawn.y+10).setDepth(spawn.y-1);
+      this.walk(0);
+    }else if(!p.walking&&(this.motion||changedStaff||!previous||previous.x!==position.x||previous.y!==position.y||
+      this.player.x!==spawn.x||this.player.y!==spawn.y)){
+      this.stopWalking();
+      this.placeChampion(spawn);
+      this.championPose(false);
       this.recenter();
     }
     if(run) return;
@@ -622,6 +967,18 @@ export class World extends Phaser.Scene {
     const layout=markers.map(({id,position,rank,waiting})=>[id,position.x,position.y,rank,waiting].join(',')).join('/');
     if(layout===this.enemyLayout) return;
     this.enemyLayout=layout;
+    this.encounters=markers;
+    this.visibleSector='';
+  }
+
+  private drawEncounters(view:ViewBounds){
+    const sector=[view.left,view.top,view.right,view.bottom].map(value=>Math.floor(value/128)).join('/');
+    if(sector===this.visibleSector) return;
+    this.visibleSector=sector;
+    const markers=this.encounters.filter(({position})=>{
+      const {x,y}=center(position);
+      return visibleIn(view,x,y,254);
+    });
     for(const enemy of this.enemies){this.tweens.killTweensOf(enemy);enemy.destroy();}
     this.enemies=[];
     this.visibleSpawns.clear();
@@ -632,13 +989,13 @@ export class World extends Phaser.Scene {
       const m=encounter(id,rank);
       const category=enemyCategory(m.tier,rank,enemy.challenge?.category==='miniboss');
       const tag=enemyCategories[category];
-      const prominent=category==='boss'||category==='miniboss';
       if(!waiting){
-        const shadow=this.add.ellipse(x,y+10,26,10,0x15201b,.72).setDepth(y-1);
+        const [width,height]=explorationFrame(enemy);
+        const shadow=this.add.ellipse(x,y,width*.69,Math.min(23,height*.22),0x15201b,.54).setDepth(shadowDepth);
         const custom=enemy.challenge?challengeTexture(enemy.challenge.id):enemy.regional?regionalMonsterTexture(enemy.regional):
           enemy.creature?creatureTexture(enemy.creature):enemy.region&&enemy.index===5?enemy.region+'/creature':'';
-        const sprite=this.add.image(x,y,custom||enemy.kind).setDepth(y);
-        fitSprite(sprite,prominent?tag.size:30,tag.size);
+        const sprite=this.add.image(x,y,custom||enemy.kind).setOrigin(.5,1).setDepth(y);
+        fitSprite(sprite,width,height);
         if(category!=='boss'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) this.tweens.add({
           targets:sprite,y:y-2,duration:1350,yoyo:true,repeat:-1,delay:(id*137)%450,ease:'Sine.inOut',
         });
@@ -648,8 +1005,8 @@ export class World extends Phaser.Scene {
       if(enemy.pack) labeledPacks.add(enemy.pack);
       const labelName=(tag.icon?tag.icon+' ':'')+m.name+' · '+m.level+
         (waiting?' · Em retorno':category==='common'?'':' · '+tag.name)+(enemy.groupSize&&enemy.groupSize>1?' · '+enemy.groupSize+'×':'');
-      const label=this.add.text(x,prominent&&!waiting?y-29:y+14,labelName,
-        {fontSize:'10px',fontStyle:'bold',color:tag.color,stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(2000);
+      const label=this.add.text(x,y+9,labelName,
+        {fontSize:'10px',fontStyle:'bold',color:tag.color,stroke:'#171915',strokeThickness:3}).setOrigin(.5,0).setDepth(mapLabelDepth);
       if(waiting) label.setAlpha(.68);
       this.enemies.push(label);
     }

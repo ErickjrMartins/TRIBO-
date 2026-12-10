@@ -27,7 +27,7 @@ function artFor(run:DungeonRun,id:Exclude<DungeonInteract,'enemy'>){
   return 'interativos/'+({lever:'alavanca',shrine:'santuario',exit:'portal_saida'}[id]);
 }
 
-export function drawDungeonRoom(scene:Phaser.Scene,run:DungeonRun,tile:number,enemy:{texture:string;name:string}){
+export function drawDungeonRoom(scene:Phaser.Scene,run:DungeonRun,tile:number,enemy:{texture:string;name:string;frame:readonly [number,number]}){
   const result:Phaser.GameObjects.GameObject[]=[];
   const info=dungeonInfo(run.id);
   const [floor,wall,edge,pool]=info.palette;
@@ -39,6 +39,16 @@ export function drawDungeonRoom(scene:Phaser.Scene,run:DungeonRun,tile:number,en
     const left=x*tile,top=y*tile;
     tiles.fillStyle(terrain==='wall'?wall:terrain==='pool'?pool:floor).fillRect(left,top,tile,tile);
     if(terrain==='wall'){
+      const worldX=(dungeonOffset+x)*tile;
+      const face=scene.add.graphics().setPosition(worldX,top+tile*.86).setDepth(top+tile*.86);
+      face.fillStyle(wall).fillRect(0,-36,tile,36).fillStyle(edge,.74).fillRect(0,-36,tile,8);
+      for(let row=0;row<3;row++){
+        face.lineStyle(1,floor,.65).lineBetween(0,-27+row*8,tile,-27+row*8)
+          .lineBetween(10+(row%2)*9,-27+row*8,10+(row%2)*9,-20+row*8);
+      }
+      if((x+3*y)%7===0) face.fillStyle(0xd97f3d,.28).fillCircle(16,-14,10)
+        .fillStyle(0xffd58c).fillRect(15,-20,3,7);
+      result.push(face);
       const shift=y%2?5:0;
       tiles.fillStyle(edge,.46).fillRect(left+1,top+1,tile-2,3).fillRect(left+shift+15,top+5,2,12)
         .fillRect(left+1,top+18,tile-2,2).fillRect(left+8-shift,top+20,2,11);
@@ -63,12 +73,14 @@ export function drawDungeonRoom(scene:Phaser.Scene,run:DungeonRun,tile:number,en
     const p=indoorPoint(roomPoints[id]);
     const x=(p.x+.5)*tile,y=(p.y+.5)*tile;
     const key=id==='enemy'?enemy.texture:objectTexture(artFor(run,id));
-    const image=scene.add.image(x,y,key).setOrigin(.5,.68).setDepth(y);
+    const image=scene.add.image(x,y,key).setOrigin(.5,1).setDepth(y);
     const size=id==='door'||id==='exit'?49:id==='enemy'?39:id==='key'?24:35;
-    image.setScale(Math.min(size/image.width,size/image.height));
+    const [width,height]=id==='enemy'?enemy.frame:[size,size];
+    image.setScale(Math.min(width/image.width,height/image.height,.9));
+    if(id==='enemy') result.push(scene.add.ellipse(x,y,Math.min(48,width*.75),10,0x161a18,.61).setDepth(-200));
     const name=id==='enemy'?enemy.name:roomObjectLabel(run,id);
     const label=scene.add.text(x,y+14,name,{fontSize:'10px',fontStyle:'bold',color:'#f2da9e',
-      stroke:'#131414',strokeThickness:3}).setOrigin(.5,0).setDepth(500);
+      stroke:'#131414',strokeThickness:3}).setOrigin(.5,0).setDepth(100_000);
     result.push(image,label);
   }
   return result;

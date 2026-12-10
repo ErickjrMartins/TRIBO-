@@ -1,3 +1,6 @@
+import {economy} from '../shared/economy.js';
+import {fightPrepared,prepareChampion} from './combat-fixtures.js';
+import {missionNpc,missionView} from '../shared/missions.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
@@ -172,16 +175,21 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
   p.fury=50;
   [p.hp,p.mp]=stats(p);
   const id='caverna_ancestrais',info=dungeonInfo(id);
+  const quest='segredos-subterraneos',bossQuest='ameaca-floresta';
+  p.pos={...missionNpc('vale').position};
+  apply(p,{action:'missionAccept',id:quest},roll,start);
+  apply(p,{action:'missionAccept',id:bossQuest},roll,start);
   const clear=(now:number,first:boolean)=>{
     enter(p,id,now);
     for(let room=0;room<info.rooms.length-1;room++){
       assert.equal(defeatRoom(p,now).outcome,'Vitória');
+      if(first) assert.equal(missionView(p,quest,now)?.state,'accepted');
       advance(p,now);
     }
     const reward=defeatRoom(p,now).reward;
     assert.equal(reward?.expedition?.first,first);
     assert.equal(reward?.expedition?.bonusXp,Math.floor(info.xp*(first?1.5:1)));
-    assert.equal(reward?.expedition?.bonusGold,Math.floor(info.gold*(first?1.5:1)));
+    assert.equal(reward?.expedition?.bonusGold,Math.round(info.gold*(first?1.5:1)*economy.dungeon.completionGoldMultiplier));
     assert.equal(reward?.expedition?.rooms,3);
     assert.ok(reward?.bossMaterial==='boss:ancestral');
     assert.ok(current(p).complete);
@@ -192,6 +200,11 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
     assert.equal(p.dungeon,undefined);
   };
   clear(start,true);
+  assert.equal(missionView(p,quest,start)?.state,'ready');
+  assert.equal(missionView(p,bossQuest,start)?.state,'ready');
+  p.pos={...missionNpc('vale').position};
+  apply(p,{action:'missionClaim',id:quest},roll,start);
+  assert.equal(missionView(p,quest,start)?.state,'claimed');
   assert.equal(p.dungeonLog?.caverna_ancestrais?.availableAt,start+info.cooldown);
   assert.throws(()=>enter(p,id,start+info.cooldown-1),/recarga/);
   enter(p,'gruta_venenosa',start);
@@ -203,26 +216,12 @@ test('conclusão dispõe portal, mantém recarga própria e concede o bônus ún
 
 test('as três classes percorrem uma masmorra sem recuperar atributos entre salas automaticamente',()=>{
   for(const role of Object.keys(classes) as (keyof typeof classes)[]){
-    const p=newPlayer('Lume',role,role!=='guerreiro');
-    p.level=7;
-    const gear=shopGear.map(entry=>entry.gear).filter(item=>item.slot==='Arma principal'&&
-      item.class===role&&item.level<=p.level).sort((a,b)=>b.bonus-a.bonus)[0];
-    if(gear){
-      p.items.push({...gear,id:'arma',origin:'Teste'});
-      p.equipped['Arma principal']='arma';
-    }
-    [p.hp,p.mp]=stats(p);
+    const p=prepareChampion(role,8,2);
     enter(p,'caverna_ancestrais');
     for(let room=0;room<3;room++){
       approach(p,roomPoints.enemy);
       apply(p,{action:'expeditionFight'},roll,start);
-      let outcome='';
-      for(let i=0;i<16&&p.battle;i++){
-        const action=p.hp<stats(p)[0]*.4&&p.potions?{action:'potion'}:
-          p.fury===100?{action:'special'}:p.mp>=14?{action:'skill',skill:0}:{action:'attack'};
-        outcome=apply(p,action,roll,start).outcome;
-      }
-      assert.equal(outcome,'Vitória',role+' sala '+room);
+      assert.equal(fightPrepared(p,roll,start),'Vitória',role+' sala '+room);
       const resources=[p.hp,p.mp,p.fury];
       if(room<2) advance(p);
       assert.deepEqual([p.hp,p.mp,p.fury],resources);

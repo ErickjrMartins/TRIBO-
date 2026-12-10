@@ -1,3 +1,5 @@
+import {economy} from './economy.js';
+import {enlarged} from './map-scale.js';
 import type {Player} from './game.js';
 import type {Rarity} from './rarity.js';
 
@@ -7,7 +9,7 @@ export type BattleBoost=keyof typeof battleBoosts;
 export const legacyBoosts={critical:{stat:7,bonus:12},arcane:{stat:10,bonus:20}} as const;
 export const boostDuration=180_000;
 export const poisonBite={chance:.25,turns:3,damageRatio:.05} as const;
-export const returnPoints={freixo:{name:'Acampamento do Freixo',position:{x:3,y:9}}} as const;
+export const returnPoints={freixo:{name:'Hospedaria do Freixo',position:enlarged({x:0,y:14})}} as const;
 
 type Effect=
   | {kind:'restore';resource:'hp'|'mp';amount:number}
@@ -29,7 +31,7 @@ export const supplySources={
 
 function item(name:string,level:number,cost:number,rarity:Rarity,effect:Effect,short:string,description:string,
   file?:string,sources:DropSource[]=[]):Consumable{
-  return {name,level,cost,price:Math.floor(cost*2/5),rarity,description,short,effect,category:'consumables',
+  return {name,level,cost,price:Math.floor(cost*economy.merchant.supplyResale),rarity,description,short,effect,category:'consumables',
     sources:['merchant','alchemist',...sources],image:file};
 }
 function restore(resource:'hp'|'mp',size:string,amount:number,level:number,cost:number,rarity:Rarity,file:string,sources:DropSource[]){
@@ -43,20 +45,20 @@ const turnDuration=3;
 function boost(attribute:BattleBoost,kind:string,label:string,file:string){
   const clock=attribute==='defense'?'do inimigo':'do campeão';
   const bonus=(turnRatio*100)+'%';
-  return item('Poção de '+kind,15,60,'Incomum',{kind:'boost',attribute,ratio:turnRatio,turns:turnDuration},
+  return item('Poção de '+kind,15,economy.potion.boost,'Incomum',{kind:'boost',attribute,ratio:turnRatio,turns:turnDuration},
     '+'+bonus+' '+label+' · '+turnDuration+' turnos',
     'Aumenta '+label+' em '+bonus+' por '+turnDuration+' turnos de ação '+clock+'. Uso em batalha.',
     'pocoes/'+file+'.png',['elite','boss','chest']);
 }
 
 export const supplies={
-  health:restore('hp','pequena',40,1,12,'Comum','vida_pequena',['common','quest']),
+  health:restore('hp','pequena',40,1,economy.potion.health,'Comum','vida_pequena',['common','quest']),
   healthMedium:restore('hp','média',120,10,35,'Incomum','vida_media',['common','elite','quest','chest']),
   healthLarge:restore('hp','grande',300,25,85,'Raro','vida_grande',['elite','boss','dungeon']),
-  mana:restore('mp','pequena',30,1,15,'Comum','mana_pequena',['common','chest']),
+  mana:restore('mp','pequena',30,1,economy.potion.mana,'Comum','mana_pequena',['common','chest']),
   manaMedium:restore('mp','média',80,10,40,'Incomum','mana_media',['common','elite','chest']),
   manaLarge:restore('mp','grande',200,25,95,'Raro','mana_grande',['elite','boss','dungeon']),
-  antidote:item('Antídoto',1,20,'Comum',{kind:'cure'},'Remove veneno','Remove o envenenamento ativo do campeão.',
+  antidote:item('Antídoto',1,economy.potion.antidote,'Comum',{kind:'cure'},'Remove veneno','Remove o envenenamento ativo do campeão.',
     'pocoes/antidoto.png',['common','chest']),
   strength:boost('strength','força','ATQ','forca'),
   defense:boost('defense','defesa','DEF','defesa'),

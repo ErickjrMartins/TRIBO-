@@ -103,3 +103,63 @@ Os seis materiais especiais reutilizam os ícones de fragmento de ferro, esmeral
 Os 18 PNGs transparentes de `TRIBO_Prompt_13_Assets.zip` ficam em `client/dungeon-art/`. São seis entradas, quatro aparências de baús, dois estados do portão, três chaves, alavanca, santuário e portal de saída. O recorte retira as margens transparentes. A arte da chave também é usada na ficha da mochila.
 
 A cena Phaser reaproveita texturas de chão, rochas, vegetação, cogumelos, crânios e lamparinas dos mapas regionais. Cada interior usa uma paleta própria para piso, parede e obstáculos. Os monstros usam o mesmo catálogo de sprites e animações dos encontros externos. As arenas de batalha continuam usando seus cenários e posições originais.
+
+## Prompt 14/24 · Diário, indicadores e objetos
+
+`client/quest-art/` guarda os 12 PNGs RGBA de 264 × 264 enviados em `TRIBO_Prompt_14_Assets.zip`. `indicadores/` contém o diário, as exclamações principal e secundária, a interrogação de entrega, a confirmação de objetivo e a ampulheta. `objetos/` contém a carta, o mapa antigo, a erva, o fragmento glacial, o pingente e a caixa de suprimentos. O cristal continua usando a coleta existente. Os NPCs regionais reaproveitam a figura humana de patrulha.
+
+## Prompt 15/24 · NPCs e áudio
+
+- `client/npcs/` contém os 12 PNGs RGBA de 264 × 264 enviados no ZIP do Prompt 15. Cada sprite aparece no mapa e no diálogo do NPC correspondente.
+- `client/audio/musicas/` contém `exploracao.ogg` (43,64 s) e `batalha.ogg` (27,43 s), ambas instrumentais e usadas em loop.
+- `client/audio/sfx/` contém os 37 efeitos OGG fornecidos e quatro variantes derivadas do material original para os impactos de fogo, gelo, eletricidade e barreira mágica. As faixas e os efeitos têm equivalentes MP3 para navegadores sem suporte a OGG.
+
+| Família | Movimento ou conjuração | Impacto ou reação |
+| --- | --- | --- |
+| Espada, machado | Corte metálico | Impacto de espada ou pancada pesada |
+| Flail | Corrente | Impacto de Flail |
+| Morning Star, martelo | Movimento pesado | Impacto abafado ou pedra |
+| Arco e besta de mão | Corda ou disparo mecânico, com voo da flecha | Flecha atingindo o alvo |
+| Flechas elementais | Disparo com fogo, gelo ou veneno | Impacto por acerto real |
+| Bola de Fogo e Meteoro | Fogo | Explosão de fogo |
+| Lança de Gelo e Tempestade de Gelo | Gelo | Impacto congelante |
+| Raio Elétrico | Eletricidade | Impacto elétrico |
+| Drenagem de Vida | Sombra | Ataque sombrio e som harmônico quando cura |
+| Escudo Mágico | Formação da barreira | Versão grave quando bloqueia |
+| Ataque básico de mago | Arcano | Arcano |
+| Especiais | Fúria com espada, flechas ou fogo | Pedra, flecha ou fogo conforme a classe |
+| Animais e feras | Rosnado | Mordida ou garras |
+| Esqueletos, mortos-vivos e espectros | Ossos ou magia sombria | Golpe físico ou sombra |
+| Golems, guardiões e criaturas de pedra | Movimento pesado | Choque de pedra |
+| Aranhas, escorpiões e feras venenosas | Ataque rápido ou magia tóxica | Ferrão ou veneno |
+| Dragões e chefões | Rugido, técnica elemental e sinal de fúria | Sopro, elemento ou golpe pesado |
+
+Os demais efeitos são clique, baú, recompensa de missão, vitória, derrota, dano, crítico, esquiva, poção, cura e bloqueio físico. A lista compilada e as associações ficam em `client/audio.ts` e `client/combat-audio.ts`.
+
+## Prompt 16/24 · Recursos naturais e ícones
+
+`client/exploration-art/` contém os PNGs transparentes usados do ZIP em `recursos_mapa/`, `materiais/`, `icones_atualizados/` e `pocoes/`. As folhas de origem dos ícones novos de `originais/` foram geradas para o TRIBO. Os arquivos foram separados por sprite, centralizados e exportados em 264 × 264. Isso inclui os cinco cajados coloridos com os quais saves anteriores podem equipar o campeão.
+
+Os PNGs de baús e descoberta reutilizam o conjunto de masmorras disponível. Os itens com imagens próprias recentes mantêm as referências anteriores. `client/item-icon.ts` e `client/consumable-images.ts` concentram os mapas de referência.
+
+## Prompt 17 · Vídeos oficiais de login
+
+`client/login-art/` contém os dois MP4 H.264 de 720 × 1280 e 24 fps, e o PNG de prévia enviados no ZIP. Os MP4 são utilizados byte a byte como recebidos. O PNG `TRIBO_Login_6_Campeoes_Ultimo_Quadro.png` foi extraído do fim da abertura para a troca de vídeo. A prévia é a alternativa para carregamento, movimento reduzido e falha do vídeo inicial.
+
+## Prompt 18 · Caminhada e efeitos visuais
+
+As sequências são montadas no navegador a partir das vistas oficiais em `client/art/`. Cada vista gera seis quadros transparentes de 104 × 96 no atlas do campeão em uso. Frente e costas possuem ciclos próprios. Direita e esquerda reaproveitam o perfil validado para a classe. Os cajados equipados continuam selecionando a arte correspondente. A vista parada permanece no tamanho original do mapa.
+
+Os 18 PNGs do ZIP de efeitos, todos de 264 × 264 com transparência, ficam em `client/effects-art/`. `client/visual-effects.ts` seleciona efeitos por evento de turno e preferência visual. Fogo e gelo reaproveitam os projéteis de batalha existentes com efeitos de impacto adicionais.
+
+### Prompt 19/24 · Cenário 2.5D
+
+Os 18 sprites RGBA de `TRIBO_Prompt_19_Assets.zip` foram preparados como WebP sem perdas em `client/scenery-art/`. Na preparação foram removidos pixels soltos fora dos objetos, recortada a margem transparente e reduzida a dimensão para uso em tela, com a proporção original de cada peça. A imagem conceitual da Vila serviu como referência de escala e implantação. Pisos, água, trilhas, fachadas e obstáculos são elementos separados da cena. Os terrenos e as decorações específicas dos biomas, as artes dos campeões e dos monstros e o retrato do ferreiro vêm das etapas anteriores.
+
+## Prompt 20/22 · Multiplayer
+
+Os 13 PNGs transparentes de `TRIBO_Prompt_20_Assets.zip` estão em `client/social-art/`. A interface usa as imagens originais de chat, troféu, masmorra, cooperativo, convite, ranking, online, equipe, perfis feminino e masculino, reconexão, bloqueio e duelo. Campeões remotos usam os sprites e os ciclos direcionais dos seis campeões existentes.
+
+## Prompt 21/22 · Movimento, Fúria e Jornada
+
+Os atlas PNG transparentes de `client/champion-motion/` foram extraídos dos 15 vídeos oficiais. `manifest.json` indica origem, direção, repetição, duração, dimensões e ponto de apoio. `scripts/extract-champion-motion.py` usa FFmpeg, FFprobe, Pillow, NumPy e SciPy. As imagens da Jornada em `client/journey-art/` vieram do ZIP fornecido para a etapa 21. A praça da referência enviada na conversa orienta a altura da câmera e a proporção entre personagem e cenário.

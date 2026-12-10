@@ -8,3 +8,12 @@ Versão portátil para Windows 10/11 de 64 bits (x64).
 O pacote inclui o servidor local e abre mesmo sem internet.
 O progresso fica em %LOCALAPPDATA%\TRIBO\progresso.sqlite.
 Use a mesma conta ao voltar a jogar neste Windows.
+
+Para testar o multiplayer neste computador, feche a versão anterior do jogo.
+Abra o PowerShell dentro da pasta TRIBO e execute estas duas linhas:
+
+  $env:TRIBO_MULTIPLAYER = '1'
+  & '.\Jogar TRIBO.exe'
+
+Copie o endereço aberto pelo jogo para outro navegador ou perfil de navegador.
+Crie uma conta diferente em cada sessão e abra Multiplayer na barra do mapa.

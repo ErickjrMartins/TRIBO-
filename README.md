@@ -1,6 +1,6 @@
 # TRIBO
 
-RPG medieval em orientação vertical. Consulte GAME_DESIGN.md para a visão completa e ROADMAP.md para o recorte da Fase 1.
+RPG medieval em pixel art, jogável na vertical e na horizontal. Consulte [GAME_DESIGN.md](GAME_DESIGN.md) e [ROADMAP.md](ROADMAP.md).
 
 ## Executar
 
@@ -15,9 +15,33 @@ Abra http://localhost:5173 no navegador. O servidor escuta em 127.0.0.1:3001. Cr
 
 Toque no terreno para andar. Toque em um slime, aproxime-se e confirme **Enfrentar**. Use habilidades, ataque ou defenda. Os equipamentos sorteados vão para **Inventário**, onde podem ser equipados. O acampamento recupera HP e MP gratuitamente. Saia e entre com a mesma conta para recuperar o personagem.
 
+## Testar o multiplayer com duas ou três contas
+
+```sh
+npm ci
+npm run build
+TRIBO_MULTIPLAYER=1 TRIBO_DB=./data/tribo-multiplayer.sqlite npm start
+```
+
+1. Abra `http://127.0.0.1:3001` em dois ou três navegadores ou perfis independentes. Use a mesma URL e crie uma conta diferente em cada sessão.
+2. Conclua ou pule o tutorial. Deixe os campeões próximos, na mesma região. Toque em outro campeão para abrir o perfil, ou use **Multiplayer → Amigos** para buscar pelo nome.
+3. Envie e aceite convites. Abra **Minha equipe** para organizar o grupo. Cada participante caminha até o inimigo e confirma o encontro proposto pelo líder. Em **Masmorras**, confira o nível exigido e chegue à entrada antes de confirmar.
+4. Use **Arena PvP** para a fila ranqueada ou abra o perfil de um campeão próximo e envie um desafio amistoso. **Ranking** mostra as classificações e a própria posição.
+
+No Windows portátil, feche a versão anterior do jogo e execute no PowerShell aberto na pasta `TRIBO`.
+
+```powershell
+$env:TRIBO_MULTIPLAYER = '1'
+& '.\Jogar TRIBO.exe'
+```
+
+Abra o endereço exibido em outro navegador ou perfil no mesmo computador. Para testar a partir de outros aparelhos na mesma rede, sirva o projeto Node com `TRIBO_HOST=0.0.0.0` e use o endereço de rede desse computador em todos os aparelhos. A opção **Menu → Multiplayer** explica como habilitar o modo quando o servidor roda no modo individual padrão.
+
 ## Configurar Supabase
 
-Copie `.env.example` para `.env`. Configure `SUPABASE_URL`, `SUPABASE_PUBLIC_KEY` (publishable ou anon) e `DATABASE_URL` (conexão direta ou pooler de sessão, com SSL conforme o painel do Supabase). Habilite cadastro por e-mail e senha em Authentication e configure as URLs de confirmação. O usuário PostgreSQL configurado precisa ter privilégios para criar a tabela de personagens e acessar seus registros pelo servidor. O esquema está em `server/schema.sql`. O cliente conversa somente com a API do jogo. Ao usar confirmação de e-mail, confirme o cadastro antes de entrar. O modo local funciona sem essas variáveis.
+Copie `.env.example` para `.env`. No servidor, configure `SUPABASE_URL`, `SUPABASE_PUBLIC_KEY` (publishable ou anon) e `DATABASE_URL` (conexão direta ou pooler de sessão com SSL). O Supabase Auth deve aceitar e-mail e senha, com URLs compatíveis com a confirmação de cadastro. Guarde a cadeia PostgreSQL e as credenciais administrativas no servidor. O frontend usa a API do jogo.
+
+O usuário PostgreSQL precisa criar e acessar as tabelas de `server/schema.sql` e `server/migrations/020-multiplayer.sql`. O servidor aplica a migração de forma idempotente e habilita RLS na tabela multiplayer, que é acessada pelo backend como proprietário. Use uma única instância da aplicação por banco para manter presença e agendas de turnos no mesmo processo. Sirva o cliente e a API na mesma origem HTTPS. `TRIBO_TURN_MS` e `TRIBO_RECONNECT_MS` ajustam os valores padrão de 30 e 60 segundos.
 
 ## Verificar
 
@@ -32,7 +56,7 @@ Após o build, `npm start` também serve o cliente em http://127.0.0.1:3001. Par
 
 ## Escopo do protótipo
 
-Inclui contas de teste, seis opções de personagem, mapa sem GPS, cinco tipos de inimigos, combate por turnos, itens, ouro, XP e salvamento. Os encontros são individuais. Os seis heróis e os cinco tipos de inimigos usam as artes fornecidas. Supabase exige configuração e validação com uma instância real. Multiplayer sincronizado, artes finais, publicação Android e compras ficam para as próximas etapas.
+Na exploração, o modo individual e o cooperativo usam o mesmo mapa e as mesmas regras de movimento. O ambiente SQLite de teste guarda suas próprias contas e progressos. O modo online usa as contas Supabase e os personagens PostgreSQL existentes.
 
 Para rodar também o teste ponta a ponta com toque em Chromium, mantenha o build servido e execute:
 
@@ -41,11 +65,11 @@ npx playwright install chromium
 TRIBO_TEST_URL=http://127.0.0.1:3001 npm test
 ```
 
-Use `CHROMIUM_PATH` para um Chromium já instalado. O teste mobile cria contas de teste no servidor indicado. O teste da API usa um banco temporário separado.
+Use `TRIBO_SOCIAL_URL` para executar o teste multiplayer com Chromium contra um servidor temporário com `TRIBO_MULTIPLAYER=1`. Use `CHROMIUM_PATH` para um Chromium já instalado. Os testes de navegador criam contas no servidor indicado. Os testes da API usam bancos temporários separados.
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Expansao-Mapas-x64.zip](https://raw.githubusercontent.com/ErickjrMartins/TRIBO-/945cdfb8dee2a4ebfefd11bace02c3a814a1b72a/TRIBO-Windows-Expansao-Mapas-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Baixe o ZIP [TRIBO-Windows-Experiencia-x64.zip](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/c632daeed4cb5b2ac2bc9b22b884e7d4649d9221/TRIBO-Windows-Experiencia-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -67,7 +91,7 @@ O Vale do Freixo se conecta ao Bosque Ocidental e às Ruínas do Freixo. Os arre
 
 ## Segunda etapa
 
-No desktop, o jogo abre no formato de um celular. Use o botão de orientação para testar o layout horizontal. Em dispositivos móveis, o jogo ocupa a área disponível e respeita as áreas seguras.
+O login mantém o formato vertical. Depois de entrar, o jogo abre em paisagem e ocupa a área disponível. Em um celular, vire o aparelho ou use H/V para alternar a apresentação manualmente.
 
 Encontre **Lia** a oeste do acampamento para aceitar a primeira missão, **Bento** para comprar poções e vender equipamentos e a **Cripta do Freixo** ao norte para enfrentar cinco etapas. O painel de recompensas mostra XP, ouro, materiais e itens concedidos pelo servidor. A presença de jogadores próximos é ativada no modo online e sincronizada entre sessões na mesma instância do servidor. O pacote portátil usa o modo local.
 
@@ -84,3 +108,7 @@ Em uma loja, selecione o item para comparar atributos e revisar raridade, nível
 A ficha do encontro mostra as chances de acerto e crítico de cada lado. Luvas, anéis e botas podem melhorar ataque, precisão, esquiva ou crítico. As poções de força, defesa, crítico e poder arcano duram três minutos. Na loja, o selo **Equipado** indica o item em uso.
 
 Os quatro cajados lendários exigem mago de nível 50. Eles custam de 8.500 a 15.000 ouro na loja ou podem cair do chefe de nível 75 no Reino das Sombras.
+
+## Jornada do campeão
+
+O **Menu → Jornada do campeão** reúne conquistas, títulos, baús e metas semanais. Para ativar o Festival da Vila do Freixo em um ambiente de teste, defina `TRIBO_FREIXO_FESTIVAL_START` no servidor com uma data UTC no formato `AAAA-MM-DD`. O objetivo fica disponível por sete dias. Baús concluídos continuam disponíveis depois do evento. Veja o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).
