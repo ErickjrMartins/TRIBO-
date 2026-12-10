@@ -141,6 +141,7 @@ export class SocialPanel{
     const detail=create('div','','social-profile');
     detail.append(socialIcon(person.female?'perfil_feminino':'perfil_masculino'),
       create('p',name(person)),create('small',online(person)));
+    if(person.title) detail.append(create('small',person.title,'journey-title'));
     const relation=this.view?.friends.find(entry=>entry.profile.id===person.id);
     const run=(label:string,op:string,icon?:string)=>button(label,()=>void this.command(op,{target:person.id},()=>this.friends()),icon);
     const contents:HTMLElement[]=[detail];

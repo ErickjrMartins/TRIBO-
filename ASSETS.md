@@ -159,3 +159,7 @@ Os 18 sprites RGBA de `TRIBO_Prompt_19_Assets.zip` foram preparados como WebP se
 ## Prompt 20/22 · Multiplayer
 
 Os 13 PNGs transparentes de `TRIBO_Prompt_20_Assets.zip` estão em `client/social-art/`. A interface usa as imagens originais de chat, troféu, masmorra, cooperativo, convite, ranking, online, equipe, perfis feminino e masculino, reconexão, bloqueio e duelo. Campeões remotos usam os sprites e os ciclos direcionais dos seis campeões existentes.
+
+## Prompt 21/22 · Movimento, Fúria e Jornada
+
+Os atlas PNG transparentes de `client/champion-motion/` foram extraídos dos 15 vídeos oficiais. `manifest.json` indica origem, direção, repetição, duração, dimensões e ponto de apoio. `scripts/extract-champion-motion.py` usa FFmpeg, FFprobe, Pillow, NumPy e SciPy. As imagens da Jornada em `client/journey-art/` vieram do ZIP fornecido para a etapa 21. A praça da referência enviada na conversa orienta a altura da câmera e a proporção entre personagem e cenário.

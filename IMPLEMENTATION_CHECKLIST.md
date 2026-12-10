@@ -38,3 +38,45 @@ A auditoria partiu do Prompt 19 no PR #54. O servidor autentica pelo Supabase ou
 | 32 | Documentação e build | Implementado | GAME_DESIGN.md, ROADMAP.md, README.md, PROMPT_20_RELATORIO.md | Regras, configuração, compatibilidade e validação documentadas |
 
 A configuração do Supabase remoto, os dispositivos físicos e a carga de produção requerem ambientes próprios. Os resultados acima indicam onde a funcionalidade foi executada.
+
+## Prompt 21/22
+
+| ID | Requisito | Situação e evidência |
+| --- | --- | --- |
+| 01 | Anexos | Analisados os quatro ZIPs, os 15 vídeos e a imagem de referência reenviada na conversa. |
+| 02 | Paisagem após login | Implementada no shell compartilhado por mapa, escolha, combate e menus. |
+| 03 | Transição e saída | Login vertical preservado, solicitação de orientação no navegador e aviso em retrato. O Android nativo aguarda um empacotamento próprio. |
+| 04 | Responsividade | Teste de viewport em 16:9, 19,5:9, 20:9, tablet, 1280 × 720 e 1920 × 1080. |
+| 05 | Escala do campeão | Câmera dimensionada em relação à altura útil. Captura horizontal da praça. |
+| 06 | Câmera elevada | Phaser mantém suavização de seguimento e profundidade pelo ponto de apoio. |
+| 07 | Zoom | Roda, pinça e botões usam o enquadramento calculado. Capturas próxima e distante. |
+| 08 | Mapa-múndi | Visão geral com rótulos, destinos a pé e estados dos portais. |
+| 09 | Qualidade visual | Atlas transparente com contorno e apoio dos pés, renderização de pixel art. |
+| 10 | Extração e manifesto | 12 atlas de movimento e repouso e três atlas de Fúria. Manifesto e roteiro de extração registrados. |
+| 11 | Corrida | Frente, perfil e costas para os seis campeões. O perfil oposto é espelhado. |
+| 12 | Velocidade | O ciclo acompanha a marcha de 105 ms por tile. O tempo e a colisão são compartilhados com o servidor. |
+| 13 | Respiração | Cada campeão mantém o último sentido. As variantes de cajado usam poses oficiais com respiração discreta. |
+| 14 | Estados | Repouso, corrida, espera, ataque, habilidade, Fúria, impacto e desfecho usam o coordenador de animações. |
+| 15 | Movimento remoto | Atlas de repouso e corrida usam direção e presença validadas no Prompt 20. |
+| 16 | Escala de combate | Campeão ampliado aproximadamente 20% em paisagem, com âncora nos pés. |
+| 17 | Batalha horizontal | Ações no rodapé, aliados à esquerda e status existentes. |
+| 18 | Fúrias | Espada, flechas e bola de fogo derivadas dos vídeos fornecidos. |
+| 19 | Dano e som | O quadro de impacto dispara a apresentação dos eventos do servidor. |
+| 20 | Otimização | Atlas carregado sob demanda e efeito antecipado para a classe ativa. |
+| 21 | Conquistas | Doze marcos persistentes com contadores e notificações. |
+| 22 | Títulos | Equipar e remover título, com exibição no perfil social. |
+| 23 | Diárias | Mantida a rotação de três missões, com baú após duas entregas. |
+| 24 | Semanais | Quatro objetivos e teste de virada UTC, com resgate tardio. |
+| 25 | Eventos | Festival configurável de sete dias e teste da vigência. |
+| 26 | Baús | Recompensa conhecida e validação do resgate único. |
+| 27 | Tutorial | Tutorial retomável ganhou instruções de corrida, câmera, portais e multiplayer. |
+| 28 | Guia | Guia do iniciante com temas de raridade, status, portais e multiplayer. |
+| 29 | Interface | Navegação em paisagem e indicador de recompensas da Jornada. |
+| 30 | Classes | Revisadas as três classes nos casos de combate e conclusão individual de masmorra. |
+| 31 | Monstros | Crocodilo e Barata revisados, com teste das três classes em nível 7. |
+| 32 | Chefes e masmorras | Dificuldade de sala reforçada e diferença até o chefe final verificada. |
+| 33 | Equipamento e consumíveis | Mantidos requisitos, raridades, habilidades e três intensidades de cura. |
+| 34 | Preservação | Regressões do servidor, progressão, combate, mapas e multiplayer na suíte. |
+| 35 | Checklist | Requisitos, resultados e limites registrados nesta tabela e no relatório. |
+| 36 | Testes | Suítes de regras e de navegador, registradas no relatório do Prompt 21. |
+| 37 | Entrega | Manifesto, capturas, documentação e prévia solicitada no navegador Cloud. |

@@ -69,7 +69,7 @@ Use `TRIBO_SOCIAL_URL` para executar o teste multiplayer com Chromium contra um 
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Multiplayer-x64.zip](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/476a101be3c6061e6dc1d4f57994508cb1d5fa49/TRIBO-Windows-Multiplayer-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Baixe o ZIP [TRIBO-Windows-Experiencia-x64.zip](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/c632daeed4cb5b2ac2bc9b22b884e7d4649d9221/TRIBO-Windows-Experiencia-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -91,7 +91,7 @@ O Vale do Freixo se conecta ao Bosque Ocidental e às Ruínas do Freixo. Os arre
 
 ## Segunda etapa
 
-No desktop, o jogo abre no formato de um celular. Use o botão de orientação para testar o layout horizontal. Em dispositivos móveis, o jogo ocupa a área disponível e respeita as áreas seguras.
+O login mantém o formato vertical. Depois de entrar, o jogo abre em paisagem e ocupa a área disponível. Em um celular, vire o aparelho ou use H/V para alternar a apresentação manualmente.
 
 Encontre **Lia** a oeste do acampamento para aceitar a primeira missão, **Bento** para comprar poções e vender equipamentos e a **Cripta do Freixo** ao norte para enfrentar cinco etapas. O painel de recompensas mostra XP, ouro, materiais e itens concedidos pelo servidor. A presença de jogadores próximos é ativada no modo online e sincronizada entre sessões na mesma instância do servidor. O pacote portátil usa o modo local.
 
@@ -108,3 +108,7 @@ Em uma loja, selecione o item para comparar atributos e revisar raridade, nível
 A ficha do encontro mostra as chances de acerto e crítico de cada lado. Luvas, anéis e botas podem melhorar ataque, precisão, esquiva ou crítico. As poções de força, defesa, crítico e poder arcano duram três minutos. Na loja, o selo **Equipado** indica o item em uso.
 
 Os quatro cajados lendários exigem mago de nível 50. Eles custam de 8.500 a 15.000 ouro na loja ou podem cair do chefe de nível 75 no Reino das Sombras.
+
+## Jornada do campeão
+
+O **Menu → Jornada do campeão** reúne conquistas, títulos, baús e metas semanais. Para ativar o Festival da Vila do Freixo em um ambiente de teste, defina `TRIBO_FREIXO_FESTIVAL_START` no servidor com uma data UTC no formato `AAAA-MM-DD`. O objetivo fica disponível por sete dias. Baús concluídos continuam disponíveis depois do evento. Veja o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).

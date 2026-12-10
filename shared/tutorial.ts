@@ -40,7 +40,7 @@ export function openingEnemy(p:Player,id:number){
 }
 
 export const tutorialLessons:Record<TutorialStep,{title:string;tip:string}>={
-  move:{title:'Movimentação',tip:'Toque no local para onde deseja ir.'},
+  move:{title:'Movimentação',tip:'Toque no chão para correr. Use dois dedos ou os botões + e − para ajustar a câmera.'},
   npc:{title:'Ancião Aldren',tip:'Toque em Aldren no Vale. Seu campeão caminha até ele antes de abrir a conversa.'},
   fight:{title:'Primeira batalha',tip:'Toque em um Slime comum de nível 1 a 4 no Vale. Veja seu nível, aproxime-se e selecione Enfrentar.'},
   attack:{title:'Ataque básico',tip:'Utilize seu ataque básico para causar dano ao inimigo. Aguarde seu próximo turno para agir novamente.'},
@@ -55,7 +55,7 @@ export const tutorialLessons:Record<TutorialStep,{title:string;tip:string}>={
   mission:{title:'Missões',tip:'Aceite uma missão de Aldren ou Lia. Veja o objetivo no diário Missões e, ao concluí-lo, volte para resgatar a recompensa.'},
   difficulty:{title:'Dificuldade dos inimigos',tip:'Abra a ficha de um monstro próximo e compare seu nível com o do campeão.'},
   gather:{title:'Coleta de recursos',tip:'Toque em uma erva, madeira ou minério para se aproximar. Selecione Coletar e aguarde o material, que pode servir ao ferreiro e à alquimista.'},
-  finish:{title:'Tutorial inicial concluído',tip:tutorialCongratulations},
+  finish:{title:'Tutorial inicial concluído',tip:'Derrote os chefes regionais para liberar portais na ordem do mapa. Explore sozinho ou abra Multiplayer para jogar com amigos.'},
 };
 
 export const resourceLessons=[

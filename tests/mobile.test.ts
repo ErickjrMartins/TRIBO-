@@ -267,7 +267,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
   }finally{await browser.close();}
 });
 
-test('moldura de celular no desktop e área útil sem rolagem lateral no telefone',{skip:!base,timeout:35_000},async()=>{
+test('jogo horizontal no desktop e área útil sem rolagem lateral no telefone',{skip:!base,timeout:35_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     const desktop=await browser.newPage({viewport:{width:1440,height:900}});
@@ -276,11 +276,11 @@ test('moldura de celular no desktop e área útil sem rolagem lateral no telefon
     await desktop.goto(base!);
     await desktop.getByRole('heading',{name:'Escolha seu personagem'}).waitFor();
     const frame=desktop.locator('#game');
-    const tall=await frame.boundingBox();
-    assert.ok(tall&&tall.width<=430&&tall.height>tall.width&&tall.x>0&&tall.y>0);
-    await desktop.getByRole('button',{name:'Girar para horizontal'}).click();
     const wide=await frame.boundingBox();
-    assert.ok(wide&&wide.width>wide.height&&wide.width<=900);
+    assert.ok(wide&&wide.width>wide.height&&wide.width>900&&wide.x>0&&wide.y>0);
+    await desktop.getByRole('button',{name:'Girar para vertical'}).click();
+    const tall=await frame.boundingBox();
+    assert.ok(tall&&tall.width<=430&&tall.height>tall.width);
     await desktop.close();
 
     const context=await browser.newContext({viewport:{width:360,height:640},isMobile:true,hasTouch:true});
@@ -904,11 +904,11 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     const profiles=[
-      {role:'guerreiro',visual:'sword',name:'Espada da Justiça',viewport:{width:320,height:640},hasTouch:true},
-      {role:'arqueiro',visual:'arrow',name:'Chuva Mortal',viewport:{width:844,height:390},hasTouch:false},
-      {role:'mago',visual:'meteor',name:'Ira dos Deuses',viewport:{width:640,height:320},hasTouch:true},
+      {role:'guerreiro',name:'Espada da Justiça',viewport:{width:320,height:640},hasTouch:true},
+      {role:'arqueiro',name:'Chuva Mortal',viewport:{width:844,height:390},hasTouch:false},
+      {role:'mago',name:'Ira dos Deuses',viewport:{width:640,height:320},hasTouch:true},
     ] as const;
-    for(const {role,visual,name,viewport,hasTouch} of profiles){
+    for(const {role,name,viewport,hasTouch} of profiles){
       const context=await browser.newContext({viewport,isMobile:hasTouch,hasTouch,reducedMotion:'no-preference'});
       try{
         const page=await context.newPage();
@@ -939,16 +939,17 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
         const effects=await arena.locator('.battle-stage').evaluateHandle((stage,special)=>{
           const top=stage.getBoundingClientRect().top;
           const feet=[...stage.querySelectorAll('.foe:not(.defeated) .fighter-body')].map(body=>body.getBoundingClientRect().bottom-top);
-          const trace={drops:0,landings:[] as number[],feet,outgoing:0,defeatedHits:0};
+          const trace={landings:[] as number[],feet,outgoing:0,lifeAtImpact:[] as number[],defeatedHits:0};
           const observer=new MutationObserver(records=>{
             for(const record of records){
               for(const node of record.addedNodes){
                 if(!(node instanceof HTMLElement)) continue;
-                if(node.matches('.fury-drop[data-visual="'+special+'"]')) trace.drops++;
-                if(node.matches('.fury-burst:not(.fury-burst-center)')&&node.getBoundingClientRect().width)
+                if(node.matches('.fury-sequence[data-fury="'+special+'"]')&&node.getBoundingClientRect().width)
                   trace.landings.push(parseFloat(node.style.top));
                 if(node.matches('.damage-number.outgoing')){
                   trace.outgoing++;
+                  const health=node.closest('.foe')?.querySelector<HTMLProgressElement>('.hp progress');
+                  if(health) trace.lifeAtImpact.push(Number(health.dataset.current));
                   if(node.closest('.foe.defeated')) trace.defeatedHits++;
                 }
               }
@@ -956,16 +957,16 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
           });
           observer.observe(stage,{childList:true,subtree:true});
           return trace;
-        },visual);
+        },role);
         if(hasTouch) await orb.tap();
         else await orb.click();
         await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
-        const {drops,landings,feet,outgoing,defeatedHits}=await effects.jsonValue();
+        const {landings,feet,outgoing,lifeAtImpact,defeatedHits}=await effects.jsonValue();
         await effects.dispose();
-        assert.ok(drops>=(visual==='arrow'?14:1));
-        assert.equal(landings.length,3);
-        assert.ok(landings.every((landing,index)=>Math.abs(landing-feet[index])<1));
+        assert.equal(landings.length,1);
+        assert.ok(Math.abs(landings[0]-Math.max(...feet))<1);
         assert.equal(outgoing,3);
+        assert.ok(lifeAtImpact.length===3&&lifeAtImpact.every(value=>value<1500));
         assert.equal(defeatedHits,0);
         if(role==='mago'){
           assert.equal(await arena.locator('.burn-status[aria-label="Em chamas · 3 turnos"]').count(),3);

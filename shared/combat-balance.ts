@@ -8,7 +8,8 @@ export const combatBalance={
   attack:[[1,8],[3,15],[6,24],[8,29],[12,43],[15,62],[20,79],[30,108],[40,136],[50,170],[75,232]],
   categories:{common:[1,1,1],rare:[1.25,1.10,1.05],elite:[1.8,1.20,1.15],miniboss:[2.5,1.35,1.25],boss:[4,1.60,1.35]},
   novice:{miniboss:[1.72,1.15,1.13],boss:[2.35,1.17,1.22],final:[2.65,1.17,1.24]},
-  dungeon:{common:[1.35,1.13,1.08],elite:[1.9,1.24,1.16],miniboss:[2.65,1.38,1.27],boss:[5,1.70,1.40]},
+  dungeon:{common:[1.42,1.13,1.08],elite:[1.96,1.24,1.16],miniboss:[2.65,1.38,1.27],boss:[5,1.70,1.40]},
+  durable:{crocodile:1.10,cockroach:1.06},
   group:{hp:.65,attack:.62},
 } as const;
 
@@ -27,7 +28,7 @@ export function monsterAttributes(level:number,category:EnemyCategory,
     novice&&category==='miniboss'?combatBalance.novice.miniboss:
     depth===undefined?combatBalance.categories[category]:category==='rare'?[1.56,1.2,1.12]:combatBalance.dungeon[category];
   const [hpRate,atkRate,defRate]=profile;
-  const room=depth!==undefined&&category==='common'?1+Math.min(.17,depth*.055):1;
+  const room=depth!==undefined&&category==='common'?1+Math.min(.20,depth*.065):1;
   const health=curve(level,combatBalance.health);
   const attack=curve(level,combatBalance.attack);
   return {

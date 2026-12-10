@@ -1,4 +1,5 @@
 import {socialClock} from './social-clock.js';
+import {equippedTitle} from '../shared/journey.js';
 import {randomUUID} from 'node:crypto';
 import type {Pool} from 'pg';
 import type {DatabaseSync} from 'node:sqlite';
@@ -65,7 +66,7 @@ export async function createSocial(pg:Pool|null,sqlite:DatabaseSync|undefined,hy
   const online=(id:string,now=Date.now())=>!disconnected.has(id)&&now-(seen.get(id)??0)<multiplayer.presenceMs;
   const touch=(id:string)=>{disconnected.delete(id);seen.set(id,Date.now());};
   const disconnect=(id:string)=>{previous.delete(id);disconnected.add(id);seen.set(id,Date.now());};
-  const profile=(id:string,p:Player):Profile=>({id,name:p.name,class:p.class,female:p.female,level:p.level,online:online(id)});
+  const profile=(id:string,p:Player):Profile=>({id,name:p.name,class:p.class,female:p.female,level:p.level,online:online(id),title:equippedTitle(p)});
   const identity=async(tx:SocialTransaction<State>,id:string)=>{
     const save=await tx.get(id);
     return save?profile(id,save.state):undefined;

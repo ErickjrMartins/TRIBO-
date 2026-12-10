@@ -8,6 +8,7 @@ import {effectURL,reducedEffects} from './visual-effects.js';
 import {portalStates} from '../shared/portals.js';
 import {directionBetween,movement,type Direction} from '../shared/movement.js';
 import {buildWalkAtlas,directionalPose,walkFrameAt,walkOrigin} from './walking-art.js';
+import {championMotion} from './champion-animation.js';
 import {currentTutorialStep,openingEnemy} from '../shared/tutorial.js';
 import {explorePoints,resourcePoints,type ExplorePoint} from '../shared/exploration.js';
 import {preloadResources,resourceTexture} from './exploration-art.js';
@@ -28,14 +29,17 @@ import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
 import {preloadRegionCreatures,RegionalMap} from './region-scene.js';
-import {isExpansion,mapEntrance,mapRegions,regionAt,regionServices,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
+import {isExpansion,mapRegions,regionAt,regionServices,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {distance,dungeonSpawn,encounter,spawnRank, monsters, spawns, type Player, type Point} from '../shared/game.js';
 import {landmarks,type Landmark} from '../shared/adventure.js';
-import {worldBounds} from '../shared/world-map.js';
+import {areaAt,areas,worldBounds} from '../shared/world-map.js';
 import {innAt,localInn} from '../shared/services.js';
 
 const initialZoom=1.05;
-const minZoom=.72;
+const explorationPitch=.22;
+type MapExtent={x:number;y:number;width:number;height:number};
+const outdoorExtent={x:worldBounds.left,y:worldBounds.top,
+  width:worldBounds.right-worldBounds.left,height:worldBounds.bottom-worldBounds.top};
 const mapAngles=[0,-.38,.38];
 const angleBetween=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x);
 const angleDelta=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -83,9 +87,15 @@ export class World extends Phaser.Scene {
   private staff?:string;
   private regional=mapRegions.map(region=>new RegionalMap(this,region));
   private zoomBeforePreview?:number;
+  private automaticZoom=true;
+  private overview?:'region'|'world';
+  private framedExtent?:MapExtent;
+  private overviewLayer?:Phaser.GameObjects.Container;
+  private portalFlags=new Set<string>();
+  private overviewNames=new Map<string,Phaser.GameObjects.Text>();
   private angle=0;
   private yaw=0;
-  private pitch=0;
+  private pitch=explorationPitch;
   private mapZoom=initialZoom;
   private perspective={scale:1,vertical:1,depth:0};
   private freixo=new FreixoMap(this);
@@ -170,6 +180,7 @@ export class World extends Phaser.Scene {
       .setDisplaySize(55,60).setDepth(portal.y-tile+1).setAlpha(.33);
     mapLabel(this,worldPortal,'Portal de viagem');
     const camera=this.cameras.main;
+    this.mapZoom=this.standardZoom();
     this.applyCamera();
     this.applyBounds();
     let viewport={width:camera.width,height:camera.height};
@@ -180,6 +191,8 @@ export class World extends Phaser.Scene {
         this.fitDungeon();
         this.recenter();
       }else{
+        if(this.automaticZoom) this.mapZoom=this.standardZoom();
+        if(this.framedExtent) this.mapZoom=this.fitExtent(this.framedExtent);
         this.applyCamera();
         camera.centerOn(x,y);
       }
@@ -201,6 +214,7 @@ export class World extends Phaser.Scene {
 
   update(time:number,delta:number){
     this.walk(delta);
+    if(!this.motion&&this.player){this.stride+=delta;this.championPose(false);}
     this.updateRemotePoses(delta);
     if(this.player){
       const point={x:Math.floor(this.player.x/tile),y:Math.floor(this.player.y/tile)};
@@ -211,6 +225,7 @@ export class World extends Phaser.Scene {
       }:undefined);
     }
     if(this.interior){this.weather?.clear();return;}
+    if(this.overview==='world') return;
     const view=this.viewBounds();
     this.portalGlow?.setVisible(!reducedEffects());
     if(reducedEffects()||this.cameras.main.zoom<.45) this.weather?.clear();
@@ -279,9 +294,9 @@ export class World extends Phaser.Scene {
   cycleAngle(){
     this.angle=(this.angle+1)%3;
     this.yaw=mapAngles[this.angle];
-    this.pitch=this.angle?.92:0;
+    this.pitch=this.angle?.92:explorationPitch;
     this.applyCamera();
-    return ['Vista de cima','Vista inclinada à esquerda','Vista inclinada à direita'][this.angle];
+    return ['Vista elevada','Vista inclinada à esquerda','Vista inclinada à direita'][this.angle];
   }
 
   private zoomAt(factor:number,previous:Point,next=previous,yaw=0,pitch=0){
@@ -289,7 +304,13 @@ export class World extends Phaser.Scene {
     camera.stopFollow();
     this.following=false;
     const anchor=this.worldPoint(previous);
-    this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minZoom,1.85);
+    if(this.overview==='world'&&factor<=1) return;
+    const bounds=this.framedExtent??this.currentExtent();
+    const minimum=this.fitExtent(bounds);
+    if(factor<1&&this.mapZoom*factor<=minimum){this.frameExtent(bounds,'region');return;}
+    this.automaticZoom=false;
+    if(factor!==1) this.clearOverview();
+    this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minimum,Math.max(3.8,this.standardZoom()*1.6));
     this.yaw=angleDelta(0,this.yaw+yaw);
     this.pitch=Phaser.Math.Clamp(this.pitch+pitch,0,1);
     this.applyCamera();
@@ -311,25 +332,88 @@ export class World extends Phaser.Scene {
       this.mapZoom=this.zoomBeforePreview;
       this.zoomBeforePreview=undefined;
     }
+    if(this.overview){
+      this.clearOverview();this.automaticZoom=true;this.mapZoom=this.standardZoom();
+      this.pitch=this.interior?0:explorationPitch;
+    }
     this.applyCamera();
     if(this.interior) camera.centerOn((dungeonOffset+roomSize.width/2)*tile,roomSize.height*tile/2);
     else camera.centerOn(this.player.x,this.player.y);
   }
 
   previewRegion(region:Region){
+    this.frameExtent(region,'region');
+  }
+
+  fitRegion(){this.frameExtent(this.currentExtent(),'region');}
+
+  previewWorld(){
+    this.frameExtent(outdoorExtent,'world');
+    if(!this.overviewLayer){
+      const shapes=this.add.graphics();
+      for(const [i,area] of [...areas,...mapRegions].entries()){
+        shapes.fillStyle([0x4c674e,0x6e7753,0x8f7959,0x59726b,0x686871][i%5],.96)
+          .fillRect(area.x*tile,area.y*tile,area.width*tile,area.height*tile);
+      }
+      this.overviewLayer=this.add.container(0,0,[shapes]).setDepth(mapLabelDepth+10);
+      for(const region of [areas[4],...mapRegions]){
+        const id='id' in region?region.id:'vale';
+        const label=this.add.text((region.x+region.width/2)*tile,(region.y+region.height/2)*tile,'',{
+          fontFamily:'system-ui',fontSize:'170px',align:'center',fontStyle:'bold',color:'#fff3cd',
+          stroke:'#28221a',strokeThickness:20,wordWrap:{width:region.width*tile*.94},
+        }).setOrigin(.5);
+        this.overviewLayer.add(label);
+        this.overviewNames.set(id,label);
+      }
+    }
+    for(const [id,label] of this.overviewNames){
+      const name=mapRegions.find(region=>region.id===id)?.name??'Vale do Freixo';
+      label.setText(name+(id!=='vale'&&!this.portalFlags.has(id)?'\nPortal fechado':''));
+    }
+    this.overviewLayer.setVisible(true);
+  }
+
+  private standardZoom(){return Math.max(initialZoom,this.cameras.main.height*.115/(82*.51));}
+
+  private currentExtent():MapExtent{
+    if(this.interior) return {x:dungeonOffset,y:0,width:roomSize.width,height:roomSize.height};
+    return (this.position&&areaAt(this.position))??areas[4];
+  }
+
+  private fitExtent(bounds:MapExtent){
+    const camera=this.cameras.main;
+    return .87*Math.min(camera.width/(bounds.width*tile),camera.height/(bounds.height*tile));
+  }
+
+  private frameExtent(bounds:MapExtent,mode:'region'|'world'){
+    this.clearOverview();
     const camera=this.cameras.main;
     this.zoomBeforePreview??=this.mapZoom;
     camera.stopFollow();
     this.following=false;
-    const entrance=center(mapEntrance(region));
-    this.mapZoom=minZoom;
+    this.automaticZoom=false;
+    this.overview=mode;
+    this.framedExtent=bounds;
+    this.yaw=this.pitch=0;
+    this.mapZoom=this.fitExtent(bounds);
     this.applyCamera();
-    camera.centerOn(entrance.x,entrance.y);
+    camera.centerOn((bounds.x+bounds.width/2)*tile,(bounds.y+bounds.height/2)*tile);
+  }
+
+  private clearOverview(){
+    this.overview=undefined;
+    this.framedExtent=undefined;
+    this.overviewLayer?.setVisible(false);
   }
 
   private select(screen:Point){
     const point=this.worldPoint(screen);
     const tilePoint={x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)};
+    if(this.overview==='world'){
+      const region=regionAt(tilePoint);
+      if(region) this.previewRegion(region);
+      return;
+    }
     const peer=[...this.party.values()].find(({sprite})=>
       Math.abs(point.x-sprite.x)<=14&&point.y>=sprite.y-38&&point.y<=sprite.y+8);
     if(peer){this.onPlayer(peer.presence);return;}
@@ -558,14 +642,22 @@ export class World extends Phaser.Scene {
       const base=figureKey(presence.class,presence.female)+directionalPose(facing);
       const style=presence.staff?base+'-'+presence.staff:base;
       const source=this.textures.exists(style)?style:base;
-      const animated=(actor.walking||presence.moving)&&!presence.battling&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const animated=(actor.walking||presence.moving)&&!presence.battling&&!reduced;
       const flip=profile&&((facing==='right')===(presence.class==='guerreiro'));
+      actor.elapsed+=delta;
+      const motion=!reduced&&!presence.staff&&championMotion(this,figureKey(presence.class,presence.female),
+        animated?'run':'idle',facing,actor.elapsed);
+      if(motion){
+        actor.atlas=undefined;
+        sprite.setTexture(motion.key,motion.index).setOrigin(motion.origin.x,motion.origin.y).setScale(motion.scale).setFlipX(motion.flip);
+        continue;
+      }
       if(animated){
         const atlas='remote-walk-'+source;
         buildWalkAtlas(this.textures,atlas,source,profile);
         this.remoteAtlases.add(atlas);
         actor.atlas=atlas;
-        actor.elapsed+=delta;
         sprite.setTexture(atlas,walkFrameAt(actor.elapsed)).setOrigin(walkOrigin.x,walkOrigin.y).setScale(.5);
       }else{
         actor.atlas=undefined;
@@ -753,9 +845,20 @@ export class World extends Phaser.Scene {
     const plain=this.playerKey+directionalPose(direction);
     const styled=this.staff?plain+'-'+this.staff:plain;
     const source=this.textures.exists(styled)?styled:plain;
-    const animate=walking&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion=!reduced&&!this.staff&&championMotion(this,this.playerKey,walking?'run':'idle',direction,this.stride);
+    if(motion){
+      const signature=motion.key+'/'+motion.index+'/'+motion.flip;
+      if(signature===this.poseSignature) return;
+      this.poseSignature=signature;
+      player.setTexture(motion.key,motion.index).setOrigin(motion.origin.x,motion.origin.y).setScale(motion.scale).setFlipX(motion.flip);
+      this.onPose((walking?'walk_':'idle_')+direction,motion.frame);
+      return;
+    }
+    const animate=walking&&!reduced;
     const frame=animate?walkFrameAt(this.stride):0;
-    const signature=[source,direction,walking,animate,frame].join('/');
+    const breath=!walking&&!reduced?Math.floor(this.stride/120)%12:0;
+    const signature=[source,direction,walking,animate,frame,breath].join('/');
     if(signature===this.poseSignature) return;
     this.poseSignature=signature;
     if(animate){
@@ -766,6 +869,7 @@ export class World extends Phaser.Scene {
     }else{
       player.setTexture(source).setOrigin(.5,1);
       fitSprite(player,33,40);
+      if(!reduced) player.scaleY*=1+.021*Math.sin(breath*Math.PI/6);
     }
     player.setFlipX(flip);
     this.onPose((walking?'walk_':'idle_')+direction,frame);
@@ -799,6 +903,7 @@ export class World extends Phaser.Scene {
   }
 
   stopWalking(){
+    if(this.motion) this.stride=0;
     this.motion=undefined;
     if(this.player&&this.playerKey) this.championPose(false);
   }
@@ -814,6 +919,7 @@ export class World extends Phaser.Scene {
     this.updateExploration(p,now);
     this.updateTutorialTarget(p,now);
     const gates=portalStates(p);
+    this.portalFlags=new Set(gates.filter(gate=>gate.unlocked).map(gate=>gate.region.id));
     this.regional.forEach((region,index)=>region.setPortalActive(Boolean(gates.find(gate=>gate.region===mapRegions[index])?.unlocked)));
     this.landmarks.get('ranger')?.setText('Lia');
     const key=figureKey(p.class,p.female);
@@ -832,6 +938,7 @@ export class World extends Phaser.Scene {
     this.player??=this.add.image(spawn.x,spawn.y,key).setOrigin(.5,1).setDepth(spawn.y+1);
     this.position=position;
     if(path.length){
+      if(this.overview) this.recenter();
       if(p.walking) this.placeChampion(spawn);
       const from={x:this.player.x,y:this.player.y};
       const trail=path.map(center);

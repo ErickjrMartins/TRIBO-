@@ -10,7 +10,7 @@ export const multiplayer={
   levelGap:3,maxLevelGap:5,widenAfterMs:45_000,pvpStrikeCap:.32,maxTurns:180,
   factors:[{life:1,damage:1},{life:1.75,damage:1.15},{life:2.45,damage:1.30}],
 } as const;
-export type Profile={id:string;name:string;class:Class;female:boolean;level:number;online:boolean};
+export type Profile={id:string;name:string;class:Class;female:boolean;level:number;online:boolean;title?:string};
 export type Presence=Profile&{pos:Point;direction:Direction;moving:boolean;battling:boolean;staff?:string};
 export type Relationship={from:string;to:string;accepted:boolean};
 export type Team={id:string;leader:string;members:string[];instance?:{id:string;dungeon:DungeonId}};

@@ -30,4 +30,6 @@
 - **Prompt 19/24 · Exploração 2.5D e economia.** Regiões ampliadas, Vila do Freixo funcional, profundidade, câmera, minimapa, migração do mapa v3 e ajustes de preços e recompensas. [Relatório do Prompt 19](PROMPT_19_RELATORIO.md)
 - [x] **20/22 · Multiplayer e funcionalidades sociais.** Presença 2.5D, amizades, chat, equipes de até três campeões, combate e masmorras cooperativas, duelos amistosos, arena ranqueada e reconexão. A validação usa contas independentes em SQLite. A configuração e a validação do ambiente Supabase seguem as instruções do README. [Relatório do Prompt 20](PROMPT_20_RELATORIO.md)
 
-O planejamento passa a ter 22 prompts a partir desta entrega. As etapas 21 e 22 aguardam seus respectivos escopos.
+O planejamento passa a ter 22 prompts a partir desta entrega. A etapa 22 está reservada à auditoria final e à preparação para lançamento.
+
+- [x] **21/22 · Experiência horizontal e expansão de conteúdo.** Câmera 2.5D com enquadramento por região, corrida e respiração, efeitos de Fúria extraídos dos vídeos, conquistas e títulos, metas semanais e evento demonstrável. [Relatório do Prompt 21](PROMPT_21_RELATORIO.md)

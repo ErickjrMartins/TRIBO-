@@ -1,4 +1,6 @@
 import {socialClock} from './social-clock.js';
+import {recordDuelWin} from './journey.js';
+import {equippedTitle} from '../shared/journey.js';
 import {randomUUID} from 'node:crypto';
 import {apply,insist} from './rules.js';
 import {closeExpedition} from './expeditions.js';
@@ -40,7 +42,7 @@ const current=(participant:Participant,save:Save)=>participant.pvp??save.state;
 
 export function fighter(id:string,p:Player,online:boolean,damage=0,actions=0):Fighter{
   const [maxHp,maxMp]=stats(p);
-  return {id,name:p.name,class:p.class,female:p.female,level:p.level,online,
+  return {id,name:p.name,class:p.class,female:p.female,level:p.level,online,title:equippedTitle(p),
     hp:p.hp,mp:p.mp,maxHp,maxMp,damage,actions,staff:staffStyle(p),fury:p.fury??0,guard:p.battle?.guard?.turns??0};
 }
 
@@ -140,6 +142,11 @@ async function finish(ctx:CombatAccess,match:Match,now:number,reason:string,winn
       if(awarded.events.length) result.reason+=' '+awarded.events.join(' ');
     }else if(match.mode==='coop'&&p.dungeon?.run?.teamInstance){
       closeExpedition(p,p.dungeon.run,now);
+    }
+    if(match.mode!=='coop'&&winner===member.id&&reason==='Duelo concluído.') {
+      const notes:string[]=[];
+      recordDuelWin(p,now,notes);
+      if(notes.length) result.reason+=' '+notes.join(' ');
     }
     if(gain){
       result.points=winner===member.id?gain:-gain;

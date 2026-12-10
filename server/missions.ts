@@ -7,6 +7,7 @@ import {activeMissionObjects,missionBalance,missionRewardItems,missionView,missi
 import {regionAt} from '../shared/regions.js';
 import {innAt} from '../shared/services.js';
 import {debitStack} from './inventory.js';
+import {recordJourneyDaily,recordJourneyRoute} from './journey.js';
 import {gainXp,insist} from './rules.js';
 
 export function recordMissionEvents(p:Player,signals:readonly MissionEvent[],now:number,notes:string[]){
@@ -41,6 +42,7 @@ export function recordMissionEvents(p:Player,signals:readonly MissionEvent[],now
 
 
 export function recordMissionRoute(p:Player,path:Player['pos'][],now:number,notes:string[]){
+  recordJourneyRoute(p,path,now,notes);
   if(!p.missions) return;
   const visited=new Set(path.map(point=>regionAt(point)?.id??'vale'));
   const signals:MissionEvent[]=[...visited].map(region=>({kind:'visit',region}));
@@ -75,6 +77,7 @@ function claim(p:Player,view:MissionView,now:number,notes:string[],award:Award){
     }
   }
   record.claimedAt=now;
+  if(mission.category==='daily') recordJourneyDaily(p,now);
   const before=p.level;
   p.gold+=mission.reward.gold;
   const levels=gainXp(p,mission.reward.xp);

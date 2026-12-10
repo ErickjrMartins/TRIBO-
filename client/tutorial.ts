@@ -89,6 +89,9 @@ export function helpTopics(){
     ['Missões',tutorialLessons.mission.tip],
     ['Monstros e chefões',difficultyNames,difficultyLesson,'Elites têm atributos maiores. Chefões anunciam ataques fortes.'],
     ['Masmorras','Siga os objetivos de cada sala, use baús e chaves, administre vida e mana e vença o chefe antes de sair pelo portal.'],
+    ['Portais','Derrote o chefão da região anterior para ativar o destino. As estradas permanecem abertas.'],
+    ['Multiplayer','Abra Multiplayer para convidar amigos, formar uma equipe ou aceitar um duelo. A campanha pode ser concluída individualmente.'],
+    ['Raridades e efeitos','A borda e o nome indicam a raridade. Compare o nível, a classe e os atributos antes de equipar.','O veneno e a queimadura causam dano por turno. A proteção aparece abaixo da mana.'],
     ['Exploração',tutorialLessons.gather.tip,'O menu Descobertas guarda os lugares visitados. Baús únicos podem ser abertos uma vez.'],
   ];
 }

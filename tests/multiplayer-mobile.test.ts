@@ -39,8 +39,9 @@ test('sessões de navegador independentes mostram presença, amizade, chat e due
     }
     assert.ok((await near()).players.some((person:{name:string})=>person.name===names[1]));
     await a.waitForTimeout(1700);
-    const board=(await a.locator('#world canvas').boundingBox())!;
-    await a.touchscreen.tap(board.x+board.width/2+32*1.05,board.y+board.height/2-8);
+    const board=(await a.locator('#world').boundingBox())!;
+    const zoom=Math.max(1.05,board.height*.115/(82*.51));
+    await a.touchscreen.tap(board.x+board.width/2+32*zoom,board.y+board.height/2-8);
     const dialog=(page:Page)=>page.getByRole('dialog');
     await dialog(a).getByRole('heading',{name:'Perfil do jogador'}).waitFor();
     await dialog(a).getByRole('button',{name:'Adicionar amigo'}).tap();

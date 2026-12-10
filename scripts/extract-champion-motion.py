@@ -1,0 +1,117 @@
+"""Build transparent atlases from the three collections of official TRIBO videos."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+source = Path(sys.argv[1])
+output = Path(sys.argv[2])
+output.mkdir(parents=True, exist_ok=True)
+champions = {
+    'arqueiro-f': ('ARQUEIRA MOVIMENTO.mp4', 'arqueira parada respeirando.mp4', 'right'),
+    'arqueiro': ('arqueiro MOVIMENTO.mp4', 'arqueiro parado.mp4', 'right'),
+    'guerreiro-f': ('MOVIMENTOguerreira.mp4', 'guerreira parada.mp4', 'left'),
+    'guerreiro': ('MOVIMENTO guerreiro.mp4', 'guerreiro parado respirando.mp4', 'left'),
+    'maga-feminina': ('maga MOVIMENTO.mp4', 'maga parada certo.mp4', 'right'),
+    'mago-masculino': ('mago MOVIMENTO.mp4', 'mago parado.mp4', 'right'),
+}
+effects = {'guerreiro': ('FURIA GUERREIRO E GUERREIRA.mp4', 3.3),
+           'arqueiro': ('furia flecha.mp4', 2.8), 'mago': ('bola de fogo.mp4', 1.2)}
+
+def frames(path, start, count, rate):
+    # Preserve aspect ratio before extracting each pose.
+    info = json.loads(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+        'stream=width,height', '-of', 'json', path]))['streams'][0]
+    width, height = info['width'], info['height']
+    fit = min(1, 720 / width, 540 / height)
+    width, height = round(width * fit), round(height * fit)
+    data = subprocess.check_output(['ffmpeg', '-v', 'error', '-ss', str(start), '-i', path,
+        '-vf', f'fps={rate},scale={width}:{height}', '-frames:v', str(count), '-threads', '1',
+        '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'])
+    return np.frombuffer(data, np.uint8).reshape((-1, height, width, 3))
+
+def key(rgb, effect=False):
+    value = rgb.astype(np.int16)
+    r, g, b = np.moveaxis(value, -1, 0)
+    dominance = g - np.maximum(r, b)
+    green = (dominance > 23) & (g > 58) & (g > np.maximum(r, b) * 1.19)
+    matte = np.max(value, axis=-1) <= 16 if effect else np.zeros_like(green)
+    if effect:
+        # The source clips sometimes contain a black strip on the outside edge.
+        seed = np.zeros_like(matte)
+        seed[0], seed[-1], seed[:, 0], seed[:, -1] = matte[0], matte[-1], matte[:, 0], matte[:, -1]
+        matte = ndimage.binary_propagation(seed, mask=matte)
+    opacity = np.where(green | matte, 0, 255).astype(np.uint8)
+    if not effect:
+        components, _ = ndimage.label(opacity > 0)
+        sizes = np.bincount(components.ravel())
+        sizes[0] = 0
+        main = np.argmax(sizes)
+        if not sizes[main]:
+            raise ValueError('Empty pose after chroma key')
+        opacity[components != main] = 0
+        value[..., 1] = np.minimum(g, np.maximum(r, b) + 20)
+    return Image.fromarray(np.dstack((value.astype(np.uint8), opacity)))
+
+def middle(rgb, index, solo):
+    if solo:
+        # The female archer switches views sequentially in one column.
+        cuts = (.05, .67)
+    else:
+        # The center view uses a narrower strip so adjacent weapons are excluded.
+        cuts = [(0, .315), (.315, .61), (.61, 1)][index]
+    width = rgb.shape[1]
+    pose = key(rgb[:, int(cuts[0]*width):int(cuts[1]*width)])
+    return pose.crop(pose.getbbox())
+
+def sheet(images, path, width, height, body, anchor):
+    columns = 6
+    canvas = Image.new('RGBA', (columns * width, ((len(images) + columns - 1)//columns) * height))
+    for frame, image in enumerate(images):
+        scale = min((width - 4) / image.width, body / image.height)
+        image = image.resize((round(image.width*scale), round(image.height*scale)), Image.Resampling.LANCZOS)
+        canvas.paste(image, (frame%columns*width+(width-image.width)//2, frame//columns*height+anchor-image.height))
+    canvas.save(path, optimize=True)
+
+manifest = {'poses': {}, 'effects': {}}
+for hero, (run, idle, profile) in champions.items():
+    for state, name in [('run', run), ('idle', idle)]:
+        path = source / state / name
+        rows = []
+        for index in range(3):
+            sequential = hero == 'arqueiro-f' and state == 'run'
+            start = [0.35, 2.32, 4.32][index] if sequential else 1.05
+            samples = frames(path, start, 6 if state == 'run' else 4, 8 if state == 'run' else 5)
+            poses = [middle(rgb, index, sequential) for rgb in samples]
+            if state == 'idle':
+                poses.extend(poses[-2:0:-1])
+            if len(poses) != 6:
+                raise ValueError(f'{name} requires six poses in direction {index}')
+            rows.extend(poses)
+        filename = f'{hero}-{state}.png'
+        sheet(rows, output / filename, 96, 96, 82, 89)
+        manifest['poses'][f'{hero}-{state}'] = {
+            'source': name, 'directions': ['down', profile, 'up'], 'opposite': 'mirror',
+            'framesPerDirection': 6, 'frameWidth': 96, 'frameHeight': 96,
+            'cycleMs': 420 if state == 'run' else 1440,
+            'anchor': {'x': .5, 'y': 89 / 96}, 'displayScale': .51
+        }
+
+for role, (name, impact) in effects.items():
+    raw = frames(source / 'fury' / name, 0, 44, 6)
+    keyed = [key(rgb, True) for rgb in raw]
+    cell_width, cell_height = 144, 160
+    canvas = Image.new('RGBA', (6*cell_width, ((len(keyed)+5)//6)*cell_height))
+    for frame, im in enumerate(keyed):
+        im.thumbnail((cell_width,cell_height),Image.Resampling.LANCZOS)
+        canvas.paste(im,(frame%6*cell_width+(cell_width-im.width)//2,frame//6*cell_height+cell_height-im.height))
+    canvas.save(output / f'fury-{role}.png', optimize=True)
+    manifest['effects'][role] = {'source': name, 'frames':len(keyed), 'columns':6,
+        'frameWidth':cell_width, 'frameHeight':cell_height, 'intervalMs':85,
+        'impactFrame':round(impact*6), 'anchor':{'x':.5,'y':1}}
+(output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')

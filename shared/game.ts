@@ -103,7 +103,9 @@ export function encounter(id:number,rank:RegionalRank='common',legacyDepth?:numb
     caster:Boolean(regional?.skill&&regionalSkills[regional.skill].magic),
     agilityBonus:spawn.kind==='wolf'?2:spawn.kind==='slime'?-1:0,
   });
-  return {name,tier,category,level,...attributes,...rewards};
+  const durability=regional?.id==='crocodilo_musgo'?combatBalance.durable.crocodile:
+    !spawn.inside&&level===8&&spawn.creature===creatures.cockroach?combatBalance.durable.cockroach:1;
+  return {name,tier,category,level,...attributes,hp:Math.round(attributes.hp*durability),...rewards};
 }
 // Derive the visible rank from saved state. Refreshing or leaving a battle keeps the same opponent.
 export function spawnRank(p:Pick<Player,'name'|'respawn'>,id:number){
@@ -138,7 +140,7 @@ export function encounterParty(id:number){
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {multiplayerMatch?:string;arenaRating?:number;name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;walking?:Walking;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;missions?:MissionJournal;npcsMet?:NpcId[];tutorial?:TutorialProgress;exploration?:ExplorationProgress;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
+export type Player = {journey?:import('./journey.js').Journey;multiplayerMatch?:string;arenaRating?:number;name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;walking?:Walking;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;missions?:MissionJournal;npcsMet?:NpcId[];tutorial?:TutorialProgress;exploration?:ExplorationProgress;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'forgeBase'|'socket'>){
   const values={...item.modifiers};

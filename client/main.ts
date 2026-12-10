@@ -5,6 +5,8 @@ import {portalRequirement,portalStates} from '../shared/portals.js';
 import {burst,effectImage,effectPreference,feedbackEffect,preloadEffects,projectileFor,reducedEffects,setEffectsReduced} from './visual-effects.js';
 import {loginBackdrop} from './login-video.js';
 import {helpTopics,lessonTarget,tutorialUI} from './tutorial.js';
+import {beginnerGuideIcon,journeyView,rewardCount,type JourneyTab} from './journey.js';
+import type {Festival} from '../shared/journey.js';
 import {classIntroductions,contextLessons,currentTutorialStep,difficultyLesson,difficultyNames,openingEnemy,type TutorialContext} from '../shared/tutorial.js';
 import {discoveries,explorationChests,gatheringForgeRecipes,potionRecipes,type ExplorePoint,type ResourcePoint} from '../shared/exploration.js';
 import {explorationIcon} from './exploration-art.js';
@@ -51,7 +53,8 @@ import './style.css';
 import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
-import {animateFury} from './fury-effects.js';
+import {animateFury,preloadFury} from './fury-effects.js';
+import {battlePose} from './champion-animation.js';
 import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
@@ -69,13 +72,14 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;festival?:Festival;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
 let stopLogin:(()=>void)|undefined;
 const coach=tutorialUI(document.querySelector<HTMLElement>('#game')!,text,button,sendTutorial);
 let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
 let online=false;
+let festival:Festival|undefined;
 let noticeTimer:number|undefined;
 let scene:World|undefined;
 let mapGame:ReturnType<typeof mountWorld>|undefined;
@@ -90,11 +94,20 @@ let battleFoe:typeof battleHero;
 type Layout='portrait'|'landscape';
 const physicalLayout=window.matchMedia('(orientation: landscape)');
 const handheld=matchMedia('(pointer: coarse)');
-let layoutPreference=sessionStorage.getItem('tribo.layout') as Layout|null;
+let layoutPreference:Layout='landscape';
+const rotateNotice=text('p','Vire o celular para jogar na horizontal. Se preferir, use H/V para continuar na vertical.','rotate-notice');
+rotateNotice.hidden=true;
+document.querySelector('#game')!.append(rotateNotice);
+
+function lockOrientation(mode:Layout){
+  const orientation=window.screen.orientation as ScreenOrientation & {lock?:(mode:Layout)=>Promise<void>};
+  if(handheld.matches&&orientation?.lock) void orientation.lock(mode).catch(()=>refreshLayout());
+}
 
 function refreshLayout(){
-  const layout=layoutPreference??(handheld.matches&&physicalLayout.matches?'landscape':'portrait');
+  const layout=token?layoutPreference:'portrait';
   document.documentElement.dataset.layout=layout;
+  rotateNotice.hidden=!token||!handheld.matches||physicalLayout.matches||layout==='portrait';
   for(const toggle of document.querySelectorAll<HTMLButtonElement>('.orientation-toggle')){
     toggle.textContent='H/V';
     toggle.setAttribute('aria-label',layout==='portrait'?'Girar para horizontal':'Girar para vertical');
@@ -106,14 +119,10 @@ function orientationButton(){
   const layout=document.documentElement.dataset.layout;
   const toggle=button('H/V',()=>{
     layoutPreference=document.documentElement.dataset.layout==='portrait'?'landscape':'portrait';
-    sessionStorage.setItem('tribo.layout',layoutPreference);
     refreshLayout();
-    const orientation=window.screen.orientation as ScreenOrientation & {lock?:(mode:Layout)=>Promise<void>};
-    if(navigator.maxTouchPoints>0&&orientation?.lock){
-      const selected=layoutPreference;
-      const enterFullscreen=document.fullscreenElement?Promise.resolve():document.documentElement.requestFullscreen?.();
-      void enterFullscreen?.then(()=>orientation.lock!(selected)).catch(()=>{ /* O modo de interface já foi aplicado. */ });
-    }
+    if(handheld.matches&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
+      void document.documentElement.requestFullscreen().then(()=>lockOrientation(layoutPreference)).catch(()=>lockOrientation(layoutPreference));
+    }else lockOrientation(layoutPreference);
   },'secondary orientation-toggle');
   toggle.setAttribute('aria-label',layout==='portrait'?'Girar para horizontal':'Girar para vertical');
   return toggle;
@@ -252,16 +261,9 @@ const socialPanel=new SocialPanel({
       else{
         const foe=arena.querySelector<HTMLElement>(previous.enemy?'.foe .fighter-body':'.fighter-ally[data-id="'+last.actor+'"]');
         if(foe&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
-        if(previous.enemy){
-          await animateTurn('defend',last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})));
-        }else{
-          const ally=previous.fighters.find(member=>member.id===last.actor);
-          if(ally&&last.feedback.some(event=>event.target==='foe')){
-            const sound=championAttackSound({...save.state,class:ally.class},last.action,last.skill);
-            playRelease(sound.release);
-            gameAudio.play(sound.impact,.75);
-          }
-        }
+        const actor=previous.fighters.find(member=>member.id===last.actor);
+        await animateTurn(last.action,previous.enemy?last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})):last.feedback,
+          last.skill,last.bossEnraged,actor?.class,foe??undefined,Boolean(previous.enemy));
       }
     }
     if(boundary!==token||save&&fresh.revision<save.revision) return;
@@ -326,7 +328,11 @@ async function act(action:string,data:object={},after?:()=>void){
       const caster=arena.querySelector('.hero .fighter-body');
       if(caster&&skillsFor[role][skillIndex]?.effect?.kind==='guard') burst(caster,'bloqueio_escudo');
     }
-    if(!arena.hidden&&result.feedback.length) await animateTurn(action,result.feedback,skillIndex,result.bossEnraged);
+    if(!arena.hidden&&result.feedback.length){
+      await animateTurn(action,result.feedback,skillIndex,result.bossEnraged);
+      const stage=arena.querySelector('.battle-stage');
+      if(stage&&(result.outcome==='Vitória'||result.outcome==='Derrota')) battlePose(stage,result.outcome==='Vitória'?'victory':'defeat');
+    }
     else if(result.bossEnraged) gameAudio.play('furia',.65);
     await prepared;
     save=reply.save!;
@@ -358,6 +364,8 @@ function logout(){
   void run(async()=>{
     await api('/player/session','DELETE');
     token='';
+    layoutPreference='landscape';
+    window.screen.orientation?.unlock?.();
     socialPanel.reset();renderedCombat=undefined;renderedResult=socialStamp='';
     serviceArrival=undefined;
     sessionStorage.removeItem('tribo.session');
@@ -396,6 +404,8 @@ function login(){
       const reply=await api('/auth/'+(which?.value??'login'),'POST',Object.fromEntries(new FormData(form)));
       if(!reply.token){inform(reply.message??'Cadastro recebido.');return;}
       token=reply.token;
+      layoutPreference='landscape';
+      lockOrientation(layoutPreference);
       sessionStorage.setItem('tribo.session',token);
       leaveLogin();
       save=(await api('/player')).save??null;
@@ -440,11 +450,17 @@ function meter(label:string,current:number,max:number,style:string){
   const wrap=text('div','','meter '+style);
   const bar=document.createElement('progress');
   bar.max=max;
-  bar.value=current;
   bar.setAttribute('aria-label',label);
-  bar.setAttribute('aria-valuetext',current+' de '+max);
-  wrap.append(text('span',label+' '+current+'/'+max),bar);
+  wrap.append(text('span',''),bar);
+  setMeterValue(bar,current);
   return wrap;
+}
+function setMeterValue(bar:HTMLProgressElement,current:number){
+  bar.value=current;
+  bar.dataset.current=String(current);
+  bar.setAttribute('aria-valuetext',current+' de '+bar.max);
+  const label=bar.previousElementSibling!;
+  label.textContent=bar.getAttribute('aria-label')+' '+current+'/'+bar.max;
 }
 const attributes=['HP','MP','ATQ','MAG','DEF','RES','AGI','CRÍTICO','PRECISÃO','ESQUIVA','DANO MÁGICO DE HABILIDADE'];
 const statLabel=(index:number,value:number)=>(value>0?'+':'')+value+(index===10?'%':index===7||index===8||index===9?' p.p.':'')+' '+attributes[index];
@@ -1035,7 +1051,7 @@ function championPanel(){
 function worldMap(){
   const p=save!.state;
   const current=regionAt(p.pos);
-  const cards=text('div','','world-list');
+  const cards=text('div','','world-list bodywide-list');
   for(const region of mapRegions){
     const card=text('article','','world-card map-overview-card');
     card.append(regionMiniMap(region),text('strong',region.name),
@@ -1048,7 +1064,9 @@ function worldMap(){
     },'secondary');
     preview.setAttribute('aria-label','Ver '+region.name+' no mapa');
     card.append(preview);
-    if(isExpansion(region)&&region!==current){
+    const gate=portalStates(p).find(entry=>entry.region===region);
+    if(gate) card.append(text('small',gate.unlocked?'Portal liberado':portalRequirement(gate.requiredBoss!,region.name)));
+    if(region!==current){
       const enter=button('Caminhar até a entrada',()=>{
         const entrance=mapEntrance(region);
         if(distance(save!.state.pos,entrance)===0) return;
@@ -1060,7 +1078,8 @@ function worldMap(){
     }
     cards.append(card);
   }
-  show('Mapa-múndi',[cards,button('Portal de viagem',travelPortal,'secondary')]);
+  show('Mapa-múndi',[button('Ver todas as regiões',()=>{modal.close();scene?.previewWorld();},'secondary'),
+    cards,button('Portal de viagem',travelPortal,'secondary')]);
 }
 
 function travelPortal(){
@@ -1268,6 +1287,7 @@ function journal(tab:QuestTab=questTab){
     const rotation=text('p','Renovação diária à meia-noite do servidor (00h UTC).','quest-renewal');
     rotation.prepend(questIcon('ampulheta'));
     page.append(rotation);
+    page.append(button('Baú diário',()=>openJourney('Diárias'),'secondary'));
     entries.sort((a,b)=>a.mission.name.localeCompare(b.mission.name));
   }
   for(const view of entries) page.append(missionCard(view,()=>journal(tab)));
@@ -1284,7 +1304,7 @@ function journal(tab:QuestTab=questTab){
     }
   }
   if(!page.firstChild) page.append(text('p',tab==='main'?'Fale com Lia no Vale do Freixo.':'Nenhuma missão nesta categoria.'));
-  show('Diário de missões',[tabs,page]);
+  show('Diário de missões',[tabs,page,button('Semanais e eventos',()=>openJourney('Semanais'),'secondary')]);
 }
 function goToMissionNpc(region:MissionRegion){
   walkToService(missionNpc(region).position,()=>questBoard(region));
@@ -1930,22 +1950,27 @@ function onAnimationCue(element:Element,animation:Animation,at:number,play:()=>v
   };
   frame();
 }
-async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true){
+async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true,
+  remoteRole?:Class,remoteBody?:Element,versusChampion=false){
   const stage=arena.querySelector('.battle-stage');
   if(!stage) return;
   const reduced=reducedEffects();
   const animations:Promise<unknown>[]=[];
   const player=save?.state;
-  const role=player?.class;
+  const role=remoteRole??player?.class;
   const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
-  const heroSound=player?championAttackSound(player,action,skillIndex):undefined;
+  const heroSound=player&&role?championAttackSound({...player,class:role},action,skillIndex):undefined;
+  const heroBody=stage.querySelector('.hero .fighter-body');
+  const feedbackHero=remoteRole&&!versusChampion?remoteBody??heroBody:heroBody;
+  if(!remoteRole) battlePose(stage,rage?'fury':action==='attack'?'attack':action==='skill'?'skill':
+    feedback.some(event=>event.target==='hero'&&event.kind==='hit')?'hit':'battle-idle');
   const release=()=>{if(heroSound) playRelease(heroSound.release);};
   const contact=(event:TurnFeedback,sound:Sound)=>{
     playImpact(event,sound);
-    const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
+    const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     const effect=feedbackEffect(event,sound);
     if(target&&effect) burst(target,effect);
   };
@@ -1957,28 +1982,45 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       heard.add(event);
     }
   };
-  const physical=!reduced&&!rage&&offensive&&player&&player.class!=='mago'
+  const showFuryDamage=(event:TurnFeedback)=>{
+    if(event.kind!=='hit'||event.effect) return;
+    const target=event.target==='hero'?heroBody:foeBody(event.enemy);
+    const local=target?.parentElement?.querySelector<HTMLProgressElement>('.hp progress');
+    const meter=local??(event.target==='foe'?arena.querySelector<HTMLProgressElement>('.boss-health progress'):null);
+    if(meter) setMeterValue(meter,Math.max(0,Number(meter.dataset.current)-event.amount));
+  };
+  const physical=!reduced&&!rage&&!remoteRole&&offensive&&player&&player.class!=='mago'
     ?animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
     :undefined;
   if(physical) animations.push(physical.finished);
   if(rage){
     release();
-    const caster=stage.querySelector('.hero .fighter-body');
+    const caster=remoteBody??heroBody;
     if(caster) burst(caster,'furia');
   }
   if(!reduced&&rage&&role){
-    const targets=feedback.flatMap(event=>event.target==='foe'&&event.kind==='hit'&&event.enemy!==undefined&&!event.effect?[event.enemy]:[]);
-    await animateFury(stage,role,[...new Set(targets)]);
-    if(stage.isConnected) projectileImpact();
-  }else if(!reduced&&offensive&&role==='mago'&&heroSound){
+    const targets=versusChampion?(heroBody?[heroBody]:[]):[...new Set(hitEvents.map(event=>foeBody(event.enemy)))]
+      .filter((element):element is Element=>Boolean(element));
+    if(!targets.length&&!versusChampion){const enemy=foeBody();if(enemy) targets.push(enemy);}
+    const fury=animateFury(stage,role,targets);
+    animations.push(fury.finished);
+    await fury.impact;
+    if(stage.isConnected){
+      for(const event of versusChampion?feedback.filter(entry=>entry.target==='hero'):hitEvents) showFuryDamage(event);
+      projectileImpact();
+      if(versusChampion&&heroSound) for(const event of feedback.filter(e=>e.target==='hero'&&!e.effect)){
+        heroImpact(event);heard.add(event);
+      }
+    }
+  }else if(!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
     const element=projectileFor(heroSound.impact);
     await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
       release:()=>{if(index===0) release();},
       impact:()=>{heroImpact(event);heard.add(event);},
     })));
   }
-  const projectileInMotion=!reduced&&!rage&&offensive&&role==='mago';
-  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect);
+  const projectileInMotion=!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event));
   const strikes=feedback.length-retaliation.length;
   const retaliationDelay=physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
   const animatedCounters=new Set<TurnFeedback>();
@@ -2003,7 +2045,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     animations.push(motion.finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
-    const target=event.target==='hero'?stage.querySelector('.hero .fighter-body'):foeBody(event.enemy);
+    const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     if(!target) continue;
     const hitIndex=hitEvents.indexOf(event);
     const counterIndex=retaliation.indexOf(event);
@@ -2050,8 +2092,10 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     animations.push(number.finished.catch(()=>{}).finally(()=>floating.remove()));
   }
   await Promise.all(animations);
+  if(stage.isConnected&&!remoteRole) battlePose(stage,'battle-idle');
 }
 function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:CombatView){
+  if(!reducedEffects()) void preloadFury(p.class).catch(()=>{});
   arena.dataset.terrain=terrainAt(spawnPosition(p,battle.spawn))??'forest';
   if(p.dungeon&&!regionAt(p.pos)) arena.dataset.terrain='ruins';
   const foe=battleEncounter(battle);
@@ -2105,6 +2149,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
   const group=units.length>1;
   const stage=text('div','','battle-stage'+(group?' group-encounter':''));
   const hero=text('div','','fighter hero '+p.class);
+  hero.dataset.animation='battle-idle';
   const heroKey=p.class+':'+p.female+':'+staffStyle(p);
   if(battleHero?.key!==heroKey) battleHero={key:heroKey,element:heroBattleArt(p)};
   const heroArt=battleHero.element;
@@ -2318,13 +2363,21 @@ function openHelp(){
     category.append(text('summary',title),...lines.map(line=>text('p',line)));
     topics.append(category);
   }
+  const heading=text('p','Guia do iniciante');
+  heading.prepend(beginnerGuideIcon());
   const replay=button('Repetir tutorial',()=>show('Repetir o tutorial?',[
     text('p','Seu campeão, equipamentos e missões serão preservados. A recompensa do tutorial pode ser recebida uma vez.'),
     button('Confirmar e repetir',()=>sendTutorial('tutorialReplay',{confirm:true},()=>modal.close())),
     button('Voltar à ajuda',openHelp,'secondary'),
   ],'Cancelar'),'secondary');
   replay.disabled=Boolean(save!.state.dungeon||save!.state.battle);
-  show('Tutorial e Ajuda',[topics,replay,button('Voltar ao menu',openMapMenu,'secondary')]);
+  show('Tutorial e Ajuda',[heading,topics,replay,button('Voltar ao menu',openMapMenu,'secondary')]);
+}
+
+function openJourney(tab:JourneyTab='Conquistas'){
+  if(!save) return;
+  show('Jornada do campeão',journeyView(save.state,serverNow(),festival,tab,openJourney,
+    (action,data)=>void act(action,data,()=>openJourney(tab)),()=>journal('daily')));
 }
 
 function visualSettings(){
@@ -2344,6 +2397,7 @@ function openMapMenu(){
     ...(inExpedition?[]:[button('Mapa-múndi',worldMap,'secondary')]),
     button('Árvore de habilidades',openSkillTree,'secondary'),
     button('História de Eldrath',()=>openStory(),'secondary'),
+    button('Jornada do campeão',()=>openJourney(),'secondary'),
     ...(inExpedition?[]:[button('Descobertas',openExplorationLog,'secondary')]),
     button('Configurações de áudio',audioSettings,'secondary'),
     button('Efeitos visuais',visualSettings,'secondary'),
@@ -2367,6 +2421,7 @@ function render(path:Point[]=[]){
   const battling=Boolean(save?.state.battle||save?.state.multiplayerMatch);
   gameAudio.scene(battling?'batalha':'exploracao');
   document.body.classList.toggle('in-login',!token);
+  if(document.documentElement.dataset.layout!==(token?layoutPreference:'portrait')) refreshLayout();
   if(token) leaveLogin();
   syncTutorial();
   arena.hidden=!battling;
@@ -2493,10 +2548,13 @@ function render(path:Point[]=[]){
     if(view) inform(view);
   },'secondary');
   angle.setAttribute('aria-label','Mudar ângulo do mapa');
-  camera.append(angle,unzoom,center,zoom);
+  const fit=button('⊞',()=>scene?.fitRegion(),'secondary');
+  fit.setAttribute('aria-label','Ver região inteira');
+  camera.append(angle,unzoom,fit,center,zoom);
   const shortcuts=text('nav','','map-shortcuts');
   shortcuts.setAttribute('aria-label','Navegação do jogo');
   const character=lessonTarget(battleButton('Campeão','♜',championPanel),'equip');
+  const availableRewards=rewardCount(p,serverNow(),festival);
   for(const [label,glyph,run] of [
     ['Inventário','▤',inventory],['Habilidades','✦',openSkillTree],['Missões','',()=>journal()],
     ...(expedition?[]:[[p.dungeon?'Cripta':'Loja',p.dungeon?'◈':'◉',()=>regionAt(p.pos)?
@@ -2510,6 +2568,10 @@ function render(path:Point[]=[]){
     }
     if(label==='Inventário') lessonTarget(shortcut,currentTutorialStep(p.tutorial)==='potion'?'potion':'bag');
     if(label==='Menu') lessonTarget(shortcut,'inn');
+    if(label==='Menu'&&availableRewards){
+      shortcut.classList.add('journey-available');
+      shortcut.title=availableRewards+' recompensas da jornada disponíveis';
+    }
     shortcuts.append(shortcut);
   }
   shortcuts.prepend(character);
@@ -2534,6 +2596,7 @@ function render(path:Point[]=[]){
 }
 void run(async()=>{
   const cfg=await api('/config');
+  festival=cfg.festival;
   online=Boolean(cfg.online);
   socialPanel.enabled=Boolean(cfg.multiplayer??cfg.online);
   mode.textContent=online?'Online':'Modo de teste';

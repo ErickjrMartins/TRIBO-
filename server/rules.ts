@@ -11,6 +11,7 @@ import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedb
 import {isNpcId,npcDefinition,type TradeStock} from '../shared/npcs.js';
 import {storyProgress} from '../shared/story.js';
 import {applyMissionAction,recordMissionEvents,recordMissionRoute} from './missions.js';
+import {journeyAction,recordJourneyVictory,updateAchievements} from './journey.js';
 import {syncMissionDay,type MissionEvent} from '../shared/missions.js';
 import {enemyCategory} from '../shared/enemy-categories.js';
 import {closeExpedition,expeditionAction,expeditionSummary,finishExpedition,type ExpeditionResult} from './expeditions.js';
@@ -195,13 +196,14 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   const unlocked=syncPortals(p);
   for(const region of unlocked) result.events.push('Nova viagem rápida desbloqueada · '+region.name+'!');
   recordTutorialAction(p,input,previous,result);
+  if(!shared?.opponent) updateAchievements(p,now,result.events);
   if(p.exploration?.pending&&!isGatherAction(input.action)&&!String(input.action).startsWith('tutorial')) delete p.exploration.pending;
   return result;
 }
 
 function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number,walked?:Player['pos'][],shared?:SharedCombat) {
   const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
-  if(tutorialAction(p,input,now,result)) return result;
+  if(tutorialAction(p,input,now,result)||journeyAction(p,input,now,result.events)) return result;
   if(p.missions) syncMissionDay(p,now);
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
@@ -1006,6 +1008,12 @@ const levels=gainXp(p,xp+(finish?.bonusXp??0));
     }
     if(finish&&expedition) missionEvents.push({kind:'dungeon',id:expedition.id,region:dungeonInfo(expedition.id).region});
     recordMissionEvents(p,missionEvents,now,result.events);
+    recordJourneyVictory(p,now,result.events,{
+      levels:units.map(unit=>battleEncounter(unit).level),
+      bossLevels:units.filter(unit=>battleEncounter(unit).tier==='boss').map(unit=>battleEncounter(unit).level),
+      region:challenge?.region??battleRegion?.id??'vale',legacyDungeon:dungeonComplete,
+      expedition:Boolean(finish),cooperative:shared?.settle===true&&units.some(unit=>(unit.teamSize??1)>1),
+    });
     result.outcome='Vitória';
     result.events.push('+'+xp+' XP · +'+gold+' ouro');
     if(levels) result.events.push('Você chegou ao nível '+p.level+'!');
