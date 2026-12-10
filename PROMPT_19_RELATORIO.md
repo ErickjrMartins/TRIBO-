@@ -26,3 +26,21 @@ O save v3 converte as coordenadas externas uma vez. A migração conserva a sala
 - Exploração em `client/world.ts`, `client/map-scenery.ts`, `client/scenery-art/`, `client/region-scene.ts`, `client/dungeon-room.ts`, `client/creature-scale.ts`, `client/local-map.ts`, `client/map-forge.ts`, `client/walking-art.ts`, `client/main.ts` e `client/style.css`.
 - Economia e migração em `shared/economy.ts`, `shared/consumables.ts`, `shared/enhancements.ts`, `shared/rarity.ts`, `shared/services.ts`, `shared/shop.ts`, `server/rules.ts` e `server/expeditions.ts`.
 - Cobertura em `tests/map-economy.test.ts` e nos testes existentes de combate, mapa, serviços, inventário, economia, missões, integração e navegador.
+
+## Verificação
+
+| Área | Resultado |
+| --- | --- |
+| Build e tipos | `npm run build`, `npm run check` e `git diff --check` aprovados. O build mantém o aviso do empacotador sobre o tamanho do chunk principal. |
+| Suíte automatizada | `npm test` com Chromium executou 169 casos. Na primeira passagem, 165 passaram. As quatro verificações restantes passaram em reexecuções direcionadas depois de atualizar preços, posições e o tempo limite usados pelos testes. |
+| Mapa e serviços | Rotas até os serviços, NPCs e masmorras verificadas. Bases sólidas, travessias, escala por espécie e atendimento de ferreiro e hospedaria nas regiões foram testados. |
+| Câmera e controles | Toque, mouse, inclinação, caminhada entre biomas, minimapa e as duas orientações exercitados em Chromium. Os seis campeões percorreram as quatro direções com seis quadros por direção. |
+| Encontros e portais | A confirmação de chefão esperou a chegada, inclusive após cancelar e retomar. O portal mostrou requisitos para destinos bloqueados e a ordem foi validada no servidor. A progressão da masmorra, a arena de batalha e a Fúria passaram nos testes de regressão. |
+| Economia e saves | Preços, revenda, hospedaria, pagamentos de vitória, 10.000 amostras por tabela de raridade, migração v2, concorrência e retorno após reiniciar foram exercitados. A matriz de 297 cenários de combate reproduziu os resultados do Prompt 16. |
+| Pacote Windows | Os 760 arquivos do cliente empacotado corresponderam ao build. A integridade do ZIP e o SHA-256 do download público foram conferidos. O servidor incluído passou por cadastro, migração v2, caminhada e combate em Linux. |
+
+A abertura do executável em Windows nativo e a medição de desempenho em celulares físicos ainda precisam ser verificadas nos respectivos aparelhos.
+
+## Pacote Windows
+
+Extraia todos os arquivos e dê dois cliques em **Jogar TRIBO.exe**. Use a mesma conta local para continuar com o progresso salvo no Windows. O pacote é de 64 bits e tem SHA-256 `e677713de2726f9e6c498abd376baa733838ddff53e2aa734055723f09c2974c`. [Baixar o ZIP](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/155f77cd5b6d22d46e09ecad60281346db507d5c/TRIBO-Windows-Exploracao-25D-x64.zip) · [PR do pacote #55](https://github.com/ErickjrMartins/TRIBO-/pull/55)

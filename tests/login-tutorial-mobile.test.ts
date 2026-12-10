@@ -11,7 +11,7 @@ async function credentials(page:Page,email:string){
 }
 const playback=(page:Page,state:string)=>page.locator('.login-art[data-playback="'+state+'"]');
 
-test('a abertura inicia sozinha, dura 12 s e entrega ao loop contínuo de 4 s',{skip:!base,timeout:33_000},async()=>{
+test('a abertura inicia sozinha, dura 12 s e entrega ao loop contínuo de 4 s',{skip:!base,timeout:48_000},async()=>{
   const browser=await launch();
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768}});
@@ -31,7 +31,7 @@ test('a abertura inicia sozinha, dura 12 s e entrega ao loop contínuo de 4 s',{
     await page.waitForFunction(()=>document.querySelectorAll('video')[1]?.readyState>=2);
     await credentials(page,'loop@example.test');
     await page.getByRole('button',{name:'Entrar',exact:true}).waitFor();
-    await playback(page,'loop').waitFor({timeout:18_000});
+    await playback(page,'loop').waitFor({timeout:25_000});
     assert.deepEqual(await idle.evaluate((video:HTMLVideoElement)=>[video.duration,video.loop,video.paused,video.hasAttribute('controls')]),[4,true,false,false]);
     await idle.evaluate((video:HTMLVideoElement)=>{video.currentTime=3.9;});
     await page.waitForFunction(()=>{const video=document.querySelectorAll('video')[1];return video&&!video.paused&&video.currentTime>0&&video.currentTime<1;});

@@ -127,7 +127,8 @@ test('música e efeitos usam Web Audio com transição, volume persistente e fal
         page.on('pageerror',error=>errors.push(error.message));
         await audioTrace(page,mobile);
         const p=newPlayer('Trilha','mago',true);
-        p.pos=spawnPosition(p,0);
+        const slime=spawnPosition(p,0);
+        p.pos={x:slime.x,y:slime.y+1};
         p.level=16;
         [p.hp,p.mp]=stats(p);
         await wire(page,p,action=>{

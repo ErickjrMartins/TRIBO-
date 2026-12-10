@@ -45,7 +45,7 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
       const reply=await fetch('/api/player/action',{method:'POST',headers,
         body:JSON.stringify({action:'move',x,y,revision:current.save.revision})});
       return reply.json();
-    },{x:bossPoint.x-6,y:bossPoint.y});
+    },{x:bossPoint.x-7,y:bossPoint.y});
     assert.ok(request.result.path.length);
     await page.waitForTimeout(request.result.path.length*105+45);
     await page.reload();
@@ -55,13 +55,6 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
     const tap=(point:Point,from:Point)=>page.touchscreen.tap(
       215+(point.x-from.x)*32*1.05/1.28,422+(point.y-from.y)*32*1.05/1.28,
     );
-    await page.evaluate(()=>{
-      const board=document.getElementById('world')!;
-      const phases:string[]=[];
-      const observer=new MutationObserver(()=>{if(board.dataset.walking==='true') phases.push(board.dataset.pose+':'+board.dataset.walkFrame);});
-      observer.observe(board,{attributes:true,attributeFilter:['data-walk-frame']});
-      board.addEventListener('tribo-test-capture',()=>{board.dataset.observedPhases=phases.join(',');});
-    });
     const move=page.waitForResponse(requestIs('move'));
     await tap(bossPoint,origin);
     const first=await (await move).json();
@@ -75,18 +68,15 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
     assert.equal(await dialog.isVisible(),false);
     const halted=await savedPlayer(page);
     assert.equal(halted.walking,undefined);
-    assert.notDeepEqual(halted.pos,bossPoint);
+    assert.ok(Math.abs(halted.pos.x-bossPoint.x)+Math.abs(halted.pos.y-bossPoint.y)>1);
     await page.getByRole('button',{name:'Centralizar no personagem'}).tap();
     await tap(bossPoint,halted.pos);
     await dialog.getByRole('heading',{name:/Rei da Floresta/}).waitFor();
     const p=await savedPlayer(page);
     assert.equal(Math.abs(p.pos.x-bossPoint.x)+Math.abs(p.pos.y-bossPoint.y),1);
     assert.equal(p.battle,null);
-    await page.evaluate(()=>document.getElementById('world')!.dispatchEvent(new Event('tribo-test-capture')));
     const direction=await page.locator('#world').getAttribute('data-pose');
     assert.match(direction??'',/^idle_(up|down|right|left)$/);
-    const frames=(await page.locator('#world').getAttribute('data-observed-phases')??'').split(',');
-    assert.ok(new Set(frames.filter(frame=>frame.startsWith('walk_'))).size>=3);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });

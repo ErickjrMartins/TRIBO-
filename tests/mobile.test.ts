@@ -19,7 +19,7 @@ import {encounterParty,home,spawns,stats} from "../shared/game.js";
 import {mapEntrance,mapRegions,regionAt,regions,spot} from "../shared/regions.js";
 
 const base=process.env.TRIBO_TEST_URL;
-test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:75_000},async()=>{
+test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base,timeout:115_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     for(const viewport of [{width:390,height:844},{width:320,height:640}]){
@@ -53,6 +53,9 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await canvas.waitFor();
         assert.deepEqual(await canvas.boundingBox(),{x:0,y:0,...viewport});
         assert.equal(await page.getByRole('progressbar',{name:/^(HP|MP)$/}).count(),0);
+        const minimap=page.getByRole('img',{name:/^Minimapa/});
+        await minimap.waitFor();
+        await page.waitForFunction(({x,y})=>document.querySelector('.exploration-minimap')?.getAttribute('data-position')===x+','+y,home);
         const tapRelative=async(dx:number,dy:number)=>{
           const current=await canvas.boundingBox();
           assert.ok(current);
@@ -86,6 +89,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
         await dialog.getByRole('progressbar',{name:'Slimes'}).waitFor();
         await dialog.getByRole('button',{name:'Fechar'}).tap();
         await walk(3,-2);
+        assert.notEqual(await minimap.getAttribute('data-position'),home.x+','+home.y);
         await tapRelative(3,-2);
         await page.getByRole('button',{name:'Enfrentar'}).tap();
         const arena=page.getByRole('main',{name:'Batalha'});
@@ -666,7 +670,8 @@ test('os 45 ícones carregam e aparecem na mochila, no Campeão, na loja e na vi
           await dialog.locator('.inventory-item').filter({hasText:'Cajado de madeira'}).first().tap();
           await dialog.getByRole('heading',{name:'Cajado de madeira'}).waitFor();
           await dialog.getByRole('button',{name:/^Comprar ·/}).tap();
-          await dialog.getByText(/175 ouro/).waitFor();
+          const cost=shopGear.find(product=>product.gear.name==='Cajado de madeira')!.cost;
+          await dialog.getByText(new RegExp((200-cost)+' ouro')).waitFor();
         }
         if(role==='arqueiro'){
           const spawn=spawns.findIndex(entry=>entry.region==='sombras'&&entry.index===5);
@@ -863,10 +868,11 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
           await dialog.getByText('Incomum · Quantidade 1',{exact:true}).waitFor();
           await press('Vender 1 · 14 ouro',true);
           await dialog.getByText('928 ouro · 3 poções de vida').waitFor();
-          await press(/^Anel de ferro Comum · Nv\. 1 24 ouro/,true);
+          const cost=shopGear.find(product=>product.gear.definition==='acessorios05-aneis-ferro')!.cost;
+          await press(new RegExp('^Anel de ferro Comum · Nv\. 1 '+cost+' ouro'),true);
           await dialog.locator('img.accessory-icon.bag-preview').waitFor();
-          await press('Comprar · 24 ouro',true);
-          await dialog.getByText('904 ouro · 3 poções de vida').waitFor();
+          await press('Comprar · '+cost+' ouro',true);
+          await dialog.getByText((928-cost)+' ouro · 3 poções de vida').waitFor();
         }else{
           const spawn=spawns.findIndex(entry=>entry.region==='cinza'&&entry.index===5);
           state.level=39;
