@@ -707,3 +707,33 @@ body.in-world #world[data-walking=true]~#controls:has(.tracked-quest) .explorati
     bottom:60px;right:53px;width:70px;height:70px;
   }
 }
+
+.map-shortcuts:has(.social-shortcut){grid-template-columns:repeat(var(--shortcuts,7),minmax(0,1fr))}
+.social-shortcut{position:relative;overflow:hidden;padding-inline:1px!important;overflow-wrap:anywhere}
+.social-shortcut::after{content:attr(data-unread);position:absolute;top:2px;right:2px;background:#b54a36;color:#fff5d9;
+  border-radius:20px;padding:0 3px;font:700 .6rem/1.15 system-ui}
+.social-shortcut[data-unread="0"]::after{display:none}
+.social-icon{width:24px;height:24px;object-fit:contain;vertical-align:middle;image-rendering:pixelated}
+.social-shortcut .battle-icon:empty{display:none}
+.social-menu,.social-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.social-button{padding:8px;min-height:44px;font-size:.85rem;overflow-wrap:anywhere}
+.social-button .social-icon{margin-right:5px}
+.social-card,.social-profile,.social-message{padding:8px;border:1px solid #a88b5469;border-radius:6px;background:#18271e}
+.social-card>small{display:block}
+.social-profile .social-icon{width:52px;height:52px}
+.social-messages{display:grid;gap:4px;max-height:min(39dvh,280px);overflow:auto}
+.social-message>p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.social-message>strong{color:#e9c685}
+.social-message>.social-button{min-height:30px;font-size:.68rem}
+.shared-turn{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;color:#ffe6ae;
+  background:#1a221ddf;border:1px solid #b58b55;border-radius:5px;font-size:.85rem}
+.shared-allies{display:flex;justify-content:flex-start;gap:5px}
+.fighter-ally{display:grid;grid-template-columns:26px minmax(0,1fr);width:min(45%,150px);gap:2px 4px;
+  padding:3px;background:#141e1be6;border-radius:4px}
+.fighter-ally .fighter-art{width:26px;height:43px;object-fit:contain;grid-row:span 3;image-rendering:pixelated}
+.fighter-ally small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem}
+.fighter-ally .meter{height:10px;font-size:.48rem}
+.fighter-ally .meter progress{height:10px}
+.pvp-foe:not(.guerreiro) .fighter-art{scale:-1 1}
+.shared-reconnect{padding:20px;text-align:center}
+[data-layout=landscape] .shared-allies{position:absolute;top:40px;left:3px;width:44%;pointer-events:none}

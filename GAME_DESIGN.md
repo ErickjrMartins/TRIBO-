@@ -42,7 +42,7 @@ Utilizar preferencialmente:
 - Phaser 3 como engine 2D.
 - Vite para desenvolvimento e build.
 - Node.js para o servidor multiplayer.
-- Colyseus para salas multiplayer, sincronização e gerenciamento de sessões.
+- API HTTP do servidor do TRIBO para presença, equipes e turnos sincronizados.
 - Supabase Auth para autenticação.
 - Supabase PostgreSQL para persistência de dados.
 - Capacitor para empacotamento Android.
@@ -1060,32 +1060,7 @@ Implementar permissões de cargos no servidor.
 
 ## 31. MULTIPLAYER ONLINE
 
-O multiplayer deverá ser real, não simulado.
-
-Jogadores autenticados deverão compartilhar regiões e visualizar outros jogadores conectados.
-
-Implementar:
-
-- Sincronização de posição.
-- Sincronização de direção.
-- Aparência do personagem.
-- Nome e nível acima do personagem.
-- Indicador de batalha.
-- Entrada e saída de jogadores.
-- Reconexão.
-- Salas por região.
-- Chat global ou regional.
-- Lista de amigos.
-- Convites para grupos.
-- Chat de guilda.
-
-Os combates PvE iniciais serão instanciados individualmente.
-
-Preparar grupos cooperativos de até quatro jogadores em uma etapa posterior.
-
-Não permitir que um jogador ataque outro livremente durante a exploração.
-
-Preparar uma arena PvP voluntária para implementação futura.
+As regras de presença, equipes de até três jogadores, chat e arena voluntária estão no [Prompt 20/22](#prompt-2022--multiplayer-e-funcionalidades-sociais).
 
 ## 32. SEGURANÇA E ANTICHEAT
 
@@ -1656,3 +1631,21 @@ O Vale, a Vila do Freixo, o Bosque Ocidental e as Ruínas do Freixo ganharam ár
 A navegação usa um caminho cardinal até a entrada de um estabelecimento ou um tile vizinho ao inimigo. O servidor usa as bases das estruturas para colisão e valida a chegada. Os caminhos entre regiões continuam abertos e a viagem rápida segue a cadeia de chefões. As coordenadas externas dos saves passam para a versão 3. Pontos obstruídos são deslocados para um tile livre na mesma região.
 
 A fórmula de nível permanece `piso(100 × nível^1,5)`. As vitórias avaliam separadamente o nível de cada oponente. A diferença de até três níveis mantém a recompensa base de XP. Acima dessa faixa, inimigos inferiores passam a render menos e adversários superiores têm bônus limitado. Poções básicas, equipamento de nível inicial e os primeiros aprimoramentos custam menos. O Vale tem descanso gratuito. Hospedarias das outras regiões cobram um valor limitado ao ouro disponível e recuperam HP e MP numa ação. Consulte [Balanceamento](BALANCING.md) para os valores.
+
+## Prompt 20/22 · Multiplayer e funcionalidades sociais
+
+**Multiplayer** fica na barra inferior do mapa quando o servidor aceita sessões compartilhadas e também pode ser acessado pelo **Menu**. O mapa mostra campeões autenticados da mesma região em até 20 tiles, com limite de 32 por jogador. Dentro de masmorras de equipe, os campeões aparecem apenas na própria sala. A mesma arte direcional e a profundidade dos pés se aplicam aos campeões remotos. Toque no campeão para abrir o perfil.
+
+Solicitações, amizades e bloqueios são salvos. O chat regional acompanha a região, o chat de equipe acompanha o grupo e o chat privado exige amizade aceita. Mensagens têm até 240 caracteres e podem ser enviadas uma por segundo. Cada página carrega até 40 mensagens. Denúncias registram o alvo, o motivo e a mensagem, quando informada, para revisão no servidor.
+
+Equipes aceitam até três campeões de qualquer classe. Cada integrante opera seus próprios controles, caminha até o encontro e obedece a seus requisitos de portal. Todos confirmam o convite para iniciar. O servidor verifica proximidade, simultaneidade, recarga e diferença máxima de oito níveis. O combate sincroniza inimigos, vida, efeitos e ordem dos jogadores por agilidade, com desempate pela identidade da conta. Defender e curar contam para participação. O relógio de 30 segundos usa defesa automática ao expirar. A tolerância de reconexão é de 60 segundos. A ausência prolongada retira o integrante da batalha quando chega sua vez. A liderança passa a um integrante online após o prazo se o líder continuar ausente.
+
+| Campeões | Vida dos monstros | Dano dos monstros |
+| --- | --- | --- |
+| 1 | 100% | 100% |
+| 2 | 175% | 115% |
+| 3 | 245% | 130% |
+
+O servidor calcula os fatores uma vez por encontro, sobre o balanceamento original da espécie. Cada participante elegível recebe suas próprias recompensas e o progresso individual de missão, chefão e portal. O servidor grava a conclusão e os saves na mesma transação. A masmorra de equipe reaproveita as seis expedições, valida a chegada de cada campeão e mantém as regras de portas, alavancas, baús e chefe final. Sobreviventes que ainda estão na instância podem prosseguir pelas salas acessíveis.
+
+O duelo amistoso depende de convite e confirmação entre campeões próximos com até três níveis de diferença. A Arena PvP começa com a mesma faixa de três níveis. Após 45 segundos, a fila passa a aceitar até cinco níveis de diferença entre campeões de nível 8 ou superior. Cada jogador entra com vida e mana cheias, uma poção de cada tipo e Fúria zerada. O dano de uma ação PvP tem teto inicial de 32% da vida máxima do alvo. A saída restaura o estado PvE por meio do save separado. A pontuação parte de 1.000 e transfere até 20 pontos em uma vitória competitiva elegível, com pelo menos duas ações de cada participante. Desistência, ausência e duelo amistoso não alteram a pontuação. A mesma dupla aguarda 24 horas para voltar a se enfrentar no ranqueado. As quatro classificações têm páginas de 20 e mostram a própria posição. [Relatório do Prompt 20](PROMPT_20_RELATORIO.md)

@@ -5,7 +5,8 @@ import {syncMissionDay} from '../shared/missions.js';
 import {migrateFury} from '../shared/game.js';
 import {migrateSupplyEffects} from './consumables.js';
 import 'dotenv/config';
-import type {Presence} from '../shared/adventure.js';
+import {createSocial} from './social.js';
+import {SocialConflict,type Save} from './social-store.js';
 import express from 'express';
 import {createHash,randomBytes,randomUUID,scryptSync,timingSafeEqual} from 'node:crypto';
 import {mkdirSync, readFileSync} from 'node:fs';
@@ -21,6 +22,7 @@ import {insist, migratePlayerMap, newPlayer} from './rules.js';
 const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
 const online=Boolean(SUPABASE_URL&&SUPABASE_PUBLIC_KEY&&DATABASE_URL);
 if(!online && (SUPABASE_URL||SUPABASE_PUBLIC_KEY||DATABASE_URL)) throw new Error('Configure as três variáveis do Supabase ou remova todas para iniciar o modo local.');
+const multiplayer=online||process.env.TRIBO_MULTIPLAYER==='1';
 const postgres=online?new pg.Pool({connectionString:DATABASE_URL}):null;
 const authClient=()=>createClient(SUPABASE_URL!,SUPABASE_PUBLIC_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
 let sqlite:DatabaseSync|undefined;
@@ -38,33 +40,31 @@ if(postgres){
     CREATE TABLE IF NOT EXISTS characters (owner TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL);
   `);
 }
-type Save={revision:number;state:Player};
+function hydrate(save:Save){
+  migratePlayerMap(save.state);
+  syncPortals(save.state);
+  migrateFury(save.state);
+  migrateLearnedSkills(save.state);
+  migrateSupplyEffects(save.state);
+  inventoryState(save.state);
+  syncMissionDay(save.state,Date.now());
+  return save;
+}
+const social=multiplayer?await createSocial(postgres,sqlite,hydrate):undefined;
 async function load(owner:string):Promise<Save|null>{
   const save=postgres?(await postgres.query<Save>('SELECT revision,state FROM characters WHERE owner=$1',[owner])).rows[0]:
     (()=>{const row=sqlite!.prepare('SELECT revision,state FROM characters WHERE owner=?').get(owner);
       return row?{revision:Number(row.revision),state:JSON.parse(String(row.state)) as Player}:null;
     })();
-  if(save){
-    migratePlayerMap(save.state);
-    syncPortals(save.state);
-    migrateFury(save.state);
-    migrateLearnedSkills(save.state);
-    migrateSupplyEffects(save.state);
-    inventoryState(save.state);
-    syncMissionDay(save.state,Date.now());
-  }
-  return save??null;
+  return save?hydrate(save):null;
 }
 const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 const api=express();
 api.disable('x-powered-by');
 api.use(express.json({limit:'8kb'}));
-api.get('/api/config',(_req,res)=>{res.json({online,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
+api.get('/api/config',(_req,res)=>{res.json({online,multiplayer,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
 const attempts=new Map<string,{count:number;until:number}>();
-const presence=new Map<string,{player:Presence;seen:number}>();
 const cleanup=setInterval(()=>{
-  const now=Date.now();
-  for(const [owner,entry] of presence) if(now-entry.seen>15_000) presence.delete(owner);
   for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);
   sqlite?.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
 },60_000);
@@ -126,28 +126,25 @@ api.get('/api/player',async(_req,res)=>{
   res.json({save,result:result?{...result,path:[]}:undefined,serverNow:now});
 });
 api.get('/api/player/nearby',async(_req,res)=>{
-  const players:Presence[]=[];
-  if(online){
-    const owner=res.locals.owner as string;
-    const now=Date.now();
-    const save=await load(owner);
-    const state=save?.state;
-    if(state) advanceWalking(state,now);
-    if(state&&!state.battle&&!state.dungeon){
-      const {name,class:role,female,level,pos}=state;
-      const current={id:presence.get(owner)?.player.id??randomUUID(),name,class:role,female,level,pos};
-      presence.set(owner,{player:current,seen:now});
-      for(const [key,entry] of presence){
-        if(now-entry.seen>15_000){presence.delete(key);continue;}
-        if(key!==owner&&Math.abs(entry.player.pos.x-pos.x)<=20&&Math.abs(entry.player.pos.y-pos.y)<=20) players.push(entry.player);
-        if(players.length>=32) break;
-      }
-    }else presence.delete(owner);
+  res.json({players:social?await social.nearby(res.locals.owner):[]});
+});
+api.get('/api/player/multiplayer',async(req,res)=>{
+  if(!social){res.status(503).json({error:'Conecte-se a um servidor multiplayer para usar este menu.'});return;}
+  try{
+    res.json({social:await social.read(res.locals.owner,req.query),serverNow:Date.now()});
+  }catch(error){res.status(400).json({error:(error as Error).message});}
+});
+api.post('/api/player/multiplayer',async(req,res)=>{
+  if(!social){res.status(503).json({error:'Conecte-se a um servidor multiplayer para usar este menu.'});return;}
+  if(!req.body||typeof req.body!=='object'){res.status(400).json({error:'Operação inválida.'});return;}
+  try{
+    res.json({social:await social.action(res.locals.owner,req.body),serverNow:Date.now()});
+  }catch(error){
+    res.status(error instanceof SocialConflict?409:400).json({error:(error as Error).message});
   }
-  res.json({players});
 });
 api.delete('/api/player/session',async(req,res)=>{
-  presence.delete(res.locals.owner);
+  social?.disconnect(res.locals.owner);
   const token=req.get('authorization')!.slice(7);
   if(sqlite) sqlite.prepare('DELETE FROM sessions WHERE token=?').run(tokenHash(token));
   if(online) await authClient().auth.admin.signOut(token,'local');
@@ -176,6 +173,10 @@ api.post('/api/player/action',async(req,res)=>{
   let result;
   try{
     insist(typeof req.body.action==='string','Ação inválida.');
+    insist(!save.state.multiplayerMatch,'Controle esta batalha pelo multiplayer.');
+    if(save.state.dungeon?.run?.teamInstance){
+      insist(req.body.action!=='expeditionFight','Confirme esta batalha com a sua equipe.');
+    }
     result=applyTimedAction(save.state,req.body);
   }catch(error){res.status(400).json({error:(error as Error).message});return;}
   const raw=JSON.stringify(save.state);

@@ -155,3 +155,7 @@ Os 18 PNGs do ZIP de efeitos, todos de 264 × 264 com transparência, ficam em `
 ### Prompt 19/24 · Cenário 2.5D
 
 Os 18 sprites RGBA de `TRIBO_Prompt_19_Assets.zip` foram preparados como WebP sem perdas em `client/scenery-art/`. Na preparação foram removidos pixels soltos fora dos objetos, recortada a margem transparente e reduzida a dimensão para uso em tela, com a proporção original de cada peça. A imagem conceitual da Vila serviu como referência de escala e implantação. Pisos, água, trilhas, fachadas e obstáculos são elementos separados da cena. Os terrenos e as decorações específicas dos biomas, as artes dos campeões e dos monstros e o retrato do ferreiro vêm das etapas anteriores.
+
+## Prompt 20/22 · Multiplayer
+
+Os 13 PNGs transparentes de `TRIBO_Prompt_20_Assets.zip` estão em `client/social-art/`. A interface usa as imagens originais de chat, troféu, masmorra, cooperativo, convite, ranking, online, equipe, perfis feminino e masculino, reconexão, bloqueio e duelo. Campeões remotos usam os sprites e os ciclos direcionais dos seis campeões existentes.

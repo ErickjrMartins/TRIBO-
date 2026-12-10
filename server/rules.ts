@@ -1,3 +1,4 @@
+import {multiplayer} from '../shared/social.js';
 import {economy,victoryPayout} from '../shared/economy.js';
 import {enlarged} from '../shared/map-scale.js';
 import {encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
@@ -186,10 +187,11 @@ function rollStrike(
   return {kind:'hit',amount:damage(power,multiplier,mitigation,factor,critical,guard),critical};
 }
 
-export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now(),walked?:Player['pos'][]){
+type SharedCombat={settle?:boolean;opponent?:{player:Player;guarding:boolean}};
+export function apply(p:Player,input:Record<string,unknown>,random=Math.random,now=Date.now(),walked?:Player['pos'][],shared?:SharedCombat){
   syncPortals(p);
   const previous=tutorialPrevious(p,now);
-  const result=applyAction(p,input,random,now,walked);
+  const result=applyAction(p,input,random,now,walked,shared);
   const unlocked=syncPortals(p);
   for(const region of unlocked) result.events.push('Nova viagem rápida desbloqueada · '+region.name+'!');
   recordTutorialAction(p,input,previous,result);
@@ -197,7 +199,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
   return result;
 }
 
-function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number,walked?:Player['pos'][]) {
+function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number,walked?:Player['pos'][],shared?:SharedCombat) {
   const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
   if(tutorialAction(p,input,now,result)) return result;
   if(p.missions) syncMissionDay(p,now);
@@ -726,6 +728,10 @@ const levels=gainXp(p,quest.xp);
     newlyPeriodic.add(kind+unit.spawn);
     result.events.push(battleEncounter(unit).name+(kind==='burn'?' está em chamas!':' está sangrando!'));
   };
+  const rival=shared?.opponent;
+  const rivalStats=rival&&stats(rival.player,now);
+  const rivalGuard=rival?.player.battle?.guard;
+  if(!shared?.settle){
   switch(input.action){
     case 'flee':
       migrateFury(p);
@@ -788,11 +794,17 @@ const levels=gainXp(p,quest.xp);
       for(const victim of victims){
         const enemy=battleEncounter(victim);
         const armor=victim.hardened?spawns[victim.spawn].challenge?challengeEffects.defense:regionalStatus.harden.defense:1;
-        const mitigation=magic?enemy.res*(spawns[victim.spawn].challenge?armor:1):enemy.def*armor*(effect?.kind==='pierce'?1-effect.ratio:1);
-        const chances=strikeChances(playerCombat(p,a),enemyCombat(enemy));
+        const mitigation=magic?(rivalStats?.[5]??enemy.res)*(spawns[victim.spawn].challenge?armor:1):
+          (rivalStats?.[4]??enemy.def)*armor*(effect?.kind==='pierce'?1-effect.ratio:1);
+        const cap=rivalStats?Math.max(1,Math.floor(rivalStats[0]*multiplayer.pvpStrikeCap)):Infinity;
+        const chances=strikeChances(playerCombat(p,a),rival?playerCombat(rival.player,rivalStats):enemyCombat(enemy));
         if(effect?.kind==='critical') chances.critical=Math.min(combatBalance.criticalCap,chances.critical+effect.ratio);
         for(let i=0;i<spell.hits&&victim.hp>0;i++){
-          const strike=rollStrike(power,spell.multiplier*bonus,mitigation,chances,random);
+          const strike=rollStrike(power,spell.multiplier*bonus,mitigation,chances,random,rival?.guarding??false);
+          if(rival){
+            const softened=strike.kind==='hit'?Math.max(1,Math.round(strike.amount*(1-(rivalGuard?.ratio??0)))):0;
+            strike.amount=Math.min(victim.hp,softened,Math.max(0,cap-dealt));
+          }
           dealt+=Math.min(strike.amount,victim.hp);
           victim.hp=Math.max(0,victim.hp-strike.amount);
           landed||=strike.kind==='hit';
@@ -810,7 +822,7 @@ const levels=gainXp(p,quest.xp);
       if(landed&&target&&target.hp>0){
         if(effect?.kind==='burn'||effect?.kind==='bleed') period(target,effect.kind,effect.turns,power);
         const chance=shieldSkill ? .2 : effect?.kind==='stun'||effect?.kind==='freeze' ? effect.chance : 0;
-        if(chance&&!target.mustRespond&&random()<chance){
+        if(chance&&!rival&&!target.mustRespond&&random()<chance){
           stunned=target.spawn;
           if(effect?.kind==='freeze') statusName='congelado';
         }
@@ -855,7 +867,10 @@ const levels=gainXp(p,quest.xp);
       result.feedback.push({target:'foe',enemy:unit.spawn,amount,kind:'hit',effect:kind});
     }
   }
+  }
+  if(rival) return result;
   if(units.every(unit=>unit.hp===0)){
+    if(shared&&!shared.settle) return result;
     migrateFury(p);
     p.battle=null;
     const worldBoss=!inDungeon&&m.tier==='boss';
@@ -980,7 +995,15 @@ const levels=gainXp(p,xp+(finish?.bonusXp??0));
         else missionEvents.push({kind:'kill',region:location,rare:category==='rare'||category==='elite'?true:undefined});
       });
     }
-    if(expedition&&lead.challenge) missionEvents.push({kind:'challenge',region:lead.challenge.region,id:lead.challenge.id});
+    if(expedition&&lead.challenge){
+      missionEvents.push({kind:'challenge',region:lead.challenge.region,id:lead.challenge.id});
+      if(shared?.settle&&finish&&lead.challenge.category==='boss'){
+        const history=p.challengeLog??={};
+        const previous=history[lead.challenge.id];
+        history[lead.challenge.id]={wins:(previous?.wins??0)+1,firstVictory:previous?.firstVictory??now,
+          lastDefeated:now,availableAt:previous?.availableAt??0};
+      }
+    }
     if(finish&&expedition) missionEvents.push({kind:'dungeon',id:expedition.id,region:dungeonInfo(expedition.id).region});
     recordMissionEvents(p,missionEvents,now,result.events);
     result.outcome='Vitória';

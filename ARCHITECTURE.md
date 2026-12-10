@@ -4,7 +4,7 @@ Cliente Phaser 3 e Vite em TypeScript. O cliente envia destinos e ações por HT
 
 O mapa usa uma grade com obstáculos e busca em largura. A posição é validada pelo servidor. Colyseus e Capacitor são previstos para sincronização entre jogadores e distribuição Android.
 
-Missão, materiais e avanço na cripta ficam no mesmo estado versionado do personagem. O servidor aplica recompensas e progresso na mesma mutação que encerra o turno. A presença online se restringe à instância ativa do servidor e usa dados de personagens autenticados. Ela expira após 15 segundos sem atualização.
+Missão, materiais e avanço na cripta ficam no mesmo estado versionado do personagem. O servidor aplica recompensas e progresso na mesma mutação que encerra o turno. A presença usa dados de personagens autenticados na mesma instância do servidor e expira após 12 segundos sem atualização.
 
 As regiões usam coordenadas globais. `shared/regions.ts` reúne o catálogo para navegação e mantém a ordem dos cinco mapas originais. `shared/expansion-regions.ts` descreve limites, pontos de interesse, terreno, decoração e colisões dos novos biomas. `shared/world-map.ts` aplica as mesmas regras de colisão e rotas para toda a grade. A caminhada é livre pelo caminho transitável. O servidor valida a proximidade do portal e a liberação do destino por nível ou descoberta.
 
@@ -65,3 +65,11 @@ A mesma definição de item atende mochila, lojas, combate, forja, diário e rec
 O carregamento de um save antigo converte coordenadas externas, inclusive o retorno da masmorra. A sala em andamento, o histórico e os IDs de combate e conteúdo são preservados. Um trajeto antigo pendente é interrompido ao migrar, com retorno à última posição salva. O fluxo temporizado do Prompt 18 continua validando a próxima interação no servidor. A geometria e as artes da arena usam os sistemas existentes.
 
 `shared/economy.ts` fornece os valores e funções para cliente e servidor. O servidor calcula cobranças e recompensas no momento da ação e persiste os resultados pelo mecanismo de revisão do save.
+
+## Multiplayer e persistência
+
+`server/social.ts` identifica o jogador pela sessão da API. Cada consulta de presença informa a região ou sala e devolve perfis próximos com dados públicos. O cliente consulta a cada 1,5 segundo, interpola posições e reutiliza as animações do mapa. A presença e o relógio de atividade ficam no processo. O ambiente precisa de uma única instância Node por banco.
+
+A migração `020-multiplayer.sql` cria uma linha versionada para relações, mensagens, equipes e partidas. No PostgreSQL, cada mutação usa transação com bloqueio de linha, RLS e verificação de revisão em cada personagem. No SQLite, as mutações sociais usam fila e gravam a revisão da sessão e a de cada participante em uma transação `BEGIN IMMEDIATE`. A revisão protege as mudanças concorrentes que chegam pelas rotas de jogo existentes. O encerramento remove a partida ativa e grava seus resultados e as recompensas dos participantes de forma atômica.
+
+A partida guarda identificador, turno, ações, efeitos e prazo no servidor. O cliente envia a intenção e a revisão do turno. A busca e os rankings leem campos públicos de `characters`. Denúncias permanecem no estado persistente para análise administrativa.

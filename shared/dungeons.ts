@@ -79,7 +79,7 @@ export const expeditionBalance={
 } as const;
 export type DungeonRecord={completions:number;firstCompletedAt?:number;lastCompletedAt?:number;availableAt:number};
 export type DungeonRun={
-  id:DungeonId;attempt:string;room:number;pos:Point;returnPoint:Point;
+  id:DungeonId;attempt:string;teamInstance?:string;room:number;pos:Point;returnPoint:Point;
   cleared:number[];openGates:number[];chests:number[];consumed:Partial<Record<DungeonKey,number>>;
   keyFound?:true;shrineUsed?:true;complete?:true;
   xp:number;gold:number;loot:Record<string,number>;

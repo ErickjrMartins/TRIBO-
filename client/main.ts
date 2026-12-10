@@ -1,3 +1,5 @@
+import {SocialPanel,socialIcon} from './social.js';
+import {multiplayer,type CombatView,type Presence,type SocialView} from '../shared/social.js';
 import {approachEncounter,cardinal,encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
 import {portalRequirement,portalStates} from '../shared/portals.js';
 import {burst,effectImage,effectPreference,feedbackEffect,preloadEffects,projectileFor,reducedEffects,setEffectsReduced} from './visual-effects.js';
@@ -46,14 +48,14 @@ import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook
 import {activeSkills,guardDuration,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure,mountWorld,World} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {animateFury} from './fury-effects.js';
 import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
-import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Presence,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
 import {isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
@@ -67,7 +69,7 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;players?:Presence[];result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
 let stopLogin:(()=>void)|undefined;
 const coach=tutorialUI(document.querySelector<HTMLElement>('#game')!,text,button,sendTutorial);
@@ -141,6 +143,7 @@ async function api(path:string,method='GET',body?:object):Promise<Reply>{
   if(Number.isFinite(data.serverNow)) serverClockOffset=data.serverNow-Date.now();
   if(response.status===401&&path.startsWith('/player')){
     token='';
+    socialPanel.reset();renderedCombat=undefined;renderedResult=socialStamp='';
     serviceArrival=undefined;
     sessionStorage.removeItem('tribo.session');
     save=null;
@@ -216,7 +219,91 @@ async function run(action:()=>Promise<void>){
   finally{working=false;}
 }
 let targetEnemy:number|undefined;
+let socialStamp='';
+let renderedCombat:CombatView|undefined;
+let renderedResult='';
+const socialPanel=new SocialPanel({
+  async request<T>(params?:Record<string,string|number>,data?:object){
+    const query=new URLSearchParams();
+    for(const [key,value] of Object.entries(params??{})) query.set(key,String(value));
+    const reply=await api('/player/multiplayer'+(query.size?'?'+query:''),data?'POST':'GET',data);
+    return reply.social as T;
+  },
+  show,heading:()=>modal.open?modal.querySelector('h2')?.textContent??undefined:undefined,inform,
+  async accept(view){
+    const badge=document.querySelector<HTMLButtonElement>('.social-shortcut');
+    if(badge) badge.dataset.unread=String(view.unread+view.invitations.length+(view.proposal?1:0));
+    if(!save) return;
+    const next=view.combat;
+    const result=view.result;
+    const previous=renderedCombat;
+    const stamp=(next?.id??'')+'/'+(next?.turn??'')+'/'+(result?.id??'')+'/'+(view.team?.instance?.id??'');
+    if(stamp===socialStamp) return;
+    const needsSave=next||previous||result&&result.id!==renderedResult||view.team?.instance?.id!==save.state.dungeon?.run?.teamInstance;
+    if(!needsSave){socialStamp=stamp;return;}
+    if(working&&!next&&!previous) return;
+    const boundary=token;
+    const fresh=(await api('/player')).save;
+    if(!fresh||boundary!==token) return;
+    const last=next?.last??result?.last;
+    const animate=previous&&last&&(next?.turn??result?.turns)!==previous.turn;
+    if(animate&&!arena.hidden&&last.feedback.length){
+      if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged);
+      else{
+        const foe=arena.querySelector<HTMLElement>(previous.enemy?'.foe .fighter-body':'.fighter-ally[data-id="'+last.actor+'"]');
+        if(foe&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
+        if(previous.enemy){
+          await animateTurn('defend',last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})));
+        }else{
+          const ally=previous.fighters.find(member=>member.id===last.actor);
+          if(ally&&last.feedback.some(event=>event.target==='foe')){
+            const sound=championAttackSound({...save.state,class:ally.class},last.action,last.skill);
+            playRelease(sound.release);
+            gameAudio.play(sound.impact,.75);
+          }
+        }
+      }
+    }
+    if(boundary!==token||save&&fresh.revision<save.revision) return;
+    if(modal.open&&(next&&!previous||result&&result.id!==renderedResult||view.team?.instance&&fresh.state.dungeon?.run?.teamInstance!==save?.state.dungeon?.run?.teamInstance)) modal.close();
+    save=fresh;
+    renderedCombat=next;
+    socialStamp=stamp;
+    if(last&&animate) inform(last.events.join(' '));
+    render(fresh.state.walking?.path??[]);
+    if(!next&&result&&result.id!==renderedResult){
+      renderedResult=result.id;
+      gameAudio.play(result.victory||result.winner===view.self?'vitoria':'derrota');
+      socialPanel.result(result);
+    }
+  },
+  travel(point,kind){
+    const p=save?.state;
+    if(!p) return;
+    if(kind==='room'&&p.dungeon?.run){
+      walkToService(point,()=>socialPanel.menu(),p.dungeon.run,true);
+      return;
+    }
+    if(kind!=='fight'){
+      walkToService(point,()=>socialPanel.menu());
+      return;
+    }
+    if(distance(p.pos,point)<=1&&!p.walking){socialPanel.menu();return;}
+    const destination=cardinal(point).map(cell=>route(p.pos,cell))
+      .filter(path=>path.length).sort((a,b)=>a.length-b.length)[0]?.at(-1);
+    if(destination) void walkTo(destination,()=>socialPanel.menu());
+    else inform('Escolha um caminho livre até o encontro.');
+  },
+  rewards(reward){return rewardGrid(reward,save!.state);},
+});
 async function act(action:string,data:object={},after?:()=>void){
+  const match=socialPanel.view?.combat;
+  if(match){
+    if(match.actor!==socialPanel.view?.self){inform('Aguarde a vez de seu campeão.');return;}
+    await socialPanel.command('turn',{id:match.id,turn:match.turn,action,target:targetEnemy,...data});
+    after?.();
+    return;
+  }
   if(action!=='move') serviceArrival=undefined;
   await run(async()=>{
     const target=action==='attack'||action==='skill'||action==='special'?targetEnemy:undefined;
@@ -271,6 +358,7 @@ function logout(){
   void run(async()=>{
     await api('/player/session','DELETE');
     token='';
+    socialPanel.reset();renderedCombat=undefined;renderedResult=socialStamp='';
     serviceArrival=undefined;
     sessionStorage.removeItem('tribo.session');
     save=null;
@@ -1056,8 +1144,7 @@ function rewardTile(label:string,amount:number,icon:HTMLElement,rarity?:string){
   return tile;
 }
 
-function showVictory(reward:Reward,events:string[]){
-  const p=save!.state;
+function rewardGrid(reward:Reward,p:Player){
   const rewards=text('div','','reward-grid');
   const material=stackDefinition(reward.materialId);
   rewards.append(rewardTile('XP',reward.xp,itemIcon('xp')),rewardTile('Ouro',reward.gold,itemIcon('gold')),
@@ -1089,7 +1176,12 @@ function showVictory(reward:Reward,events:string[]){
   }
   const foundSupply=stackDefinition(reward.consumable);
   if(foundSupply?.kind==='supply') rewards.append(rewardTile(foundSupply.name,1,supplyIcon(foundSupply.key),supplies[foundSupply.key].rarity));
-  const notes=[text('p',reward.monster+' derrotado.'),rewards];
+  return rewards;
+}
+
+function showVictory(reward:Reward,events:string[]){
+  const p=save!.state;
+  const notes=[text('p',reward.monster+' derrotado.'),rewardGrid(reward,p)];
   if(reward.firstBossVictory) notes.unshift(text('p','Primeira vitória · +50% de XP e ouro','gain'));
   if(reward.questProgress) notes.push(text('p',quest.name+' · '+reward.questProgress+'/'+quest.count,'gain'));
   if(reward.dungeonStage) notes.push(text('p',reward.dungeonComplete?'Cripta concluída. Recompensa extra incluída.':'Etapa '+reward.dungeonStage+'/'+dungeonStages.length+' concluída.'));
@@ -1609,7 +1701,8 @@ function inspectDungeonObject(id:DungeonInteract){
       image.className='encounter-art';
       show(enemy.name+' · Nv. '+enemy.level,[
         image,text('p','Sala '+(current.room+1)+'/'+info.rooms.length+' · '+dungeonObjective(current)),
-        perform('Enfrentar','expeditionFight'),
+        current.teamInstance?button('Solicitar batalha em equipe',()=>socialPanel.offer('propose-room',{})):
+          perform('Enfrentar','expeditionFight'),
       ],'Voltar');
     }else if(id==='door'||id==='lever'){
       const notes=[text('p',dungeonObjective(current))];
@@ -1789,7 +1882,12 @@ function showEncounter(id:number){
   }
   const remaining=(player.respawn[id]??0)-serverNow();
   if(remaining>0) notes.push(text('p','Disponível novamente em '+Math.ceil(remaining/60_000)+' min.'));
-  else notes.push(fight);
+  else{
+    notes.push(fight);
+    if(socialPanel.view?.team?.leader===socialPanel.view?.self&&socialPanel.view?.team?.members.length!>=2){
+      notes.push(button('Enfrentar em equipe',()=>socialPanel.offer('propose-fight',{spawn:id}),'secondary'));
+    }
+  }
   show(m.name+' · Nv. '+m.level,notes,specialEncounter?'Voltar':'Fechar');
   difficultyNotes();
 }
@@ -1953,13 +2051,13 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   }
   await Promise.all(animations);
 }
-function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
+function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:CombatView){
   arena.dataset.terrain=terrainAt(spawnPosition(p,battle.spawn))??'forest';
   if(p.dungeon&&!regionAt(p.pos)) arena.dataset.terrain='ruins';
   const foe=battleEncounter(battle);
-  const boss=foe.tier==='boss';
+  const boss=!match?.enemy&&foe.tier==='boss';
   const a=stats(p);
-  const content=text('div','','battle-content');
+  const content=text('div','','battle-content'+(match?' shared-battle':''));
   const top=text('div','','battle-top');
   const tools=text('div','','battle-tools');
   const fury=furyCharge(p);
@@ -1976,6 +2074,26 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   specialPanel.append(orb,name);
   tools.append(specialPanel,orientationButton());
   top.append(tools);
+  if(match){
+    const current=match.fighters.find(player=>player.id===match.actor);
+    const indicator=text('div','','shared-turn');
+    indicator.append(text('strong',(match.actor===socialPanel.view?.self?'Sua vez':'Vez de '+(current?.name??'outro campeão'))),
+      text('small',Math.ceil(Math.max(0,match.deadline-serverNow())/1000)+' s','shared-clock'));
+    top.append(indicator);
+    if(match.mode==='coop'){
+      const allies=text('div','','shared-allies');
+      for(const ally of match.fighters.filter(player=>player.id!==socialPanel.view?.self)){
+        const row=text('div','','fighter-ally');
+        row.dataset.id=ally.id;
+        const art=figure(ally.class,ally.female,'',ally.staff);
+        art.className='fighter-art';
+        row.append(art,text('small',ally.name+(ally.online?'':' · Offline')),
+          meter('HP de '+ally.name,ally.hp,ally.maxHp,'hp'),meter('MP de '+ally.name,ally.mp,ally.maxMp,'mp'));
+        allies.append(row);
+      }
+      top.append(allies);
+    }
+  }
   const expedition=p.dungeon?.run;
   if(expedition) top.append(text('small',dungeonInfo(expedition.id).name+' · Sala '+(expedition.room+1)+'/'+dungeonInfo(expedition.id).rooms.length));
   else if(p.dungeon) top.append(text('small','Cripta do Freixo · '+(p.dungeon.stage+1)+'/'+dungeonStages.length));
@@ -2020,14 +2138,17 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
   const formation=group?text('div','','foe-stack'):stage;
   if(group) formation.dataset.count=String(units.length);
   for(const unit of units){
-    const enemy=battleEncounter(unit);
+    const enemy=match?.enemy?{...battleEncounter(unit),name:match.enemy.name,level:match.enemy.level,hp:match.enemy.maxHp}:battleEncounter(unit);
     const entry=spawns[unit.spawn];
     const category=enemyCategory(enemy.tier,unit.rank,entry.challenge?.category==='miniboss');
     const opponent=text('div','','fighter foe '+category+(unit.enraged?' enraged':''));
     opponent.dataset.enemy=String(unit.spawn);
     const foeKey=entry.challenge?.id??(entry.region&&entry.index===5?entry.region:entry.kind);
     let foeArt;
-    if(entry.challenge){
+    if(match?.enemy){
+      foeArt=figure(match.enemy.class,match.enemy.female,'-side',match.enemy.staff);
+      opponent.classList.add('pvp-foe',match.enemy.class);
+    }else if(entry.challenge){
       if(battleFoe?.key!==foeKey) battleFoe={key:foeKey,element:challengeBattleArt(entry.challenge.image)};
       foeArt=battleFoe.element;
     }else if(entry.regional) foeArt=regionalMonsterArt(entry.regional);
@@ -2066,6 +2187,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
         opponent.append(select);
       }else opponent.append(text('strong',name));
       opponent.append(meter('HP do inimigo',unit.hp,enemy.hp,'hp'));
+      if(match?.enemy) opponent.append(meter('MP do adversário',match.enemy.mp,match.enemy.maxMp,'mp'));
     }
     if(unit.poison>0&&unit.hp>0) opponent.append(text('small','Envenenado · '+unit.poison,'poison'));
     formation.append(opponent);
@@ -2100,6 +2222,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     battleButton('Defender','◈',()=>void act('defend')),
     lessonTarget(battleButton('Itens','✚',()=>{
       const choices=supplyKeys.flatMap(key=>{
+        if(match?.enemy&&key!=='health'&&key!=='mana') return [];
         const amount=stackQuantity(p,stackDefinition(supplyId(key))!);
         if(!amount) return [];
         const option=useSupplyButton(p,key,amount,supplies[key].name+' ×'+amount);
@@ -2111,6 +2234,10 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>){
     }),'potion'),
     battleButton('Fugir','➜',()=>void act('flee')),
   );
+  if(match&&match.actor!==socialPanel.view?.self){
+    for(const control of actions.querySelectorAll('button')) control.disabled=true;
+    orb.disabled=true;
+  }
   content.append(top,log,stage,actions);
   arena.replaceChildren(content);
 }
@@ -2223,6 +2350,7 @@ function openMapMenu(){
     button('Tutorial e Ajuda',openHelp,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
+    button('Multiplayer',()=>socialPanel.menu(),'secondary'),
     ...(inExpedition?[]:[button('Hospedaria',()=>{
       const position=save!.state.pos;
       const region=regionAt(position);
@@ -2235,7 +2363,8 @@ function render(path:Point[]=[]){
   clearTimeout(respawnTimer);
   const wasBattling=!arena.hidden;
   const boardWasHidden=board.hidden;
-  const battling=Boolean(save?.state.battle);
+  const match=socialPanel.view?.combat;
+  const battling=Boolean(save?.state.battle||save?.state.multiplayerMatch);
   gameAudio.scene(battling?'batalha':'exploracao');
   document.body.classList.toggle('in-login',!token);
   if(token) leaveLogin();
@@ -2244,6 +2373,18 @@ function render(path:Point[]=[]){
   shell.inert=battling;
   document.body.classList.toggle('in-battle',battling);
   document.body.classList.toggle('in-world',Boolean(save));
+  if(save?.state.multiplayerMatch){
+    if(match?.id!==save.state.multiplayerMatch){
+      const reconnect=text('p','Reconectando à batalha…','shared-reconnect');
+      reconnect.prepend(socialIcon('reconexao'));
+      arena.replaceChildren(reconnect);
+      return;
+    }
+    const player={...save.state,...match.selfBattle,battle:match.battle};
+    prepareCombatAudio(player,battleUnits(match.battle).map(unit=>unit.spawn));
+    renderBattle(player,match.battle,match);
+    return;
+  }
   if(save?.state.battle){
     prepareCombatAudio(save.state,battleUnits(save.state.battle).map(unit=>unit.spawn));
     renderBattle(save.state,save.state.battle);
@@ -2301,6 +2442,7 @@ function render(path:Point[]=[]){
       else stopWalkIfMoving();
     };
     scene.onMonster=inspect;
+    scene.onPlayer=profile=>socialPanel.profile(profile);
     scene.onDungeonObject=inspectDungeonObject;
     scene.onMissionObject=inspectMissionObject;
     scene.onExplore=point=>walkToService(point.position,()=>exploreDialog(point));
@@ -2371,6 +2513,15 @@ function render(path:Point[]=[]){
     shortcuts.append(shortcut);
   }
   shortcuts.prepend(character);
+  if(socialPanel.enabled){
+    const network=battleButton('Multiplayer','',()=>socialPanel.menu());
+    network.setAttribute('aria-label','Multiplayer');
+    network.classList.add('social-shortcut');
+    network.prepend(socialIcon('cooperativo'));
+    network.dataset.unread=String((socialPanel.view?.unread??0)+(socialPanel.view?.invitations.length??0)+(socialPanel.view?.proposal?1:0));
+    shortcuts.append(network);
+    shortcuts.style.setProperty('--shortcuts',String(shortcuts.childElementCount));
+  }
   const stop=button('Parar caminhada',stopWalk,'secondary stop-walk');
   controls.replaceChildren(shortcuts,camera,stop);
   controls.append(scene.minimap.canvas);
@@ -2384,16 +2535,32 @@ function render(path:Point[]=[]){
 void run(async()=>{
   const cfg=await api('/config');
   online=Boolean(cfg.online);
+  socialPanel.enabled=Boolean(cfg.multiplayer??cfg.online);
   mode.textContent=online?'Online':'Modo de teste';
   if(token) save=(await api('/player')).save??null;
   render();
 });
 render();
 
+let presencePending=false;
+let multiplayerConnected=true;
 window.setInterval(()=>{
-  if(!online||!token||!save) return;
+  if(!socialPanel.enabled||!token||!save||presencePending) return;
   const currentToken=token;
-  void api('/player/nearby').then(reply=>{
-    if(currentToken===token&&ready) scene?.updatePresence(reply.players??[]);
-  }).catch(()=>{ /* O mapa mantém a última atualização até a próxima consulta. */ });
-},3500);
+  presencePending=true;
+  void Promise.all([
+    api('/player/nearby').then(reply=>{
+      if(currentToken===token&&ready) scene?.updatePresence(reply.players??[]);
+    }),
+    socialPanel.poll(),
+  ]).then(()=>{multiplayerConnected=true;}).catch(()=>{
+    multiplayerConnected=false;
+    const timer=document.querySelector('.shared-clock');
+    if(timer) timer.textContent='Sincronização indisponível';
+  }).finally(()=>{presencePending=false;});
+},multiplayer.pollMs);
+window.setInterval(()=>{
+  const match=socialPanel.view?.combat;
+  const timer=document.querySelector('.shared-clock');
+  if(match&&timer&&navigator.onLine&&multiplayerConnected) timer.textContent=Math.ceil(Math.max(0,match.deadline-serverNow())/1000)+' s';
+},250);

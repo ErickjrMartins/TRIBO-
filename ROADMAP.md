@@ -28,3 +28,6 @@
 - [x] **18/24 · Movimento, portais e polimento visual**. Caminhada com 24 sequências direcionais, chegada e proximidade validadas no servidor, sete destinos por vitória regional e efeitos gráficos configuráveis.
 
 - **Prompt 19/24 · Exploração 2.5D e economia.** Regiões ampliadas, Vila do Freixo funcional, profundidade, câmera, minimapa, migração do mapa v3 e ajustes de preços e recompensas. [Relatório do Prompt 19](PROMPT_19_RELATORIO.md)
+- [x] **20/22 · Multiplayer e funcionalidades sociais.** Presença 2.5D, amizades, chat, equipes de até três campeões, combate e masmorras cooperativas, duelos amistosos, arena ranqueada e reconexão. A validação usa contas independentes em SQLite. A configuração e a validação do ambiente Supabase seguem as instruções do README. [Relatório do Prompt 20](PROMPT_20_RELATORIO.md)
+
+O planejamento passa a ter 22 prompts a partir desta entrega. As etapas 21 e 22 aguardam seus respectivos escopos.

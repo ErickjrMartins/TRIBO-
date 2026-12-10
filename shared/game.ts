@@ -1,3 +1,4 @@
+import {multiplayer} from './social.js';
 import {enlarged} from './map-scale.js';
 import type {Walking} from './movement.js';
 import type {TutorialProgress} from './tutorial.js';
@@ -113,7 +114,12 @@ export function spawnRank(p:Pick<Player,'name'|'respawn'>,id:number){
   hash=Math.imul(hash^(hash>>>16),0x85ebca6b);
   return regionalRank(((hash^(hash>>>13))>>>0)/0x100000000);
 }
-export const battleEncounter=(unit:BattleEnemy)=>encounter(unit.spawn,unit.rank,unit.legacyDepth);
+export function battleEncounter(unit:BattleEnemy){
+  const foe=encounter(unit.spawn,unit.rank,unit.legacyDepth);
+  const scale=unit.teamSize&&multiplayer.factors[unit.teamSize-1];
+  if(!scale) return foe;
+  return {...foe,hp:Math.round(foe.hp*scale.life),atk:Math.round(foe.atk*scale.damage),magic:Math.round(foe.magic*scale.damage)};
+}
 export const dropTier=(tier:ReturnType<typeof encounter>['tier'],rank?:RegionalRank)=>rank==='rare'?'elite':tier;
 export {slots} from './equipment.js';
 export const accuracyStat=8;
@@ -124,7 +130,7 @@ export {boostDuration} from './consumables.js';
 export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
-export type BattleEnemy={spawn:number;hp:number;poison:number;legacyDepth?:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number;enraged?:boolean;recovering?:number;skillStep?:number;skillReady?:number;pendingSkill?:number;restorations?:number;furyTechnique?:boolean};
+export type BattleEnemy={spawn:number;teamSize?:number;hp:number;poison:number;legacyDepth?:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number;enraged?:boolean;recovering?:number;skillStep?:number;skillReady?:number;pendingSkill?:number;restorations?:number;furyTechnique?:boolean};
 export type Battle=BattleEnemy & {companions?:BattleEnemy[];fury?:number;power?:TimedModifier;guard?:TimedModifier;heroPoison?:Periodic;heroChill?:number;heroCurse?:number;potionEffects?:Partial<Record<BattleBoost,TimedModifier>>};
 export const battleUnits=(battle:Battle)=>[battle,...battle.companions??[]];
 export function encounterParty(id:number){
@@ -132,7 +138,7 @@ export function encounterParty(id:number){
   if(!leader.pack) return [id];
   return [id,...spawns.flatMap((spawn,index)=>spawn.pack===leader.pack&&index!==id?[index]:[])];
 }
-export type Player = {name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;walking?:Walking;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;missions?:MissionJournal;npcsMet?:NpcId[];tutorial?:TutorialProgress;exploration?:ExplorationProgress;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
+export type Player = {multiplayerMatch?:string;arenaRating?:number;name:string;class:Class;female:boolean;level:number;xp:number;gold:number;hp:number;mp:number;fury?:number;pos:Point;walking?:Walking;items:Item[];backpack?:Backpack;equipped:Partial<Record<Item['slot'],string>>;battle:Battle|null;respawn:Record<number,number>;spawnSites?:Record<number,Point>;challengeLog?:Record<string,ChallengeRecord>;dungeonLog?:Partial<Record<DungeonId,DungeonRecord>>;dungeonKeys?:Partial<Record<DungeonKey,number>>;expeditionTutorial?:true;bossMaterials?:Partial<Record<BossMaterial,number>>;potions:number;consumables?:Partial<Record<Supply,number>>;manaPotions?:number;xpElixirs?:number;xpVictories?:number;boostPotions?:Partial<Record<Boost,number>>;boostExpires?:Partial<Record<Boost,number>>;skillRanks?:number[];learnedSkills?:string[];activeSkills?:string[];books?:Partial<Record<BookId,number>>;missions?:MissionJournal;npcsMet?:NpcId[];tutorial?:TutorialProgress;exploration?:ExplorationProgress;quest?:{kills:number;claimed:boolean};materials?:Partial<Record<keyof typeof monsters,number>>;gems?:Partial<Record<Gem,number>>;world?:RegionProgress;dungeon?:{stage:number;region?:RegionId;run?:DungeonRun}};
 export const xpRequired = (level:number) => Math.floor(100 * Math.pow(level,1.5));
 export function itemStats(item:Pick<Item,'stat'|'bonus'|'modifiers'|'upgrade'|'forgeBase'|'socket'>){
   const values={...item.modifiers};
