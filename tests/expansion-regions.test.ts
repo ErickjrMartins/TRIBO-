@@ -13,10 +13,10 @@ import {arrival,containsRegion,landscapeAt,mapEntrance,mapRegions,regionAt,regio
 
 const cell=(p:Point)=>p.x+','+p.y;
 
-test('a expansão acrescenta somente dois biomas, fora dos mapas e encontros anteriores',()=>{
+test('a expansão mantém os dois biomas fora dos mapas e encontros originais',()=>{
   assert.deepEqual(regions.map(({id,x,y,width,height})=>[id,x,y,width,height]),[
-    ['esmeralda',22,0,104,104],['deserto',126,0,104,104],['gelo',230,0,104,104],
-    ['cinza',334,0,104,104],['sombras',438,0,104,104],
+    ['esmeralda',33,0,156,156],['deserto',189,0,156,156],['gelo',345,0,156,156],
+    ['cinza',501,0,156,156],['sombras',657,0,156,156],
   ]);
   assert.deepEqual(mapRegions.map(region=>region.id),['esmeralda','pantano','deserto','gelo','cemiterio','cinza','sombras']);
   assert.deepEqual(expansionRegions.map(({name,levelRange})=>[name,levelRange]),[

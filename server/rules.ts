@@ -1,6 +1,7 @@
 import {multiplayer} from '../shared/social.js';
 import {economy,victoryPayout} from '../shared/economy.js';
-import {enlarged} from '../shared/map-scale.js';
+import {enlarged,fromMapV3} from '../shared/map-scale.js';
+import {freixoWater} from '../shared/world-map.js';
 import {encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
 import {portalRequirement,portalStates,syncPortals} from '../shared/portals.js';
 import {recordTutorialAction,tutorialAction,tutorialPrevious} from './tutorial.js';
@@ -66,7 +67,7 @@ export function newPlayer(name:string,c:Class,female:boolean):Player {
 export function migratePlayerMap(p:Player){
   const world=p.world??={};
   if(world.mapVersion===worldMapVersion) return;
-  const expand=(point:Player['pos'])=>world.mapVersion===2?enlarged(point):migrateWorldPosition(point);
+  const expand=world.mapVersion===3?fromMapV3:world.mapVersion===2?enlarged:migrateWorldPosition;
   const safe=(point:Player['pos'])=>{
     const region=regionAt(point);
     if(walkable(point)) return point;
@@ -84,7 +85,7 @@ export function migratePlayerMap(p:Player){
   if(p.spawnSites){
     for(const [id,site] of Object.entries(p.spawnSites)){
       const next=expand(site);
-      if(walkable(next)) p.spawnSites[Number(id)]=next;
+      if(walkable(next)&&!freixoWater(next.x,next.y)) p.spawnSites[Number(id)]=next;
       else delete p.spawnSites[Number(id)];
     }
   }

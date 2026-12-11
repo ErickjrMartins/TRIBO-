@@ -151,6 +151,8 @@ body.in-world #world{
   background:#101513;touch-action:none;pointer-events:auto;cursor:grab;
 }
 body.in-world #world canvas{touch-action:none}
+body.in-world .shell:has(#world.atlas-shown) #screen,
+body.in-world #world.atlas-shown~#controls .exploration-minimap{visibility:hidden}
 body.in-world #world:active{cursor:grabbing}
 body.in-world header,body.in-world #screen,body.in-world #controls,body.in-world #notice{
   position:absolute;z-index:1;margin:0;

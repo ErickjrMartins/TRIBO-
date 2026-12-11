@@ -41,7 +41,7 @@ export type Spawn=Point & {kind:keyof typeof monsters;elite?:boolean;region?:Reg
 const valleySpawns:readonly Spawn[] = [
   {kind:'slime',x:5,y:8},{kind:'slime',x:4,y:6},{kind:'slime',x:6,y:9},
   {kind:'goblin',x:7,y:5},{kind:'wolf',creature:creatures.grayWolf,x:3,y:3},{kind:'skeleton',x:6,y:1,dungeonOnly:true},{kind:'guardian',x:5,y:1},
-  {kind:'wolf',creature:creatures.grayWolf,x:-5,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
+  {kind:'wolf',creature:creatures.grayWolf,x:-7,y:8},{kind:'slime',x:-9,y:8},{kind:'goblin',x:11,y:-6,elite:true},
 ];
 const originalSpawns:readonly Spawn[] = [
   ...valleySpawns.map(spawn=>({...spawn,...enlarged(spawn)})),

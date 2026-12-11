@@ -64,7 +64,7 @@ export function containsExpansion(region:ExpansionRegion,x:number,y:number){
   const localX=x-region.x;
   const localY=y-region.y;
   if(localX<0||localX>=region.width||localY<0||localY>=region.height) return false;
-  if(localY===0) return expansionEntrances.some(gate=>Math.abs(gate.x*mapScale-localX)<=2);
+  if(localY===0) return expansionEntrances.some(gate=>Math.abs(gate.x*mapScale-localX)<=mapScale);
   if(localX<2||localX>=region.width-2) return localY>=5&&localY<region.height-4;
   return localY<region.height-2||localX>=4&&localX<region.width-4;
 }
@@ -81,6 +81,7 @@ function expansionLayout(region:ExpansionRegion,x:number,y:number){
   if(region.id==='pantano'&&Math.abs(x-shore)<=1&&!isSwampBridge(crossingX,crossingY)) return 'water';
   if(stationTiles.some(site=>site.x===x&&site.y===y)||
     expansionEncounters.some(site=>Math.abs(site.x-x)<=1&&Math.abs(site.y-y)<=1)) return 'path';
+  if(region.id==='cemiterio'&&x>=16&&x<=22&&Math.abs(y-16)<=.5) return 'path';
   if(Math.abs(x-7)<=.5||Math.abs(x-31)<=.5||(x>=7&&x<=34&&bridgeRows.some(row=>Math.abs(y-row)<=.5))||(Math.abs(y-6)<=.5&&x>=5&&x<=19)||
     (y===16&&x>=7&&x<=15)||(y===28&&x>=7&&x<=15)||(y===31&&x>=31&&x<=32)) return 'path';
   return 'ground';
@@ -94,7 +95,8 @@ const fixed=new Map(expansionRegions.map(region=>[
 export function expansionDecorationAt(region:ExpansionRegion,x:number,y:number):ExpansionDecoration|undefined{
   const placed=fixed.get(region.id)?.get(x+','+y);
   if(placed) return {asset:placed,...region.artwork[placed]};
-  if(expansionLayout(region,x,y)!=='ground'||(x>=8&&x<=40&&y<=20)) return;
+  const lx=x/mapScale,ly=y/mapScale;
+  if(expansionLayout(region,x,y)!=='ground'||(lx>=4&&lx<=21&&ly<=10)) return;
   const n=(x*71+y*137+x*y*23)%101;
   if(region.id==='pantano'){
     const choices=['arvore_musgo','arvore_retorcida','rocha_musgo','juncos','cogumelos'];
@@ -102,11 +104,11 @@ export function expansionDecorationAt(region:ExpansionRegion,x:number,y:number):
     if(n<choices.length) return {asset,...region.artwork[asset]};
     return;
   }
-  if(x>=18&&x<=54&&y>=30&&y<=46&&x%5===1&&y%4===0){
+  if(lx>=9&&lx<=27&&ly>=15&&ly<=23&&x%7===1&&y%(2*mapScale)===0){
     const asset=(x+y)%3===0?'cruz_pedra':'lapide';
     return {asset,...region.artwork[asset]};
   }
-  if(y===28&&x>=18&&x<=54&&Math.abs(x-30)>2&&x%3===1)
+  if(ly===14&&lx>=9&&lx<=27&&Math.abs(lx-15)>1&&x%4===1)
     return {asset:'cerca_ferro',...cemeteryArt.cerca_ferro};
   const choices=['arvore_morta','pilha_cranios','lampiao_cemiterio'];
   const asset=choices[n];
@@ -119,5 +121,5 @@ export function expansionTerrainAt(region:ExpansionRegion,x:number,y:number){
 }
 
 export function expansionApproaches(region:ExpansionRegion):Point[]{
-  return expansionEntrances.map(gate=>({x:region.x+gate.x*mapScale,y:region.y-22*mapScale}));
+  return expansionEntrances.map(gate=>({x:region.x+gate.x*mapScale,y:region.y-29*mapScale}));
 }

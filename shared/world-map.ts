@@ -1,4 +1,4 @@
-import {enlarged,enlargedArea} from './map-scale.js';
+import {enlarged,enlargedArea,fromMapV3,mapScale} from './map-scale.js';
 import {footprint,regionalBuildings,villageProps} from './map-scenery.js';
 import {creatureSpawns,landscapeAt,regionAt,regionalSpawns,mapRegions,regionServices,spot,arrival} from './regions.js';
 import type {Point} from './game.js';
@@ -12,9 +12,9 @@ export const areas:Area[]=[
   {x:0,y:0,width:11,height:13,name:'Vale do Freixo',terrain:'forest'},
   {x:-3,y:7,width:14,height:16,name:'Vila do Freixo',terrain:'forest'},
 ].map(area=>enlargedArea(area as Area));
-export const trees:Point[]=([
+const treeSites:Point[]=([
   {x:1,y:2},{x:3,y:1},{x:1,y:6},{x:2,y:5},{x:8,y:2},{x:8,y:3},{x:9,y:6},
-  {x:7,y:8},{x:9,y:10},{x:1,y:11},{x:6,y:12},{x:2,y:8},{x:7,y:4},{x:4,y:3},
+  {x:7,y:8},{x:9,y:10},{x:1,y:11},{x:2,y:8},{x:7,y:4},{x:4,y:3},
   {x:-1,y:5},{x:-2,y:6},{x:-4,y:5},{x:-5,y:7},{x:-7,y:5},{x:-8,y:7},
   {x:-9,y:10},{x:-6,y:10},{x:-3,y:10},{x:-1,y:11},{x:-8,y:12},{x:-5,y:12},
   {x:-2,y:14},{x:8,y:15},{x:10,y:13},{x:0,y:19},{x:2,y:21},{x:9,y:22},
@@ -28,11 +28,14 @@ export const walls=oldWalls.flatMap(point=>{
   const p=enlarged(point);
   return [p,{x:p.x+1,y:p.y}];
 });
-export const river=Array.from({length:20},(_,i)=>[{
-  x:-12+Math.round(Math.sin(i/4)),y:i+7,
-},{x:-11+Math.round(Math.sin(i/4)),y:i+7}]).flat();
-export const bridge=enlarged({x:-6,y:8});
-export const crossing=(p:Point)=>Math.abs(p.y-bridge.y)<=1&&Math.abs(p.x-bridge.x)<=2;
+const riverStart=fromMapV3({x:0,y:7}).y;
+const riverEnd=fromMapV3({x:0,y:27}).y;
+export const river=Array.from({length:riverEnd-riverStart},(_,i)=>{
+  const west=fromMapV3({x:-12+Math.round(Math.sin(i/6)),y:0}).x;
+  return Array.from({length:mapScale},(_,col)=>({x:west+col,y:riverStart+i}));
+}).flat();
+export const bridge=fromMapV3({x:-10,y:16});
+export const crossing=(p:Point)=>Math.abs(p.y-bridge.y)<=1&&Math.abs(p.x-bridge.x)<=mapScale;
 export const houses=villageProps.filter(prop=>prop.art==='casa');
 const outskirts:Area=enlargedArea({x:-36,y:-28,width:340,height:104,name:'Campos do Freixo',terrain:'forest'});
 export const worldBounds={
@@ -41,6 +44,9 @@ export const worldBounds={
 };
 const contains=(area:Area,p:Point)=>p.x>=area.x&&p.y>=area.y&&p.x<area.x+area.width&&p.y<area.y+area.height;
 const key=(p:Point)=>p.x+','+p.y;
+const riverCells=new Set(river.map(key));
+export const freixoWater=(x:number,y:number)=>riverCells.has(x+','+y);
+export const trees=treeSites.filter(({x,y})=>!freixoWater(x,y));
 const villageBases=villageProps.flatMap(footprint);
 const obstacles=new Set([...trees,...walls,...villageBases,...river.filter(p=>!crossing(p))].map(key));
 const regionalBases=new Set(mapRegions.flatMap(region=>regionalBuildings(region).flatMap(footprint)).map(key));
@@ -118,9 +124,9 @@ export function route(from:Point,to:Point,canWalk=walkable,alternatives:readonly
 }
 
 export function freixoSurface(p:Point){
-  if(river.some(cell=>cell.x===p.x&&cell.y===p.y)) return 'water';
-  const {x,y}=p;
+  if(freixoWater(p.x,p.y)) return 'water';
   if(areas.find(area=>contains(area,p))?.terrain==='ruins') return 'ruins';
+  const x=p.x*2/mapScale,y=p.y*2/mapScale;
   if((y>=17&&y<=22&&x>=0&&x<=13)||(x>=5&&x<=7&&y>=12&&y<=36)||
     (y>=27&&y<=29&&x>=-1&&x<=16)||(x>=15&&x<=17&&y>=27&&y<=36)) return 'stone';
   if((Math.abs(y-(18+Math.round(Math.sin(x/5))))<=1&&x>=-20&&x<=22)||

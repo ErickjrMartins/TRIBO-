@@ -1,12 +1,12 @@
 import type {Point} from './game.js';
 import {spot,type Region} from './regions.js';
-import {outdoorTile} from './map-scale.js';
+import {fromMapV3,outdoorTile} from './map-scale.js';
 
 export const championHeight=40;
 export const scenery={
   freixo:{height:160,cover:true},arvore_outono:{height:142,cover:true},pinheiro:{height:140,cover:true},
   banca:{height:70},caixas_barris:{height:26},cerca:{height:22},fonte:{height:67},
-  lampiao:{height:46},poco:{height:47},ponte:{height:43},portal:{height:83},
+  lampiao:{height:46},poco:{height:47},ponte:{height:97},portal:{height:83},
   rocha:{height:41},casa:{height:138,cover:true},alquimista:{height:143,cover:true},
   mercador:{height:147,cover:true},ferreiro:{height:168,cover:true},
   hospedaria:{height:205,cover:true},salao_vila:{height:164,cover:true},
@@ -40,7 +40,7 @@ export const villageProps:readonly MapProp[]=[
   building('casa',{x:-5,y:21},3),building('casa',{x:-2,y:39},3),
   building('casa',{x:16,y:38},3),building('casa',{x:18,y:26},3),
   prop('freixo',9,16,[1,1]),prop('fonte',8,20,[1,1]),prop('poco',16,30,[1,1]),
-  prop('portal',16,31,[1,1]),prop('ponte',-12,16),prop('banca',4,23,[1,1]),
+  prop('portal',16,31,[1,1]),prop('ponte',-10,16),prop('banca',4,23,[1,1]),
   prop('arvore_outono',-3,24,[1,1]),prop('arvore_outono',9,35,[1,1]),
   prop('pinheiro',-5,32,[1,1]),prop('pinheiro',20,40,[1,1]),
   prop('caixas_barris',9,32,[1,1]),prop('caixas_barris',-3,28,[1,1]),
@@ -48,7 +48,7 @@ export const villageProps:readonly MapProp[]=[
   prop('lampiao',3,19),prop('lampiao',11,19),prop('lampiao',1,31),
   prop('lampiao',12,29),prop('lampiao',18,32),prop('lampiao',-3,19),
   prop('rocha',20,35,[1,1]),
-];
+].map(item=>({...item,...fromMapV3(item)}));
 
 const tints={
   esmeralda:0xc2e2ac,pantano:0xa9be85,deserto:0xeac494,gelo:0xc7e2f2,

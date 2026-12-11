@@ -1,6 +1,6 @@
 {
   "name": "tribo",
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.4",
   "description": "TRIBO, RPG medieval em pixel art com exploração 2.5D e batalhas por turnos.",
   "main": "index.js",
   "directories": {
