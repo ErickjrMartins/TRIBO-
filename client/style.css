@@ -461,7 +461,8 @@ dialog:has(.bag-view){width:min(95vw,48rem);padding:clamp(10px,2.5vw,18px)}
 
 .hero .fighter-body[data-attacking] > :is(picture,.fighter-art){visibility:hidden}
 .physical-action-art{
-  position:absolute;inset:auto 0 0;pointer-events:none;width:100%;height:calc(var(--sprite-cap)*.96);
+  position:absolute;left:50%;bottom:calc(-1 * var(--attack-offset,0px));pointer-events:none;width:auto;
+  max-width:none;height:var(--attack-height,var(--sprite-cap));transform:translateX(var(--attack-foot,-50%));
   object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 1px #15150e81);
 }
 
@@ -739,3 +740,16 @@ body.in-login .orientation-toggle{display:none}
 .journey-title{color:#f1ce91;font-weight:650}
 .journey-available{position:relative}
 .journey-available::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#efbc65}
+
+.soft-keyboard #game #modal[open]{
+  position:fixed;top:var(--visible-center);bottom:auto;left:0;right:0;margin:0 auto;
+  translate:0 -50%;max-height:calc(var(--visible-height) - 12px);
+}
+#game #modal.battle-items{
+  position:fixed;inset:auto var(--items-right) var(--items-bottom) auto;margin:0;
+  width:min(19rem,var(--items-width));max-height:min(38dvh,11rem);padding:0;
+}
+#modal.battle-items::backdrop{background:#080e1138}
+#modal.battle-items .dialog-header{padding:5px 7px}
+#modal.battle-items .dialog-body{padding:5px 7px 7px}
+#modal.battle-items .dialog-body>button{min-height:38px;margin:3px 0;padding:4px;font-size:.81rem}

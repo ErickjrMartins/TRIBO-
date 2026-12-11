@@ -75,6 +75,9 @@ test('sessões de navegador independentes mostram presença, amizade, chat e due
     const attack=(page:Page)=>page.getByRole('main',{name:'Batalha'}).getByRole('button',{name:'Atacar',exact:true});
     await attack(a).waitFor();
     await attack(b).waitFor();
+    if(process.env.TRIBO_FINAL_CAPTURES){
+      await b.screenshot({path:`${process.env.TRIBO_FINAL_CAPTURES}/duelo-multiplayer.jpg`,type:'jpeg',quality:85});
+    }
     const first=await attack(a).isEnabled()?a:b;
     const second=first===a?b:a;
     assert.equal(await attack(second).isEnabled(),false);

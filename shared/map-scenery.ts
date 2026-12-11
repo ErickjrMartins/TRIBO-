@@ -68,3 +68,27 @@ export function regionalBuildings(region:Region):MapProp[]{
   ];
 }
 export const sceneryPixel=(p:Point)=>({x:(p.x+.5)*outdoorTile,y:(p.y+.5)*outdoorTile});
+
+export const constructionArt={
+  hospedaria:{width:223,base:204,door:.63},ferreiro:{width:237,base:230,door:.66},
+  mercador:{width:248,base:224,door:.69},alquimista:{width:243,base:230,door:.70},
+  salao_vila:{width:240,base:230,door:.49},casa:{width:248,base:215,door:.69},
+} as const satisfies Partial<Record<SceneryArt,{width:number;base:number;door:number}>>;
+type Construction=keyof typeof constructionArt;
+export function constructionFrame(art:SceneryArt){
+  return Object.hasOwn(constructionArt,art)?constructionArt[art as Construction]:undefined;
+}
+export function propContact(prop:MapProp){
+  const base=sceneryPixel(propBase(prop));
+  if(constructionFrame(prop.art)) base.y+=outdoorTile/2-2;
+  return base;
+}
+export function hitsConstruction(prop:MapProp,point:Point){
+  const frame=constructionFrame(prop.art);
+  if(!frame) return false;
+  const {x,y}=propContact(prop);
+  const height=scenery[prop.art].height;
+  const width=frame.width*height/frame.base;
+  const fromDoor=point.x-x;
+  return fromDoor>=-width*frame.door&&fromDoor<=width*(1-frame.door)&&point.y>=y-height&&point.y<=y+outdoorTile;
+}

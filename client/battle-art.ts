@@ -14,7 +14,7 @@ import bossStill from './battle-art/guardiao-esquerda.webp';
 import goblinLeft from './battle-art/goblin-esquerda.webp';
 import slimeLeft from './battle-art/slime-esquerda.webp';
 import skeletonLeft from './battle-art/skeleton-esquerda.webp';
-import {figure,type FigureKind} from './world.js';
+import {figure,type FigureKind} from './world-art.js';
 import {preloadSpells} from './spell-effects.js';
 import type {Player} from '../shared/game.js';
 

@@ -155,8 +155,8 @@ test('armas, magias, monstros e resultados reais selecionam sons próprios',()=>
   assert.equal(impactSound({target:'hero',amount:15,kind:'heal'},'dano'),'magia_cura');
 });
 
-test('as faixas e efeitos fornecidos têm origem local e fallback MP3',async()=>{
-  for(const [group,count] of [['musicas',2],['sfx',41]] as const){
+test('as faixas e efeitos locais têm fallback MP3',async()=>{
+  for(const [group,count] of [['musicas',2],['sfx',43]] as const){
     const directory=new URL('../client/audio/'+group+'/',import.meta.url);
     const files=await readdir(directory);
     const originals=files.filter(file=>file.endsWith('.ogg'));
@@ -167,4 +167,7 @@ test('as faixas e efeitos fornecidos têm origem local e fallback MP3',async()=>
       assert.ok(fallback.subarray(0,3).toString()==='ID3'||fallback[0]===0xff);
     }
   }
+  assert.deepEqual(championAttackSound(newPlayer('Ayla','arqueiro',true),'special'),{
+    release:['furia_arqueiro_voo'],impact:'furia_arqueiro_impacto',
+  });
 });

@@ -14,10 +14,15 @@ export function preloadFury(role:Class){
   return loaded;
 }
 
-export function animateFury(stage:Element,role:Class,targets:Element[]){
-  let cue=()=>{};
-  const impact=new Promise<void>(resolve=>{cue=resolve;});
-  const finished=(async()=>{
+export function animateFury(stage:Element,role:Class,targets:Element[],
+  impact:()=>void,progress:(ratio:number)=>void){
+  let impacted=false;
+  const cue=()=>{
+    if(impacted) return;
+    impacted=true;
+    impact();
+  };
+  return (async()=>{
     if(!targets.length) return;
     const image=await preloadFury(role);
     if(!stage.isConnected||document.hidden) return;
@@ -40,20 +45,31 @@ export function animateFury(stage:Element,role:Class,targets:Element[]){
     try{
       await new Promise<void>(resolve=>{
         const timeout=window.setTimeout(resolve,data.frames*data.intervalMs+150);
+        const total=data.frames*data.intervalMs;
+        const impactAt=data.impactFrame*data.intervalMs;
         const draw=(time:number)=>{
           if(!effect.isConnected) return;
-          const frame=Math.min(data.frames-1,Math.floor((time-started)/data.intervalMs));
-          if(!stage.isConnected){clearTimeout(timeout);resolve();return;}
+          const elapsed=time-started;
+          const frame=Math.min(data.frames-1,Math.floor(elapsed/data.intervalMs));
           ctx.clearRect(0,0,effect.width,effect.height);
+          ctx.globalAlpha=Math.min(1,Math.max(0,(total-elapsed)/200));
           ctx.drawImage(image,frame%data.columns*effect.width,Math.floor(frame/data.columns)*effect.height,
             effect.width,effect.height,0,0,effect.width,effect.height);
-          if(frame>=data.impactFrame) cue();
-          if(frame===data.frames-1){clearTimeout(timeout);resolve();}
+          if(elapsed>=impactAt){
+            cue();
+            progress(Math.min(1,(elapsed-impactAt)/(total-impactAt)));
+          }
+          if(elapsed>=total){clearTimeout(timeout);resolve();}
           else requestAnimationFrame(draw);
         };
         requestAnimationFrame(draw);
       });
-    }finally{effect.remove();}
-  })().catch(()=>{ /* An unavailable sprite still releases the impact feedback. */ }).finally(()=>cue());
-  return {impact,finished};
+    }finally{
+      progress(1);
+      effect.remove();
+    }
+  })().catch(()=>{ /* An unavailable sprite still releases the impact feedback. */ }).finally(()=>{
+    cue();
+    progress(1);
+  });
 }

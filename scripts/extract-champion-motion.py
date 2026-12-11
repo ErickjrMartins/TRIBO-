@@ -11,6 +11,7 @@ from scipy import ndimage
 source = Path(sys.argv[1])
 output = Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)
+only_fury = '--fury-only' in sys.argv[3:]
 champions = {
     'arqueiro-f': ('ARQUEIRA MOVIMENTO.mp4', 'arqueira parada respeirando.mp4', 'right'),
     'arqueiro': ('arqueiro MOVIMENTO.mp4', 'arqueiro parado.mp4', 'right'),
@@ -39,24 +40,39 @@ def key(rgb, effect=False):
     value = rgb.astype(np.int16)
     r, g, b = np.moveaxis(value, -1, 0)
     dominance = g - np.maximum(r, b)
-    green = (dominance > 23) & (g > 58) & (g > np.maximum(r, b) * 1.19)
-    matte = np.max(value, axis=-1) <= 16 if effect else np.zeros_like(green)
     if effect:
-        # The source clips sometimes contain a black strip on the outside edge.
-        seed = np.zeros_like(matte)
-        seed[0], seed[-1], seed[:, 0], seed[:, -1] = matte[0], matte[-1], matte[:, 0], matte[:, -1]
-        matte = ndimage.binary_propagation(seed, mask=matte)
-    opacity = np.where(green | matte, 0, 255).astype(np.uint8)
-    if not effect:
-        components, _ = ndimage.label(opacity > 0)
-        sizes = np.bincount(components.ravel())
-        sizes[0] = 0
-        main = np.argmax(sizes)
-        if not sizes[main]:
-            raise ValueError('Empty pose after chroma key')
-        opacity[components != main] = 0
-        value[..., 1] = np.minimum(g, np.maximum(r, b) + 20)
+        return fury_key(value, dominance)
+    green = (dominance > 23) & (g > 58) & (g > np.maximum(r, b) * 1.19)
+    opacity = np.where(green, 0, 255).astype(np.uint8)
+    components, _ = ndimage.label(opacity > 0)
+    sizes = np.bincount(components.ravel())
+    sizes[0] = 0
+    main = np.argmax(sizes)
+    if not sizes[main]:
+        raise ValueError('Empty pose after chroma key')
+    opacity[components != main] = 0
+    value[..., 1] = np.minimum(g, np.maximum(r, b) + 20)
     return Image.fromarray(np.dstack((value.astype(np.uint8), opacity)))
+
+def fury_key(rgb, green_dominance):
+    # Feather mixed chroma at the silhouette, retaining cyan lightning and golden sparks.
+    opacity = np.clip((24 - green_dominance) / 18, 0, 1)
+    dark = np.max(rgb, axis=-1) <= 26
+    seed = np.zeros_like(dark)
+    seed[0], seed[-1], seed[:, 0], seed[:, -1] = dark[0], dark[-1], dark[:, 0], dark[:, -1]
+    opacity[ndimage.binary_propagation(seed, mask=dark)] = 0
+    rgb[..., 1] -= np.maximum(0, green_dominance - 2)
+
+    # The camera cuts off projectiles and explosions at the source frame edges.
+    # Feather that rectangular crop before resampling it into the atlas.
+    height, width = opacity.shape
+    y, x = np.ogrid[:height, :width]
+    edge = np.minimum(np.minimum(x / (width * .065), (width - 1 - x) / (width * .065)),
+                      np.minimum(y / (height * .075), (height - 1 - y) / (height * .045)))
+    edge = np.clip(edge, 0, 1)
+    mask = np.uint8(np.around(255 * opacity * edge * edge * (3 - 2 * edge)))
+    rgb[mask == 0] = 0
+    return Image.fromarray(np.dstack((rgb.astype(np.uint8), mask)))
 
 def middle(rgb, index, solo):
     if solo:
@@ -78,8 +94,8 @@ def sheet(images, path, width, height, body, anchor):
         canvas.paste(image, (frame%columns*width+(width-image.width)//2, frame//columns*height+anchor-image.height))
     canvas.save(path, optimize=True)
 
-manifest = {'poses': {}, 'effects': {}}
-for hero, (run, idle, profile) in champions.items():
+manifest = json.loads((output / 'manifest.json').read_text()) if only_fury else {'poses': {}, 'effects': {}}
+for hero, (run, idle, profile) in ({} if only_fury else champions).items():
     for state, name in [('run', run), ('idle', idle)]:
         path = source / state / name
         rows = []

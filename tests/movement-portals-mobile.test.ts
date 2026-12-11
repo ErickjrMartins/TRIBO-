@@ -4,6 +4,7 @@ import {chromium,type Page} from 'playwright';
 import {home,spawns,type Player,type Point} from '../shared/game.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {worldPortal} from '../shared/regions.js';
+import {movement} from '../shared/movement.js';
 
 const base=process.env.TRIBO_TEST_URL;
 const requestIs=(action:string)=>(reply:{url():string;request():{postDataJSON():{action:string}}})=>
@@ -47,7 +48,7 @@ test('um chefão distante aguarda a caminhada, pode ser cancelado e abre a confi
       return reply.json();
     },{x:bossPoint.x-7,y:bossPoint.y});
     assert.ok(request.result.path.length);
-    await page.waitForTimeout(request.result.path.length*105+45);
+    await page.waitForTimeout(request.result.path.length*movement.tileMs+45);
     await page.reload();
     await canvas.waitFor();
     const origin=(await savedPlayer(page)).pos;

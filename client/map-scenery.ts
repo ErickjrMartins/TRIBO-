@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type {Point} from '../shared/game.js';
 import {outdoorTile as tile} from '../shared/map-scale.js';
-import {propBase,scenery,sceneryPixel,villageProps,type MapProp} from '../shared/map-scenery.js';
+import {constructionFrame,propContact,scenery,sceneryPixel,villageProps,type MapProp} from '../shared/map-scenery.js';
 import {areaAt,bridge,freixoSurface,trees,walls} from '../shared/world-map.js';
 import {regionAt} from '../shared/regions.js';
 import {reducedEffects} from './visual-effects.js';
@@ -24,19 +24,26 @@ export const mapLabel=(scene:Phaser.Scene,point:Point,label:string)=>{
 };
 
 export function mapProp(scene:Phaser.Scene,prop:MapProp){
-  const {x,y}=sceneryPixel(propBase(prop));
+  const {x,y}=propContact(prop);
   const height=scenery[prop.art].height;
-  const display=scene.add.image(x,y,'scenery/'+prop.art).setOrigin(.5,1).setDepth(y);
+  const key='scenery/'+prop.art;
+  const contact=constructionFrame(prop.art);
+  const texture=scene.textures.get(key);
+  if(contact&&!texture.has('building')) texture.add('building',0,0,0,contact.width,contact.base);
+  const origin=contact?.door??.5;
+  const display=scene.add.image(x,y,key,contact?'building':undefined).setOrigin(origin,1).setDepth(y);
   display.setScale(height/display.height);
   if(prop.tint!==undefined) display.setTint(prop.tint);
-  const shade=scene.add.ellipse(x,y-2,display.displayWidth*.88,Math.min(23,height*.24),0x142016,.40)
+  const shadowX=x+(.5-origin)*display.displayWidth;
+  const shade=scene.add.ellipse(shadowX,y-3,display.displayWidth*.88,Math.min(22,height*.22),0x142016,.40)
     .setDepth(shadowDepth);
   return {display,shade};
 }
 
 export function roofAlpha(sprite:Phaser.GameObjects.Image,hero?:Point){
+  const center=sprite.x+(.5-sprite.originX)*sprite.displayWidth;
   return hero&&hero.y<sprite.y-8&&hero.y>=sprite.y-sprite.displayHeight*.74&&
-    Math.abs(hero.x-sprite.x)<sprite.displayWidth*.37?.42:1;
+    Math.abs(hero.x-center)<sprite.displayWidth*.37?.42:1;
 }
 
 const colors={

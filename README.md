@@ -69,7 +69,7 @@ Use `TRIBO_SOCIAL_URL` para executar o teste multiplayer com Chromium contra um 
 
 ## Jogar no Windows
 
-Baixe o ZIP [TRIBO-Windows-Experiencia-x64.zip](https://media.githubusercontent.com/media/ErickjrMartins/TRIBO-/c632daeed4cb5b2ac2bc9b22b884e7d4649d9221/TRIBO-Windows-Experiencia-x64.zip), escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e inclui os componentes do jogo para funcionar offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`.
+Entre no GitHub com uma conta que tenha acesso ao repositório. Na página do pacote, clique em **Download raw file**. No Windows, escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e funciona offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`. [Baixar TRIBO-Windows-RC2-x64.zip](https://github.com/ErickjrMartins/TRIBO-/blob/ef7dd4a3f294a97b2af23768c4304ccefe49ecf4/TRIBO-Windows-RC2-x64.zip)
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -112,3 +112,17 @@ Os quatro cajados lendários exigem mago de nível 50. Eles custam de 8.500 a 15
 ## Jornada do campeão
 
 O **Menu → Jornada do campeão** reúne conquistas, títulos, baús e metas semanais. Para ativar o Festival da Vila do Freixo em um ambiente de teste, defina `TRIBO_FREIXO_FESTIVAL_START` no servidor com uma data UTC no formato `AAAA-MM-DD`. O objetivo fica disponível por sete dias. Baús concluídos continuam disponíveis depois do evento. Veja o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).
+
+## Candidata 1.0.0-rc.2
+
+No PC, use **WASD** ou as setas para correr, clique no chão para navegar e pressione **Esc** para cancelar a rota. No celular, toque no destino e use dois dedos para o zoom. A velocidade é a mesma nos três controles e o movimento por tecla mantém a corrida entre os trechos.
+
+Em batalha, **Itens** abre um painel compacto à direita do campeão. Na Fúria, a vida dos alvos baixa a partir do impacto e os adversários sobreviventes agem depois do último quadro. A **Chuva Mortal** tem sons próprios para as flechas no ar e os impactos no chão.
+
+Para executar o build web, use Node.js 24, `npm ci`, `npm run build` e `npm start`. Em homologação, sirva o cliente e a API pela mesma origem HTTPS. Configure `PORT`, `TRIBO_HOST`, o caminho privado de `TRIBO_DB` e, quando aplicável, as três variáveis do Supabase descritas acima. Os logs do servidor local do pacote Windows ficam em `%LOCALAPPDATA%\TRIBO\servidor.log`.
+
+No Android, abra o endereço HTTPS no Chrome e use **Instalar app** ou **Adicionar à tela inicial**, conforme a versão do navegador. O manifesto está em `/tribo.webmanifest`. O modo instalado usa a mesma API do jogo. O projeto ainda precisa de uma origem de homologação e aparelhos físicos para validar a instalação. A geração de APK/AAB exige preparar o empacotamento nativo ou uma Trusted Web Activity, configurar assinatura e validar a origem HTTPS.
+
+Para atualizar o Windows, feche o jogo e finalize o processo **Node.js** do TRIBO se o servidor antigo continuar aberto. Copie a pasta `%LOCALAPPDATA%\TRIBO` para guardar o progresso antes da atualização. Extraia o ZIP novo em uma pasta separada e abra **Jogar TRIBO.exe**. Para voltar à versão anterior, encerre a nova, preserve uma cópia dos dados atuais e abra o executável anterior com o backup correspondente. Nunca altere diretamente o banco de produção para testar uma atualização.
+
+A [auditoria final](TRIBO_FINAL_AUDIT.md) reúne os testes, as evidências de navegador e os limites da candidata.

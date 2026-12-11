@@ -8,7 +8,8 @@ import 'dotenv/config';
 import {createSocial} from './social.js';
 import {SocialConflict,type Save} from './social-store.js';
 import express from 'express';
-import {createHash,randomBytes,randomUUID,scryptSync,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,randomUUID,scrypt,timingSafeEqual} from 'node:crypto';
+import {promisify} from 'node:util';
 import {mkdirSync, readFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
@@ -19,6 +20,7 @@ import {inventoryState} from './inventory.js';
 import {migrateLearnedSkills} from '../shared/skills.js';
 import {insist, migratePlayerMap, newPlayer} from './rules.js';
 import {festival} from './journey.js';
+import application from '../package.json' with {type:'json'};
 
 const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
 const online=Boolean(SUPABASE_URL&&SUPABASE_PUBLIC_KEY&&DATABASE_URL);
@@ -60,10 +62,22 @@ async function load(owner:string):Promise<Save|null>{
   return save?hydrate(save):null;
 }
 const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
+const passwordProof=promisify(scrypt);
+const internalError=(error:unknown)=>error instanceof TypeError||error instanceof RangeError||
+  (error instanceof Error&&'code' in error);
 const api=express();
 api.disable('x-powered-by');
+api.use('/api',(_req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  next();
+});
+api.use((_req,res,next)=>{
+  res.set('X-Content-Type-Options','nosniff');
+  res.set('Referrer-Policy','same-origin');
+  next();
+});
 api.use(express.json({limit:'8kb'}));
-api.get('/api/config',(_req,res)=>{res.json({online,multiplayer,festival,game:'tribo',windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
+api.get('/api/config',(_req,res)=>{res.json({online,multiplayer,festival,game:'tribo',version:application.version,windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
 const attempts=new Map<string,{count:number;until:number}>();
 const cleanup=setInterval(()=>{
   for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);
@@ -92,19 +106,23 @@ api.post('/api/auth/:mode',async(req,res)=>{
     return;
   }
   const db=sqlite!;
+  let owner:string;
   if(mode==='register'){
     const salt=randomBytes(16).toString('hex');
-    const hash=scryptSync(password,salt,64).toString('hex');
-    const added=db.prepare('INSERT OR IGNORE INTO accounts VALUES(?,?,?,?)').run(randomBytes(16).toString('hex'),email,salt,hash);
+    const hash=(await passwordProof(password,salt,64) as Buffer).toString('hex');
+    owner=randomBytes(16).toString('hex');
+    const added=db.prepare('INSERT OR IGNORE INTO accounts VALUES(?,?,?,?)').run(owner,email,salt,hash);
     if(!added.changes){res.status(409).json({error:'Já existe uma conta com este e-mail.'});return;}
-  }
-  const account=db.prepare('SELECT * FROM accounts WHERE email=?').get(email);
-  const proof=scryptSync(password,String(account?.salt??'fallback'),64);
-  if(!account||!timingSafeEqual(proof,Buffer.from(String(account.hash),'hex'))){
-    res.status(401).json({error:'E-mail ou senha inválidos.'});return;
+  }else{
+    const account=db.prepare('SELECT owner,salt,hash FROM accounts WHERE email=?').get(email);
+    const proof=await passwordProof(password,String(account?.salt??'fallback'),64) as Buffer;
+    if(!account||!timingSafeEqual(proof,Buffer.from(String(account.hash),'hex'))){
+      res.status(401).json({error:'E-mail ou senha inválidos.'});return;
+    }
+    owner=String(account.owner);
   }
   const token=randomBytes(32).toString('hex');
-  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(tokenHash(token),String(account.owner),Date.now()+7*86400_000);
+  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(tokenHash(token),owner,Date.now()+7*86400_000);
   res.json({token});
 });
 api.use('/api/player',async(req,res,next)=>{
@@ -133,7 +151,7 @@ api.get('/api/player/multiplayer',async(req,res)=>{
   if(!social){res.status(503).json({error:'Conecte-se a um servidor multiplayer para usar este menu.'});return;}
   try{
     res.json({social:await social.read(res.locals.owner,req.query),serverNow:Date.now()});
-  }catch(error){res.status(400).json({error:(error as Error).message});}
+  }catch(error){if(internalError(error)) throw error;res.status(400).json({error:(error as Error).message});}
 });
 api.post('/api/player/multiplayer',async(req,res)=>{
   if(!social){res.status(503).json({error:'Conecte-se a um servidor multiplayer para usar este menu.'});return;}
@@ -141,6 +159,7 @@ api.post('/api/player/multiplayer',async(req,res)=>{
   try{
     res.json({social:await social.action(res.locals.owner,req.body),serverNow:Date.now()});
   }catch(error){
+    if(internalError(error)) throw error;
     res.status(error instanceof SocialConflict?409:400).json({error:(error as Error).message});
   }
 });
@@ -179,7 +198,7 @@ api.post('/api/player/action',async(req,res)=>{
       insist(req.body.action!=='expeditionFight','Confirme esta batalha com a sua equipe.');
     }
     result=applyTimedAction(save.state,req.body);
-  }catch(error){res.status(400).json({error:(error as Error).message});return;}
+  }catch(error){if(internalError(error)) throw error;res.status(400).json({error:(error as Error).message});return;}
   const raw=JSON.stringify(save.state);
   const updated=postgres?
     (await postgres.query('UPDATE characters SET state=$1,revision=revision+1 WHERE owner=$2 AND revision=$3',[raw,owner,save.revision])).rowCount:
@@ -194,7 +213,7 @@ const handleError:express.ErrorRequestHandler=(error,_req,res,_next)=>{
     res.status(error.status).json({error:'Corpo da requisição inválido.'});
     return;
   }
-  console.error('Falha no servidor:',error.message);
+  console.error('Falha no servidor:',error.name??'Erro',typeof error.code==='string'?error.code:'');
   res.status(500).json({error:'O servidor encontrou um erro. Tente novamente.'});
 };
 api.use(handleError);

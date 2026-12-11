@@ -4,3 +4,4 @@ CREATE TABLE IF NOT EXISTS characters (
   state jsonb NOT NULL
 );
 ALTER TABLE characters ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON characters FROM PUBLIC;

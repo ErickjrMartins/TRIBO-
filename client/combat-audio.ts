@@ -41,7 +41,7 @@ export function championAttackSound(p:Pick<Player,'items'|'equipped'|'class'>,ac
   const skill=action==='skill'&&skillIndex!==undefined?skillsFor[p.class][skillIndex]:undefined;
   if(isFuryAction(p.class,action,skillIndex)){
     if(p.class==='mago') return pair('furia',fire.impact,'magia_fogo');
-    if(p.class==='arqueiro') return pair('furia',bow.impact,'flecha_voo');
+    if(p.class==='arqueiro') return pair('furia_arqueiro_voo','furia_arqueiro_impacto');
     return pair('furia','pedra_impacto','espada_corte');
   }
   if(p.class==='mago') return skill&&mageSkills[skill.id]||arcane;
