@@ -69,7 +69,17 @@ test('conta nova, WASD e setas, cancelamento, janelas, clique, pouso nas oito ho
     await page.keyboard.down('KeyD');
     assert.ok((await first).ok());
     await page.locator('#world[data-pose=walk_right]').waitFor();
-    await page.waitForTimeout(150);
+    const idleTransitions=await board.evaluateHandle(element=>{
+      const result={count:0};
+      new MutationObserver(()=>{
+        if(element.getAttribute('data-pose')==='idle_right') result.count++;
+      }).observe(element,{attributes:true,attributeFilter:['data-pose']});
+      return result;
+    });
+    await page.waitForTimeout(1120);
+    assert.ok((await player(page)).pos.x>=home.x+5);
+    assert.equal((await idleTransitions.jsonValue()).count,0);
+    await idleTransitions.dispose();
     const stop=action(page,'stopWalk');
     await page.keyboard.up('KeyD');
     assert.ok((await stop).ok());
@@ -266,6 +276,15 @@ test('mapa, mochila, chat e arena em resoluções de PC, tablet e Android emulad
           const mana=shield.parentElement!.querySelector('.mp')!;
           return shield.getBoundingClientRect().top>=mana.getBoundingClientRect().bottom;
         }));
+        await page.getByRole('button',{name:'Itens',exact:true}).click();
+        await within(page,'#modal[open].battle-items');
+        assert.ok(await page.locator('#modal').evaluate(panel=>{
+          const box=panel.getBoundingClientRect();
+          const fighter=document.querySelector('#battle .hero .fighter-body')!.getBoundingClientRect();
+          const arena=document.querySelector('#battle')!.getBoundingClientRect();
+          return box.left>=fighter.right&&box.width<arena.width/2&&box.height<arena.height/2;
+        }));
+        await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
       }
       if(page===mobile){
         await page.setViewportSize({width:800,height:360});

@@ -939,34 +939,46 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
         const effects=await arena.locator('.battle-stage').evaluateHandle((stage,special)=>{
           const top=stage.getBoundingClientRect().top;
           const feet=[...stage.querySelectorAll('.foe:not(.defeated) .fighter-body')].map(body=>body.getBoundingClientRect().bottom-top);
-          const trace={landings:[] as number[],feet,outgoing:0,lifeAtImpact:[] as number[],defeatedHits:0};
+          const trace={landings:[] as number[],feet,outgoing:0,lifeDuring:[] as number[],defeatedHits:0,incoming:0,
+            premature:0};
           const observer=new MutationObserver(records=>{
             for(const record of records){
+              if(record.type==='attributes'&&stage.querySelector('.fury-sequence')){
+                const bar=record.target as HTMLProgressElement;
+                if(bar.matches('.foe .hp progress')) trace.lifeDuring.push(Number(bar.dataset.current));
+              }
               for(const node of record.addedNodes){
                 if(!(node instanceof HTMLElement)) continue;
+                if(node.matches('.damage-number.incoming')){
+                  trace.incoming++;
+                  if(stage.querySelector('.fury-sequence')) trace.premature++;
+                }
                 if(node.matches('.fury-sequence[data-fury="'+special+'"]')&&node.getBoundingClientRect().width)
                   trace.landings.push(parseFloat(node.style.top));
                 if(node.matches('.damage-number.outgoing')){
                   trace.outgoing++;
-                  const health=node.closest('.foe')?.querySelector<HTMLProgressElement>('.hp progress');
-                  if(health) trace.lifeAtImpact.push(Number(health.dataset.current));
                   if(node.closest('.foe.defeated')) trace.defeatedHits++;
                 }
               }
             }
           });
-          observer.observe(stage,{childList:true,subtree:true});
+          observer.observe(stage,{childList:true,subtree:true,attributes:true,attributeFilter:['data-current']});
           return trace;
         },role);
+        const volleyAudio=role==='arqueiro'?['voo','impacto'].map(phase=>page.waitForResponse(response=>
+          response.url().includes('/assets/furia_arqueiro_'+phase+'-'))):[];
         if(hasTouch) await orb.tap();
         else await orb.click();
         await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
-        const {landings,feet,outgoing,lifeAtImpact,defeatedHits}=await effects.jsonValue();
+        for(const response of await Promise.all(volleyAudio)) assert.ok(response.ok());
+        const {landings,feet,outgoing,lifeDuring,defeatedHits,incoming,premature}=await effects.jsonValue();
         await effects.dispose();
         assert.equal(landings.length,1);
         assert.ok(Math.abs(landings[0]-Math.max(...feet))<1);
         assert.equal(outgoing,3);
-        assert.ok(lifeAtImpact.length===3&&lifeAtImpact.every(value=>value<1500));
+        assert.ok(new Set(lifeDuring.filter(value=>value<1500)).size>=4);
+        assert.ok(incoming>0);
+        assert.equal(premature,0);
         assert.equal(defeatedHits,0);
         if(role==='mago'){
           assert.equal(await arena.locator('.burn-status[aria-label="Em chamas · 3 turnos"]').count(),3);

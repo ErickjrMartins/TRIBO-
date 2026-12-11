@@ -3,8 +3,8 @@ import {regionAt} from './regions.js';
 import {spawnPosition} from './spawn-locations.js';
 import {route} from './world-map.js';
 
-export const movement={tileMs:105,interactionTiles:1,frames:6,frameMs:125,keyboardTiles:3} as const;
-export type Walking={path:Point[];startedAt:number};
+export const movement={tileMs:150,interactionTiles:1,frames:6,frameMs:125,keyboardTiles:4,keyboardLead:2} as const;
+export type Walking={path:Point[];startedAt:number;keyboard?:Direction};
 export type Direction='up'|'down'|'left'|'right';
 export const directionOffsets={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}} as const;
 export const isDirection=(value:unknown):value is Direction=>typeof value==='string'&&Object.hasOwn(directionOffsets,value);

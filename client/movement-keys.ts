@@ -93,14 +93,17 @@ export function movementKeys(actions:Actions){
   window.addEventListener('keyup',release);
   window.addEventListener('blur',()=>{pointer=undefined;clear(true);});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pointer=undefined;clear(true);}});
-  return {
-    arrived(){
-      if(!pathOwned||!direction()||!actions.active()) return false;
-      if(pending) return true;
-      requested=direction();
+  function continueWalking(){
+    const next=direction();
+    if(!pathOwned||!next||!actions.active()) return false;
+    if(!pending){
+      requested=next;
       void pump();
-      return true;
-    },
+    }
+    return true;
+  }
+  return {
+    continueWalking,
     pointer(walk:()=>void){
       if(pathOwned||pending||stopPending||requested){
         clear(false);

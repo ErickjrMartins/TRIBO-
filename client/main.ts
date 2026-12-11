@@ -242,10 +242,11 @@ function inform(message:string){
   const battleLog=arena.querySelector('.battle-log');
   if(battleLog) battleLog.textContent=message;
 }
-function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:number,potions?:number){
+function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:number,potions?:number,layout?:'battle-items'){
   keyboard.clear(true);
   serviceArrival=undefined;
   if(modal.open) modal.close();
+  modal.classList.toggle('battle-items',layout==='battle-items');
   const heading=text('h2',title);
   heading.id='dialog-title';
   const close=button(closeLabel,()=>modal.close(),'secondary dialog-close');
@@ -262,9 +263,20 @@ function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:nu
   body.append(...content);
   modal.setAttribute('aria-labelledby',heading.id);
   modal.replaceChildren(header,body);
+  if(layout==='battle-items') positionBattleItems();
   modal.showModal();
   body.scrollTop=0;
 }
+function positionBattleItems(){
+  if(!modal.classList.contains('battle-items')) return;
+  const battle=arena.getBoundingClientRect();
+  const actions=arena.querySelector('.battle-actions')?.getBoundingClientRect();
+  if(!actions) return;
+  modal.style.setProperty('--items-right',Math.max(9,window.innerWidth-battle.right+9)+'px');
+  modal.style.setProperty('--items-bottom',Math.max(9,window.innerHeight-actions.top+7)+'px');
+  modal.style.setProperty('--items-width',Math.floor(battle.width*.46)+'px');
+}
+window.addEventListener('resize',positionBattleItems);
 async function run(action:()=>Promise<void>){
   if(working) return;
   working=true;
@@ -1980,9 +1992,9 @@ const potionAction=(action:string)=>['useSupply','potion','manaPotion','drinkBoo
 function playRelease(release:readonly Sound[]){
   release.forEach((sound,index)=>gameAudio.play(sound,index===0?.83:.55));
 }
-function playImpact(event:TurnFeedback,impact:Sound){
+function playImpact(event:TurnFeedback,impact:Sound,playBase=true){
   const sound=impactSound(event,impact);
-  gameAudio.play(sound,.88);
+  if(playBase) gameAudio.play(sound,.88);
   if(event.critical) gameAudio.play('critico',.42);
   else if(event.target==='hero'&&event.kind==='hit'&&!event.blocked&&sound!=='dano') gameAudio.play('dano',.22);
 }
@@ -2008,6 +2020,28 @@ function onAnimationCue(element:Element,animation:Animation,at:number,play:()=>v
   };
   frame();
 }
+function animateDamageNumber(target:Element,event:TurnFeedback,delay:number,reduced:boolean){
+  const label=event.kind==='miss'?'Esquivou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR')+
+    (event.resource==='mp'?' MP':event.blocked?' · Bloqueio':'');
+  const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
+    (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:'')+
+    (event.resource==='mp'?' mana-recovery':event.blocked?' blocked':''));
+  if(event.resource==='mp') floating.setAttribute('aria-label','Mana recuperada '+event.amount);
+  if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
+  if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
+  if(event.effect==='bleed') floating.setAttribute('aria-label','Dano de sangramento '+event.amount);
+  if(event.effect==='poison') floating.setAttribute('aria-label','Dano de veneno '+event.amount);
+  target.append(floating);
+  if(!reduced&&event.kind==='hit'){
+    target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
+      {duration:165,delay:60+delay});
+  }
+  const number=floating.animate([
+    {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
+    {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
+  ],{duration:reduced?260:575,delay,fill:'both'});
+  return {number,finished:number.finished.catch(()=>{}).finally(()=>floating.remove())};
+}
 async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true,
   remoteRole?:Class,remoteBody?:Element,versusChampion=false){
   const stage=arena.querySelector('.battle-stage');
@@ -2026,27 +2060,14 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   if(!remoteRole) battlePose(stage,rage?'fury':action==='attack'?'attack':action==='skill'?'skill':
     feedback.some(event=>event.target==='hero'&&event.kind==='hit')?'hit':'battle-idle');
   const release=()=>{if(heroSound) playRelease(heroSound.release);};
-  const contact=(event:TurnFeedback,sound:Sound)=>{
-    playImpact(event,sound);
+  const contact=(event:TurnFeedback,sound:Sound,playBase=true)=>{
+    playImpact(event,sound,playBase);
     const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     const effect=feedbackEffect(event,sound);
     if(target&&effect) burst(target,effect);
   };
   const heroImpact=(event:TurnFeedback)=>{if(heroSound) contact(event,heroSound.impact);};
   const heard=new Set<TurnFeedback>();
-  const projectileImpact=()=>{
-    for(const event of hitEvents){
-      heroImpact(event);
-      heard.add(event);
-    }
-  };
-  const showFuryDamage=(event:TurnFeedback)=>{
-    if(event.kind!=='hit'||event.effect) return;
-    const target=event.target==='hero'?heroBody:foeBody(event.enemy);
-    const local=target?.parentElement?.querySelector<HTMLProgressElement>('.hp progress');
-    const meter=local??(event.target==='foe'?arena.querySelector<HTMLProgressElement>('.boss-health progress'):null);
-    if(meter) setMeterValue(meter,Math.max(0,Number(meter.dataset.current)-event.amount));
-  };
   const physical=!reduced&&!rage&&!remoteRole&&offensive&&player&&player.class!=='mago'
     ?await animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
     :undefined;
@@ -2056,20 +2077,45 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     const caster=remoteBody??heroBody;
     if(caster) burst(caster,'furia');
   }
-  if(!reduced&&rage&&role){
-    const targets=versusChampion?(heroBody?[heroBody]:[]):[...new Set(hitEvents.map(event=>foeBody(event.enemy)))]
-      .filter((element):element is Element=>Boolean(element));
-    if(!targets.length&&!versusChampion){const enemy=foeBody();if(enemy) targets.push(enemy);}
-    const fury=animateFury(stage,role,targets);
-    animations.push(fury.finished);
-    await fury.impact;
-    if(stage.isConnected){
-      for(const event of versusChampion?feedback.filter(entry=>entry.target==='hero'):hitEvents) showFuryDamage(event);
-      projectileImpact();
-      if(versusChampion&&heroSound) for(const event of feedback.filter(e=>e.target==='hero'&&!e.effect)){
-        heroImpact(event);heard.add(event);
+  if(rage&&role){
+    const strikes=versusChampion?feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect):hitEvents;
+    const targets=new Set<Element>();
+    const meters=new Map<HTMLProgressElement,{start:number;damage:number}>();
+    for(const event of strikes){
+      const target=event.target==='hero'?heroBody:foeBody(event.enemy);
+      if(target) targets.add(target);
+      if(event.kind!=='hit') continue;
+      const bar=target?.parentElement?.querySelector<HTMLProgressElement>('.hp progress')??
+        (event.target==='foe'?arena.querySelector<HTMLProgressElement>('.boss-health progress'):null);
+      if(bar){
+        const meter=meters.get(bar)??{start:bar.value,damage:0};
+        meter.damage+=event.amount;
+        meters.set(bar,meter);
       }
     }
+    const impact=()=>{
+      if(!stage.isConnected) return;
+      const volley=role==='arqueiro';
+      if(volley&&heroSound) gameAudio.play(heroSound.impact,.88);
+      for(const event of strikes){
+        const target=event.target==='hero'?heroBody:foeBody(event.enemy);
+        if(target) animations.push(animateDamageNumber(target,event,0,reduced).finished);
+        if(heroSound){
+          contact(event,heroSound.impact,!volley||event.kind==='miss'||Boolean(event.blocked));
+        }
+        heard.add(event);
+      }
+    };
+    const progress=(ratio:number)=>{
+      for(const [bar,{start,damage}] of meters){
+        const value=Math.max(0,start-damage*ratio);
+        const rounded=Math.ceil(value);
+        if(Number(bar.dataset.current)!==rounded) setMeterValue(bar,rounded);
+        bar.value=value;
+      }
+    };
+    if(reduced){impact();progress(1);}
+    else await animateFury(stage,role,[...targets],impact,progress);
   }else if(!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
     const element=projectileFor(heroSound.impact);
     await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
@@ -2080,7 +2126,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const projectileInMotion=!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
   const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event));
   const strikes=feedback.length-retaliation.length;
-  const retaliationDelay=physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
+  const retaliationDelay=rage?0:physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
   const animatedCounters=new Set<TurnFeedback>();
   if(bossEnraged){
     gameAudio.play('furia',.65);
@@ -2103,6 +2149,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     animations.push(motion.finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
+    if(rage&&heard.has(event)) continue;
     const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     if(!target) continue;
     const hitIndex=hitEvents.indexOf(event);
@@ -2111,25 +2158,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       counterIndex>=0&&!reduced?retaliationDelay+counterIndex*125+84:
       physical?retaliationDelay:
       rage&&event.target==='foe'?(event.effect?140:20):index*115;
-    const label=event.kind==='miss'?'Esquivou':(event.kind==='heal'?'+':'')+event.amount.toLocaleString('pt-BR')+
-      (event.resource==='mp'?' MP':event.blocked?' · Bloqueio':'');
-    const floating=text('span',label,'damage-number '+(event.target==='hero'?'incoming':'outgoing')+
-      (event.critical?' critical':'')+(event.kind==='hit'?'':' '+event.kind)+(event.effect?' periodic-damage '+event.effect:'')+
-      (event.resource==='mp'?' mana-recovery':event.blocked?' blocked':''));
-    if(event.resource==='mp') floating.setAttribute('aria-label','Mana recuperada '+event.amount);
-    if(event.critical) floating.setAttribute('aria-label','Dano crítico '+event.amount);
-    if(event.effect==='burn') floating.setAttribute('aria-label','Dano de queimadura '+event.amount);
-    if(event.effect==='bleed') floating.setAttribute('aria-label','Dano de sangramento '+event.amount);
-    if(event.effect==='poison') floating.setAttribute('aria-label','Dano de veneno '+event.amount);
-    target.append(floating);
-    if(!reduced&&event.kind==='hit'){
-      target.animate([{filter:'brightness(1)'},{filter:'brightness(1.55)'},{filter:'brightness(1)'}],
-        {duration:165,delay:60+delay});
-    }
-    const number=floating.animate([
-      {transform:'translate(-50%, 6px)',opacity:0},{opacity:1,offset:.23},
-      {transform:reduced?'translate(-50%, 6px)':'translate(-50%, -30px)',opacity:0},
-    ],{duration:reduced?260:575,delay,fill:'both'});
+    const {number,finished}=animateDamageNumber(target,event,delay,reduced);
     if(event.kind==='heal'&&event.target==='hero'&&potionAction(action)){
       onAnimationCue(target,number,delay,()=>{
         const effect=feedbackEffect(event,'pocao');
@@ -2147,7 +2176,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         }
       });
     }
-    animations.push(number.finished.catch(()=>{}).finally(()=>floating.remove()));
+    animations.push(finished);
   }
   await Promise.all(animations);
   if(stage.isConnected&&!remoteRole) battlePose(stage,'battle-idle');
@@ -2333,7 +2362,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
         option.append(text('small',' · '+supplies[key].short));
         return [option];
       });
-      show('Itens',choices.length?choices:[text('p','A mochila está sem consumíveis.')]);
+      show('Itens',choices.length?choices:[text('p','A mochila está sem consumíveis.')],undefined,undefined,undefined,'battle-items');
     }),'potion'),
     battleButton('Fugir','➜',()=>void act('flee')),
   );
@@ -2582,8 +2611,9 @@ function render(path:Point[]=[]){
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
     scene.onWalk=moving=>{
       board.dataset.walking=String(moving);
-      if(!moving&&!keyboard.arrived()) void syncArrival();
+      if(!moving&&!keyboard.continueWalking()) void syncArrival();
     };
+    scene.onWalkSoon=()=>keyboard.continueWalking();
     scene.onMapSelection=select=>keyboard.pointer(select);
     scene.onPose=(pose,frame)=>{
       board.dataset.pose=pose;

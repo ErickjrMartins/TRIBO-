@@ -10,7 +10,7 @@ export function advanceWalking(p:Player,now:number){
   if(arrived<=0) return;
   const completed=walking.path.slice(0,arrived);
   const path=walking.path.slice(arrived);
-  if(path.length) p.walking={path,startedAt:walking.startedAt+arrived*movement.tileMs};
+  if(path.length) p.walking={...walking,path,startedAt:walking.startedAt+arrived*movement.tileMs};
   else delete p.walking;
   const destination=completed[completed.length-1];
   return apply(p,{action:'move',...destination},undefined,now,completed);
@@ -24,9 +24,13 @@ export function applyTimedAction(p:Player,input:Record<string,unknown>,now=Date.
     const {x,y,approach}=input;
     const run=p.dungeon?.run;
     let path:Point[];
+    let startedAt=now;
+    let keyboard;
     if(input.action==='moveDirection'){
       insist(isDirection(input.direction),'Direção inválida.');
-      const offset=directionOffsets[input.direction];
+      keyboard=input.direction;
+      if(p.walking?.keyboard===keyboard) startedAt=p.walking.startedAt;
+      const offset=directionOffsets[keyboard];
       const origin=run?.pos??p.pos;
       path=[];
       for(let tiles=1;tiles<=movement.keyboardTiles;tiles++){
@@ -47,7 +51,7 @@ export function applyTimedAction(p:Player,input:Record<string,unknown>,now=Date.
       delete p.walking;
       return {path:[],events,outcome:'',feedback:[]};
     }
-    p.walking={path,startedAt:now};
+    p.walking={path,startedAt,keyboard};
     if(p.exploration?.pending) delete p.exploration.pending;
     return {path,events,outcome:'',feedback:[]};
   }

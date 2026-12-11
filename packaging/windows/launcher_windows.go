@@ -15,7 +15,7 @@ import (
 
 const firstPort = 31765
 const lastPort = 31815
-const buildID = "prompt-22-rc1"
+const buildID = "tribo-rc2-furia"
 
 var client = &http.Client{Timeout: 750 * time.Millisecond}
 var shellExecute = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")

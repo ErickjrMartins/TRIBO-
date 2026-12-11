@@ -1666,6 +1666,12 @@ A revisão aumenta a vida do Crocodilo do Musgo, da Barata Gigante de nível 8 e
 
 Na exploração em computador, WASD e setas movem o campeão a 105 ms por tile. A tecla mais recente determina o sentido. Ao soltar a última tecla, o servidor encerra a marcha no último tile alcançado. Clique e toque continuam selecionando destinos, NPCs, monstros e estabelecimentos. Uma nova forma de navegação substitui a rota em andamento. Esc cancela a marcha ou fecha o diálogo. Campos de digitação, batalha e janelas modais bloqueiam os comandos de exploração.
 
+### Ajustes de movimentação e combate da 1.0.0-rc.2
+
+O passo ocupa 150 ms por tile em teclado, clique e toque. Segurar WASD ou uma seta renova a rota antes de acabar, mantendo o tempo do passo em andamento e a animação de corrida. O servidor valida a direção, colisão e ritmo de cada trecho.
+
+Na Fúria, o dano calculado pelo servidor é exibido do quadro de impacto até o final da animação. Inimigos sobreviventes iniciam a resposta após o efeito. A Chuva Mortal usa um som de flechas no ar e uma sequência de explosões no chão. O painel de itens abre na lateral direita, com cabeçalho fixo e lista rolável acima das ações.
+
 A hospedaria usa o ponto onde a fachada toca o piso e abre a janela de descanso ao chegar à entrada. O ferreiro, o comércio e outras construções com fachada seguem a mesma lógica de contato. Em combate, as poses físicas usam o comprimento de referência do corpo do campeão e a posição dos pés. Projéteis, armas em movimento e explosões podem se estender para fora do quadro do ator. As habilidades conservam seus custos e o servidor aplica o efeito por turno.
 
 A candidata `1.0.0-rc.1` usa a mesma progressão e os mesmos saves. O modo de teste para Windows inclui o servidor e abre o jogo no navegador. Em Android, o cliente web pode ser instalado pelo navegador quando servido em HTTPS. A validação de lançamento continua condicionada aos ambientes físicos e remotos registrados na [auditoria final](TRIBO_FINAL_AUDIT.md).

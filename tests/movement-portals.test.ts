@@ -11,8 +11,7 @@ import {dungeonInfo,roomPoints} from '../shared/dungeons.js';
 import {strideOffset} from '../client/walking-art.js';
 
 test('os quatro sentidos e as seis fases mantêm a velocidade por tile e deslocam as pernas em oposição',()=>{
-  assert.equal(movement.tileMs,105);
-  assert.ok(1-65/movement.tileMs>.3&&1-65/movement.tileMs<.4);
+  assert.equal(movement.tileMs,150);
   assert.deepEqual([{x:0,y:-1},{x:0,y:1},{x:1,y:0},{x:-1,y:0}].map(direction=>directionBetween({x:0,y:0},direction)),
     ['up','down','right','left']);
   for(const profile of [true,false]){
@@ -141,4 +140,19 @@ test('WASD usa o mesmo relógio, troca uma rota em andamento e para antes de uma
   p.pos=wall;
   assert.deepEqual(applyTimedAction(p,{action:'moveDirection',direction:'up'},now).path,[]);
   assert.deepEqual(p.pos,wall);
+});
+
+test('a renovação do trajeto por teclado preserva o tempo do passo em andamento',()=>{
+  const p=newPlayer('Teclas','guerreiro',false);
+  const start=Date.UTC(2026,11,11);
+  const action={action:'moveDirection',direction:'right'};
+  const first=applyTimedAction(p,action,start);
+  const next=applyTimedAction(p,action,start+2*movement.tileMs+60);
+  assert.equal(p.walking?.startedAt,start+2*movement.tileMs);
+  assert.equal(next.path.length,movement.keyboardTiles);
+  assert.deepEqual(next.path.slice(0,2),first.path.slice(2));
+  advanceWalking(p,start+3*movement.tileMs-1);
+  assert.deepEqual(p.pos,first.path[1]);
+  advanceWalking(p,start+3*movement.tileMs);
+  assert.deepEqual(p.pos,first.path[2]);
 });

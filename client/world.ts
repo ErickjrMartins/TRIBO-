@@ -92,7 +92,7 @@ export class World extends Phaser.Scene {
   private tutorialMarker?:Phaser.GameObjects.Text;
   private missionSignature='';
   private playerShadow?:Phaser.GameObjects.Ellipse;
-  private motion?:{trail:Point[];at:number;elapsed:number;from:Point};
+  private motion?:{trail:Point[];at:number;elapsed:number;from:Point;keyboard?:Direction;requested?:boolean};
   private facing:Direction='down';
   private stride=0;
   private playerKey='';
@@ -124,6 +124,7 @@ export class World extends Phaser.Scene {
   onRest=()=>{};
   onReady=()=>{};
   onWalk=(moving:boolean)=>{};
+  onWalkSoon=()=>{};
   preload(){
     for(const [key,url] of Object.entries(artwork)) this.load.image(key,url);
     preloadRegionCreatures(this.load);
@@ -615,7 +616,7 @@ export class World extends Phaser.Scene {
         actor.walking=false;
       }else{
         actor.walking=true;
-        this.tweens.add({targets:sprite,x,y,duration:Math.max(105,Math.min(1400,length/tile*movement.tileMs)),
+        this.tweens.add({targets:sprite,x,y,duration:Math.max(movement.tileMs,Math.min(1400,length/tile*movement.tileMs)),
           onUpdate:()=>{
             sprite.setDepth(sprite.y+1);
             shade.setPosition(sprite.x,sprite.y);
@@ -878,6 +879,10 @@ export class World extends Phaser.Scene {
     this.stride+=delta;
     motion.elapsed+=delta;
     while(motion.at<motion.trail.length){
+      if(motion.keyboard&&!motion.requested&&motion.trail.length-motion.at<=movement.keyboardLead){
+        motion.requested=true;
+        this.onWalkSoon();
+      }
       const from=motion.from;
       const to=motion.trail[motion.at];
       const length=separation(from,to);
@@ -936,10 +941,24 @@ export class World extends Phaser.Scene {
     this.position=position;
     if(path.length){
       if(this.overview) this.recenter();
-      if(p.walking) this.placeChampion(spawn);
-      const from={x:this.player.x,y:this.player.y};
       const trail=path.map(center);
-      this.motion={trail,at:0,elapsed:0,from};
+      const keyboard=p.walking?.keyboard;
+      const motion=this.motion;
+      const previousEnd=motion?.trail.at(-1);
+      const overlap=keyboard&&motion?.keyboard===keyboard&&previousEnd
+        ?trail.findIndex(point=>point.x===previousEnd.x&&point.y===previousEnd.y):-1;
+      if(motion&&overlap>=0){
+        const extension=trail.slice(overlap+1);
+        if(extension.length){
+          motion.trail=[...motion.trail.slice(motion.at),...extension];
+          motion.at=0;
+          motion.requested=false;
+        }
+      }else{
+        if(p.walking) this.placeChampion(spawn);
+        this.motion={trail,at:0,elapsed:p.walking?Math.max(0,now-p.walking.startedAt):0,
+          from:{x:this.player.x,y:this.player.y},keyboard};
+      }
       if(!run){
         this.cameras.main.startFollow(this.player,true,.13,.13);
         this.following=true;
