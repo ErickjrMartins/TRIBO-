@@ -60,9 +60,11 @@ body.in-battle .shell{visibility:hidden}
 /* The shared baseline is measured in arena coordinates, independently of HP and MP. */
 .battle-stage{
   --sprite-cap:clamp(48px,16cqh,135px);
+  --foe-height:clamp(39px,16.5cqh,118px);
+  --foe-width:min(25.5cqw,210px);
   position:absolute;left:0;right:0;top:calc(min(63cqh,100cqh - 218px) - var(--sprite-cap));
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16%;
-  align-items:start;padding-inline:3%;
+  display:grid;grid-template-columns:37% minmax(0,1fr);gap:3%;
+  align-items:start;padding-inline:4%;
 }
 .fighter{display:grid;justify-items:center;align-content:start;gap:3px;width:100%;min-width:0}
 .fighter strong{font-size:clamp(.71rem,3.35vw,1rem);text-shadow:0 2px 3px #0a141a}
@@ -76,8 +78,10 @@ body.in-battle .shell{visibility:hidden}
   filter:drop-shadow(0 2px 1px #15150e81)
 }
 .hero .fighter-art{height:calc(var(--sprite-cap)*.96)}
-
-.foe.boss .fighter-art{height:var(--sprite-cap);filter:drop-shadow(0 2px 1px #081313) drop-shadow(0 0 10px #a1503280)}
+.foe .fighter-body{--opponent-height:var(--foe-height)}
+.foe .fighter-art{width:min(100%,var(--foe-width));height:var(--opponent-height);margin-inline:auto}
+.foe.boss .fighter-body{--opponent-height:calc(var(--foe-height) * 1.18)}
+.foe.boss .fighter-art{filter:drop-shadow(0 2px 1px #081313) drop-shadow(0 0 10px #a1503280)}
 .fighter .meter{width:min(100%,8rem)}
 #battle .meter{position:relative;margin-top:1px;color:#fff;font-weight:650;text-shadow:0 1px 2px #080d11}
 #battle .meter progress{
@@ -356,20 +360,13 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
   background-size:100% 100%,max(100%,440cqh) 148%;
   background-position:center,center bottom;
 }
-.battle-stage.group-encounter{
-  top:36%;bottom:calc(3 * clamp(44px,7.8dvh,65px) + 37px);
-  grid-template-columns:37% minmax(0,1fr);gap:3%;padding-inline:4%;align-items:center;
-  --sprite-cap:clamp(42px,11cqh,95px);
+#battle .battle-stage.group-encounter{
+  grid-row:3 / 4;top:auto;bottom:0;align-items:center;
 }
-[data-layout=landscape] .battle-stage.group-encounter{top:27%;bottom:70px;--sprite-cap:clamp(40px,15cqh,80px)}
-.group-encounter>.hero{align-self:center;translate:0 10px}
 .foe-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(4px,1.6cqh,12px) 4px}
 .foe-stack .foe{position:relative;gap:1px}
-.foe-stack .foe:nth-child(even){translate:0 8px}
-.foe-stack .fighter-body{display:flex;justify-content:center;align-items:flex-end;height:clamp(31px,8cqh,66px)}
-.foe-stack .foe:nth-child(n+3) .fighter-body{height:clamp(34px,9cqh,74px)}
-.foe-stack[data-count="3"] .foe:last-child{grid-column:1/-1;width:50%;justify-self:center}
-.foe-stack .fighter-art{height:100%;min-width:0;animation:none}
+.foe-stack .fighter-body{height:var(--opponent-height)}
+.foe-stack[data-count="3"] .foe:last-child{grid-column:1/-1;width:calc((100% - 4px) / 2);justify-self:center}
 .foe-stack .foe-select{
   width:100%;min-height:22px;padding:2px 3px;
   font-size:clamp(.58rem,1.9cqw,.82rem);line-height:1.05;
@@ -381,7 +378,6 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 #battle .foe-stack .meter span{font-size:.56rem}
 .foe-stack .defeated{opacity:.42}
 .foe-stack .poison{position:absolute;bottom:35px;font-size:.58rem}
-[data-layout=landscape] .foe-stack .fighter-body,[data-layout=landscape] .foe-stack .foe:nth-child(n+3) .fighter-body{height:clamp(26px,10cqh,53px)}
 .battle-tools{justify-content:space-between;align-items:flex-start;gap:8px}
 .battle-fury{display:flex;align-items:center;gap:6px;color:#f7dc94;font-size:.72rem;text-shadow:0 1px 4px #131a19}
 .fury-orb{

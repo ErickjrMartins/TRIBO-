@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {chromium,type Page} from 'playwright';
 import {battleScale,type PhysicalPose} from '../client/battle-scale.js';
-import {encounter,home,route,spawns,stats,walkable,type Class,type Player,type Point} from '../shared/game.js';
+import {encounter,encounterParty,home,route,spawns,stats,walkable,type Class,type Player,type Point} from '../shared/game.js';
 import {mapRegions,spot} from '../shared/regions.js';
 import {localInn} from '../shared/services.js';
 import {skillsFor} from '../shared/skills.js';
@@ -45,6 +45,42 @@ function action(page:Page,operation:string){
   return page.waitForResponse(reply=>reply.url().endsWith('/api/player/action')&&
     reply.request().postDataJSON().action===operation,{timeout:9000});
 }
+
+test('campeão e inimigo conservam a escala entre o duelo e um grupo de três',{skip:!url||!database,timeout:65_000},async()=>{
+  const browser=await chromium.launch(browserOptions);
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    const email=crypto.randomUUID()+'@localhost.test';
+    const auth=await page.request.post(url+'/api/auth/register',{data:{email,password:'Escala-formacao-tribo'}});
+    assert.ok(auth.ok());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    assert.ok((await page.request.post(url+'/api/player',{headers,data:{name:'Ayla',class:'arqueiro',female:true}})).ok());
+    await page.addInitScript(session=>sessionStorage.setItem('tribo.session',session),token);
+    const spawn=spawns.findIndex(enemy=>!enemy.region&&enemy.groupSize===4);
+    const opponents=encounterParty(spawn).slice(0,3).map(id=>({spawn:id,hp:encounter(id).hp,poison:0}));
+    const [leader,...companions]=opponents;
+    const spriteSize=(selector:string)=>page.locator(selector).evaluate(async (image:HTMLImageElement)=>{
+      await image.decode();
+      const width=image.clientWidth,height=image.clientHeight;
+      return Math.min(height,width*image.naturalHeight/image.naturalWidth);
+    });
+    for(const [width,height] of [[1280,720],[800,360],[390,844]]){
+      await page.setViewportSize({width,height});
+      fixture(email,p=>{p.battle=leader;});
+      await page.goto(url!);
+      const single=[await spriteSize('.hero .fighter-art'),await spriteSize('.foe .fighter-art')];
+      fixture(email,p=>{p.battle={...leader,companions};});
+      await page.reload();
+      const group=[await spriteSize('.hero .fighter-art'),await spriteSize('.foe .fighter-art >> nth=0')];
+      for(const [index,size] of group.entries()) assert.ok(Math.abs(size-single[index])<1,
+        width+'×'+height+' '+JSON.stringify({single,group}));
+      const buttons=await page.locator('.battle-actions').boundingBox();
+      const targets=await page.locator('.foe-stack').boundingBox();
+      assert.ok(buttons&&targets&&targets.y+targets.height<buttons.y,width+'×'+height+' '+JSON.stringify({buttons,targets}));
+    }
+  }finally{await browser.close();}
+});
 
 test('conta nova, WASD e setas, cancelamento, janelas, clique, pouso nas oito hospedarias e sessão', {skip:!url||!database,timeout:190_000},async()=>{
   const browser=await chromium.launch(browserOptions);

@@ -11,7 +11,7 @@ import {dungeonInfo,roomPoints} from '../shared/dungeons.js';
 import {strideOffset} from '../client/walking-art.js';
 
 test('os quatro sentidos e as seis fases mantêm a velocidade por tile e deslocam as pernas em oposição',()=>{
-  assert.equal(movement.tileMs,150);
+  assert.equal(movement.tileMs,170);
   assert.deepEqual([{x:0,y:-1},{x:0,y:1},{x:1,y:0},{x:-1,y:0}].map(direction=>directionBetween({x:0,y:0},direction)),
     ['up','down','right','left']);
   for(const profile of [true,false]){

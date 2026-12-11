@@ -217,3 +217,32 @@ test('música e efeitos usam Web Audio com transição, volume persistente e fal
     }
   }finally{await browser.close();}
 });
+
+test('a guerreira saca a espada uma vez e toca os clipes do golpe e da poção',{skip:!base,timeout:40_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    const page=await browser.newPage({viewport:{width:1200,height:800}});
+    page.setDefaultTimeout(9000);
+    await audioTrace(page,false);
+    const champion=newPlayer('Lia','guerreiro',true);
+    const slime=spawnPosition(champion,0);
+    champion.pos={x:slime.x,y:slime.y+1};
+    champion.hp=Math.max(1,champion.hp-10);
+    await wire(page,champion,operation=>{if(operation==='fight') champion.battle!.hp=100;});
+    await page.goto(base!);
+    await page.locator('#world[aria-busy=false] canvas').waitFor();
+    await page.mouse.click(...await mapPoint(page,0,-outdoorTile));
+    await page.getByRole('dialog').getByRole('button',{name:'Enfrentar',exact:true}).click();
+    const arena=page.getByRole('main',{name:'Batalha'});
+    const stage=await arena.locator('.battle-stage').elementHandle();
+    await heard(page,'espada_saque');
+    await arena.getByRole('button',{name:'Atacar',exact:true}).click();
+    await heard(page,'espada_golpe_campeao');
+    await stage!.waitForElementState('hidden');
+    await arena.getByRole('button',{name:'Itens',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:/Poção de vida/i}).first().click();
+    await heard(page,'pocao');
+    const starts=(await trace(page)).filter(event=>event.type==='start'&&event.name.startsWith('espada_saque.'));
+    assert.equal(starts.length,1);
+  }finally{await browser.close();}
+});

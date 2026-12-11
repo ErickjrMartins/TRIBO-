@@ -1672,6 +1672,12 @@ O passo ocupa 150 ms por tile em teclado, clique e toque. Segurar WASD ou uma se
 
 Na Fúria, o dano calculado pelo servidor é exibido do quadro de impacto até o final da animação. Inimigos sobreviventes iniciam a resposta após o efeito. A Chuva Mortal usa um som de flechas no ar e uma sequência de explosões no chão. O painel de itens abre na lateral direita, com cabeçalho fixo e lista rolável acima das ações.
 
+### Áudio, escala e ritmo da candidata 1.0.0-rc.3
+
+O deslocamento usa 170 ms por tile em todos os controles. O atlas da arqueira usa a cor da tela verde como referência de transparência para preservar o verde do capuz e da capa. A escala do campeão e de cada espécie inimiga é constante entre encontros individuais e grupos, que se distribuem no espaço acima das ações.
+
+Os inimigos controlados pelo jogo aguardam 2,2 segundos depois da sequência ofensiva para iniciar o contra-ataque. O servidor continua resolvendo dano, estados e recompensas no mesmo turno. Os cinco clipes enviados são usados no saque no começo da luta, no golpe de espada, no uso de poções e nas Fúrias de Mago e Guerreiro, nas duas aparências de cada classe.
+
 A hospedaria usa o ponto onde a fachada toca o piso e abre a janela de descanso ao chegar à entrada. O ferreiro, o comércio e outras construções com fachada seguem a mesma lógica de contato. Em combate, as poses físicas usam o comprimento de referência do corpo do campeão e a posição dos pés. Projéteis, armas em movimento e explosões podem se estender para fora do quadro do ator. As habilidades conservam seus custos e o servidor aplica o efeito por turno.
 
 A candidata `1.0.0-rc.1` usa a mesma progressão e os mesmos saves. O modo de teste para Windows inclui o servidor e abre o jogo no navegador. Em Android, o cliente web pode ser instalado pelo navegador quando servido em HTTPS. A validação de lançamento continua condicionada aos ambientes físicos e remotos registrados na [auditoria final](TRIBO_FINAL_AUDIT.md).

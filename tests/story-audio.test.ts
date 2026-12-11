@@ -105,7 +105,7 @@ test('armas, magias, monstros e resultados reais selecionam sons próprios',()=>
     const warrior=newPlayer('Som','guerreiro',female);
     const archer=newPlayer('Som','arqueiro',female);
     for(const [job,family,release,impact] of [
-      [warrior,'sword','espada_corte','espada_impacto'],[warrior,'flail','flail_corrente','flail_impacto'],
+      [warrior,'sword','espada_golpe_campeao','espada_impacto'],[warrior,'flail','flail_corrente','flail_impacto'],
       [warrior,'morningStar','morning_star_movimento','morning_star_impacto'],
       [archer,'bow','arco_disparo','flecha_impacto'],[archer,'crossbow','besta_disparo','flecha_impacto'],
     ] as const){
@@ -119,7 +119,7 @@ test('armas, magias, monstros e resultados reais selecionam sons próprios',()=>
     assert.equal(championAttackSound(archer,'skill',4).release.at(-1),'magia_gelo');
     const mage=newPlayer('Som','mago',female);
     assert.deepEqual(skillsFor.mago.map(skill=>championAttackSound(mage,'skill',skill.index).release[0]),
-      ['magia_fogo','magia_gelo','furia','magia_eletrica','magia_fogo','escudo_magico','magia_sombria','magia_gelo']);
+      ['magia_fogo','magia_gelo','furia_mago','magia_eletrica','magia_fogo','escudo_magico','magia_sombria','magia_gelo']);
     assert.equal(championAttackSound(mage,'attack').release[0],'magia_arcana');
   }
 
@@ -156,7 +156,7 @@ test('armas, magias, monstros e resultados reais selecionam sons próprios',()=>
 });
 
 test('as faixas e efeitos locais têm fallback MP3',async()=>{
-  for(const [group,count] of [['musicas',2],['sfx',43]] as const){
+  for(const [group,count] of [['musicas',2],['sfx',47]] as const){
     const directory=new URL('../client/audio/'+group+'/',import.meta.url);
     const files=await readdir(directory);
     const originals=files.filter(file=>file.endsWith('.ogg'));
@@ -170,4 +170,8 @@ test('as faixas e efeitos locais têm fallback MP3',async()=>{
   assert.deepEqual(championAttackSound(newPlayer('Ayla','arqueiro',true),'special'),{
     release:['furia_arqueiro_voo'],impact:'furia_arqueiro_impacto',
   });
+  for(const female of [false,true]){
+    assert.deepEqual(championAttackSound(newPlayer('Eva','guerreiro',female),'special').release,['furia_guerreiro']);
+    assert.deepEqual(championAttackSound(newPlayer('Rui','mago',female),'special').release,['furia_mago']);
+  }
 });
