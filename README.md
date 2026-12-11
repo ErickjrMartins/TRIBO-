@@ -69,7 +69,7 @@ Use `TRIBO_SOCIAL_URL` para executar o teste multiplayer com Chromium contra um 
 
 ## Jogar no Windows
 
-Entre no GitHub com uma conta que tenha acesso ao repositório. Na página do pacote, clique em **Download raw file**. No Windows, escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e funciona offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`. [Baixar TRIBO-Windows-RC3-x64.zip](https://github.com/ErickjrMartins/TRIBO-/blob/ebfe1c79b82bce2e649da5b346d48abec3aec884/TRIBO-Windows-RC3-x64.zip)
+Entre no GitHub com uma conta que tenha acesso ao repositório. Na página do pacote, clique em **Download raw file**. No Windows, escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e funciona offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`. [Baixar TRIBO-Windows-RC4-x64.zip](https://github.com/ErickjrMartins/TRIBO-/blob/d979de955d4a64bdde6212833c70ec5f4aef7bb9/TRIBO-Windows-RC4-x64.zip)
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -86,6 +86,8 @@ No mapa, abra **Árvore de habilidades**. Cada classe começa com um ponto e rec
 ## Mapa em tela cheia
 
 Toque no chão para caminhar, arraste para explorar e use dois dedos, a roda do mouse ou os botões **−** e **+** para controlar o zoom. O botão **⌖** centraliza no personagem. A vida e a mana aparecem durante as batalhas. Inventário, árvore de habilidades, descanso e saída ficam em **Menu**.
+
+Use **Ver região inteira** e depois **−** para enxergar três regiões juntas. Afaste mais uma vez para abrir o mapa-múndi. Toque em uma região do atlas para aproximar. O Vale do Freixo e os sete biomas agora têm 2,25 vezes a área anterior.
 
 O Vale do Freixo se conecta ao Bosque Ocidental e às Ruínas do Freixo. Os arredores dos biomas têm grama apagada, com uma faixa explorável ao redor do mundo. Para acrescentar uma região, configure o terreno e os obstáculos em `shared/world-map.ts`. O cliente e o servidor usam essa mesma definição.
 
@@ -113,7 +115,7 @@ Os quatro cajados lendários exigem mago de nível 50. Eles custam de 8.500 a 15
 
 O **Menu → Jornada do campeão** reúne conquistas, títulos, baús e metas semanais. Para ativar o Festival da Vila do Freixo em um ambiente de teste, defina `TRIBO_FREIXO_FESTIVAL_START` no servidor com uma data UTC no formato `AAAA-MM-DD`. O objetivo fica disponível por sete dias. Baús concluídos continuam disponíveis depois do evento. Veja o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).
 
-## Candidata 1.0.0-rc.3
+## Candidata 1.0.0-rc.4
 
 No PC, use **WASD** ou as setas para correr, clique no chão para navegar e pressione **Esc** para cancelar a rota. No celular, toque no destino e use dois dedos para o zoom. A velocidade é a mesma nos três controles e o movimento por tecla mantém a corrida entre os trechos.
 

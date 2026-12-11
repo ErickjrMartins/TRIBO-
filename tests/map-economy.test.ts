@@ -8,7 +8,7 @@ import {economy,victoryPayout} from '../shared/economy.js';
 import {explorePoints} from '../shared/exploration.js';
 import {distance,home,spawns,stats,xpRequired} from '../shared/game.js';
 import {championHeight,footprint,regionalBuildings,scenery,villageProps} from '../shared/map-scenery.js';
-import {enlarged,worldMapVersion} from '../shared/map-scale.js';
+import {enlarged,fromMapV3,worldMapVersion} from '../shared/map-scale.js';
 import {missionObjects} from '../shared/missions.js';
 import {movement} from '../shared/movement.js';
 import {npcDefinition,npcIds} from '../shared/npcs.js';
@@ -16,15 +16,18 @@ import {rarities,regionalRarity} from '../shared/rarity.js';
 import {mapEntrance,mapRegions,regionAt,regionServices,spot,worldPortal} from '../shared/regions.js';
 import {innCost,localInn} from '../shared/services.js';
 import {shopGear,gearResale,supplies} from '../shared/shop.js';
-import {areas,bridge,crossing,river,route,walkable} from '../shared/world-map.js';
+import {areas,bridge,crossing,river,route,trees,walkable} from '../shared/world-map.js';
 import {explorationFrame} from '../client/creature-scale.js';
 
-test('todas as regiões têm o dobro das dimensões, e os serviços, NPCs e masmorras têm rota livre',()=>{
+test('todos os mapas têm 2,25 vezes a área, com passagem livre aos serviços e masmorras',()=>{
   assert.deepEqual(mapRegions.map(({width,height})=>[width,height]),[
-    [104,104],[80,72],[104,104],[104,104],[80,72],[104,104],[104,104],
+    [156,156],[120,108],[156,156],[156,156],[120,108],[156,156],[156,156],
   ]);
-  const village=areas.find(area=>area.name==='Vila do Freixo')!;
-  assert.ok(village.width>=28&&village.height>=20);
+  assert.deepEqual(areas.map(({width,height})=>[width,height]),[
+    [27,27],[12,6],[24,27],[9,12],[33,39],[42,48],
+  ]);
+  assert.ok(!trees.some(tree=>distance(tree,enlarged({x:6,y:12}))===0));
+  assert.ok(walkable(enlarged({x:6,y:12})));
   const sites=[localInn,worldPortal,...Object.values(landmarks),...npcIds.map(id=>npcDefinition(id).position),
     ...explorePoints.map(({position})=>position),...missionObjects.map(({position})=>position),
     ...Object.values(dungeonCatalog).map(info=>info.entry),
@@ -39,6 +42,10 @@ test('todas as regiões têm o dobro das dimensões, e os serviços, NPCs e masm
   assert.ok(props.flatMap(footprint).every(cell=>!walkable(cell)));
   assert.ok(river.filter(point=>!crossing(point)).every(point=>!walkable(point)));
   assert.ok(walkable(bridge));
+  assert.ok(river.filter(({y})=>y===bridge.y).every(walkable));
+  const crossingRoute=route({x:bridge.x-3,y:bridge.y},{x:bridge.x+3,y:bridge.y});
+  assert.equal(crossingRoute.length,6);
+  assert.ok(crossingRoute.every(point=>point.y===bridge.y));
   assert.equal(walkable({x:10000,y:0}),false);
   assert.ok(scenery.hospedaria.height>=5*championHeight);
   assert.ok(scenery.ferreiro.height>=4*championHeight);
@@ -48,6 +55,20 @@ test('todas as regiões têm o dobro das dimensões, e os serviços, NPCs e masm
   assert.ok(explorationFrame(cockroach)[1]<championHeight/2);
   assert.ok(explorationFrame(dragon)[1]>championHeight*2);
   assert.ok(spawns.filter(spawn=>!spawn.dungeonOnly).every(walkable));
+});
+
+test('um save v3 mantém a posição regional e os portais ao abrir o mapa ampliado',()=>{
+  const p=newPlayer('Viajante','arqueiro',true);
+  const previousShop={x:142,y:8};
+  p.pos=previousShop;
+  p.gold=469;
+  p.world={mapVersion:3,fastTravel:['deserto']};
+  migratePlayerMap(p);
+  assert.deepEqual(p.pos,fromMapV3(previousShop));
+  assert.equal(regionAt(p.pos)?.id,'deserto');
+  assert.equal(p.gold,469);
+  assert.deepEqual(p.world?.fastTravel,['deserto']);
+  assert.equal(p.world?.mapVersion,4);
 });
 
 test('migrar um save do mapa v2 mantém a região, o progresso e a sala ativa',()=>{

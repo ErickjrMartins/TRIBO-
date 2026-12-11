@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
 import type {Point} from '../shared/game.js';
-import {outdoorTile as tile} from '../shared/map-scale.js';
+import {fromMapV3,outdoorTile as tile} from '../shared/map-scale.js';
 import {constructionFrame,propContact,scenery,sceneryPixel,villageProps,type MapProp} from '../shared/map-scenery.js';
-import {areaAt,bridge,freixoSurface,trees,walls} from '../shared/world-map.js';
+import {areaAt,bridge,freixoSurface,freixoWater,trees,walls} from '../shared/world-map.js';
 import {regionAt} from '../shared/regions.js';
 import {reducedEffects} from './visual-effects.js';
+import {groundSeed,paintMeadow,paintWater} from './terrain-paint.js';
+import dryTree from './expansion-art/cemiterio_almas/arvore_morta.png';
 
 export type ViewBounds={left:number;top:number;right:number;bottom:number};
 export const mapLabelDepth=100_000;
@@ -15,6 +17,7 @@ export const visibleIn=(view:ViewBounds,x:number,y:number,padding=160)=>
 const art=import.meta.glob<string>('./scenery-art/*.webp',{eager:true,import:'default',query:'?url'});
 export function preloadScenery(load:Phaser.Loader.LoaderPlugin){
   for(const [path,url] of Object.entries(art)) load.image('scenery/'+path.slice(path.lastIndexOf('/')+1,-5),url);
+  load.image('scenery/arvore-seca',dryTree);
 }
 
 export const mapLabel=(scene:Phaser.Scene,point:Point,label:string)=>{
@@ -47,21 +50,17 @@ export function roofAlpha(sprite:Phaser.GameObjects.Image,hero?:Point){
 }
 
 const colors={
-  grass:['#38513a','#3e583c','#435f40','#355038'],
   path:['#897954','#82704d','#93835a','#8c7b55'],
   stone:['#9e9375','#a19675','#8b826b','#a69c80'],
   ruins:['#56584a','#525648','#5e5d4e','#686858'],
-  water:['#315b59','#335d57','#315853','#2e5352'],
 } as const;
-const grassDetails=['#597949','#66824c','#2c4634','#8b965f'];
-const seedAt=(x:number,y:number)=>Math.imul(x*317+y*109+x*y*11,1597334677)>>>0;
 const side=8;
 const span=side*tile;
 
 function paintFloor(ctx:CanvasRenderingContext2D,x:number,y:number,dx:number,dy:number){
   const point={x,y};
   if(regionAt(point)) return;
-  const seed=seedAt(x,y);
+  const seed=groundSeed(x,y);
   const left=dx*tile,top=dy*tile;
   if(!areaAt(point)){
     // A dark rocky fringe marks the edge of playable land within the camera's view.
@@ -74,6 +73,8 @@ function paintFloor(ctx:CanvasRenderingContext2D,x:number,y:number,dx:number,dy:
     return;
   }
   const ground=freixoSurface(point);
+  if(ground==='grass'){paintMeadow(ctx,left,top,x,y,'freixo');return;}
+  if(ground==='water'){paintWater(ctx,left,top,x,y,'freixo',freixoWater);return;}
   const base=colors[ground];
   ctx.fillStyle=base[seed%base.length];
   ctx.fillRect(left,top,tile,tile);
@@ -87,14 +88,8 @@ function paintFloor(ctx:CanvasRenderingContext2D,x:number,y:number,dx:number,dy:
   }
   for(let i=0;i<13;i++){
     const bits=(seed+i*137+i*i*153)>>>0;
-    ctx.fillStyle=ground==='grass'?grassDetails[(bits>>>3)%grassDetails.length]:
-      ground==='water'?'#729b8c60':i%2===0?'#e0caa033':'#342d2233';
-    ctx.fillRect(left+1+bits%26,top+1+(bits>>>5)%28,ground==='water'?6:1+(bits>>>13)%4,1+bits%2);
-  }
-  if(ground==='grass'&&seed%12===0){
-    ctx.fillStyle='#c2bd78';
-    ctx.fillRect(left+8,top+11,2,2);
-    ctx.fillRect(left+12,top+14,2,2);
+    ctx.fillStyle=i%2===0?'#e0caa033':'#342d2233';
+    ctx.fillRect(left+1+bits%26,top+1+(bits>>>5)%28,1+(bits>>>13)%4,1+bits%2);
   }
 }
 
@@ -171,8 +166,8 @@ export class FreixoMap{
     this.smoke?.clear();
     if(reducedEffects()) return;
     const water=sceneryPixel({x:bridge.x,y:bridge.y+2});
-    const fountain=sceneryPixel({x:8,y:20});
-    const forge=sceneryPixel({x:6,y:31});
+    const fountain=sceneryPixel(fromMapV3({x:8,y:20}));
+    const forge=sceneryPixel(fromMapV3({x:6,y:31}));
     if(![water,fountain,forge].some(({x,y})=>visibleIn(view,x,y,24))) return;
     const effects=this.effects??=this.scene.add.graphics().setDepth(shadowDepth+1);
     const phase=(time%2200)/2200;

@@ -4,7 +4,7 @@ import {activeMissionObjects} from './missions.js';
 import {landmarks} from './adventure.js';
 import {distance,home,spawns,walkable,type Player,type Point} from './game.js';
 import {landscapeAt,mapRegions,regionAt,regionServices,spot,worldPortal} from './regions.js';
-import {areaAt,bridge} from './world-map.js';
+import {areaAt,bridge,freixoWater} from './world-map.js';
 
 const key=(point:Point)=>point.x+','+point.y;
 const territory=(point:Point)=>regionAt(point)?.id??areaAt(point)?.name;
@@ -22,7 +22,7 @@ function roamTiles(zones:Set<string>){
   for(const p of points){
     const zone=territory(p);
     const region=regionAt(p);
-    const land=region?landscapeAt(region,p.x,p.y):'ground';
+    const land=region?landscapeAt(region,p.x,p.y):freixoWater(p.x,p.y)?'water':'ground';
     if(zone&&zones.has(zone)&&(land==='ground'||land==='path')&&reserved.every(site=>distance(p,site)>1)){
       const choices=tiles.get(zone)??[];
       choices.push(p);

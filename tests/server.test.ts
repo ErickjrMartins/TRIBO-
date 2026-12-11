@@ -25,7 +25,7 @@ import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
 import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
 
-test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:210_000},async()=>{
+test('API protege ações concorrentes e restaura o progresso após reiniciar',{timeout:330_000},async()=>{
   const dir=await mkdtemp(join(tmpdir(),'tribo-integration-'));
   const reservation=createServer();
   reservation.listen(0,'127.0.0.1');

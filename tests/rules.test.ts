@@ -16,10 +16,12 @@ test('dano físico, mágico, crítico, defesa e limites',()=>{
   assert.equal(damage(1,1,800,.0),1);
 });
 test('rota contorna obstáculos e valida destinos',()=>{
-  const path=route({x:3,y:4},{x:1,y:4});
+  const tree=enlarged({x:1,y:2});
+  const from={x:tree.x+1,y:tree.y},to={x:tree.x-1,y:tree.y};
+  const path=route(from,to);
   assert.equal(path.length,4);
   assert.ok(path.every(walkable));
-  assert.deepEqual(route({x:3,y:4},{x:2,y:4}),[]);
+  assert.deepEqual(route(from,tree),[]);
 });
 test('XP mantém excedente, restaura recursos e respeita teto 50',()=>{
   const p=newPlayer('Teste','mago',true);

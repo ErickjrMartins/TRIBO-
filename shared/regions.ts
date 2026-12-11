@@ -30,8 +30,9 @@ export function containsRegion(r:Region,x:number,y:number){
   if(x<r.x-coastMargin||x>=r.x+r.width+coastMargin||y<0||y>=r.height) return false;
   const west=r===regions[0]?r.x:r.x+mapScale*seam(y/mapScale);
   const east=r.x+r.width+mapScale*seam(y/mapScale);
-  const north=mapScale*(2+Math.round(Math.sin(x/22)+Math.sin(x/10)));
-  const south=r.height+mapScale*(-3+Math.round(Math.sin(x/18)+Math.sin(x/10)));
+  const axis=x*2/mapScale;
+  const north=mapScale*(2+Math.round(Math.sin(axis/22)+Math.sin(axis/10)));
+  const south=r.height+mapScale*(-3+Math.round(Math.sin(axis/18)+Math.sin(axis/10)));
   return x>=west&&x<east&&y>=north&&y<south;
 }
 export function migrateWorldPosition(pos:Point):Point{
@@ -84,7 +85,8 @@ export function landscapeAt(r:Region,x:number,y:number){
   const grove=Math.sin(groundX*.73)+Math.cos(groundY*.52);
   const nx=legacy?localX:lx,ny=legacy?localY:y;
   const n=((nx*137+ny*71+nx*ny*17+r.level*53)%149+149)%149;
-  const vegetation=legacy?7:grove>0?14:5;
+  const wooded=legacy?7:grove>0?14:5;
+  const vegetation=r.id==='deserto'?Math.ceil(wooded*.65):wooded;
   if(n<vegetation) return 'vegetation';
   if(n<vegetation+3) return 'rock';
   return 'ground';

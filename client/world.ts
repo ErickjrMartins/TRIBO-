@@ -30,22 +30,17 @@ import {creatureTexture} from '../shared/creatures.js';
 import {staffStyle} from '../shared/shop.js';
 import Phaser from 'phaser';
 import {preloadRegionCreatures,RegionalMap} from './region-scene.js';
-import {isExpansion,mapRegions,regionAt,regionServices,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
+import {isExpansion,mapRegions,regionAt,regionServices,spot,worldPortal,type MapRegionId,type Region,type Service} from '../shared/regions.js';
 import {distance,dungeonSpawn,encounter,spawnRank, monsters, spawns, type Player, type Point} from '../shared/game.js';
 import {landmarks,type Landmark} from '../shared/adventure.js';
 import {areaAt,areas,worldBounds} from '../shared/world-map.js';
 import {hitsConstruction,regionalBuildings,villageProps} from '../shared/map-scenery.js';
 import {innAt,localInn} from '../shared/services.js';
+import {MapAtlas,atlasExtent,atlasRegionAt,atlasRegions,enclosing,freixoExtent,nearestRegions,type MapExtent} from './map-atlas.js';
 
 const initialZoom=1.05;
 const explorationPitch=.22;
 const prefersLessMotion=matchMedia('(prefers-reduced-motion: reduce)');
-type MapExtent={x:number;y:number;width:number;height:number};
-const outdoorExtent={x:worldBounds.left,y:worldBounds.top,
-  width:worldBounds.right-worldBounds.left,height:worldBounds.bottom-worldBounds.top};
-const freixoExtent={x:Math.min(...areas.map(area=>area.x)),y:Math.min(...areas.map(area=>area.y)),
-  width:Math.max(...areas.map(area=>area.x+area.width))-Math.min(...areas.map(area=>area.x)),
-  height:Math.max(...areas.map(area=>area.y+area.height))-Math.min(...areas.map(area=>area.y))};
 const mapAngles=[0,-.38,.38];
 const angleBetween=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x);
 const angleDelta=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -67,11 +62,10 @@ export class World extends Phaser.Scene {
   private regionalStructures=mapRegions.map(region=>({region,buildings:regionalBuildings(region)}));
   private zoomBeforePreview?:number;
   private automaticZoom=true;
-  private overview?:'region'|'world';
+  private overview?:'region'|'nearby'|'world';
   private framedExtent?:MapExtent;
-  private overviewLayer?:Phaser.GameObjects.Container;
-  private portalFlags=new Set<string>();
-  private overviewNames=new Map<string,Phaser.GameObjects.Text>();
+  private atlas=new MapAtlas(this);
+  private portalFlags=new Set<MapRegionId>();
   private angle=0;
   private yaw=0;
   private pitch=explorationPitch;
@@ -174,7 +168,7 @@ export class World extends Phaser.Scene {
         this.recenter();
       }else{
         if(this.automaticZoom) this.mapZoom=this.standardZoom();
-        if(this.framedExtent) this.mapZoom=this.fitExtent(this.framedExtent);
+        if(this.framedExtent){this.centerAtlas(this.framedExtent);return;}
         this.applyCamera();
         camera.centerOn(x,y);
       }
@@ -206,7 +200,7 @@ export class World extends Phaser.Scene {
         y:Math.floor(trail.y/tile),
       }:undefined);
     }
-    if(this.interior||this.overview==='world') return;
+    if(this.interior||this.overview) return;
     const view=this.viewBounds();
     this.portalGlow?.setVisible(!reducedEffects());
     this.weatherTime+=delta;
@@ -277,6 +271,7 @@ export class World extends Phaser.Scene {
   }
 
   cycleAngle(){
+    if(this.overview) return 'O mapa distante usa vista de cima';
     this.angle=(this.angle+1)%3;
     this.yaw=mapAngles[this.angle];
     this.pitch=this.angle?.92:explorationPitch;
@@ -289,15 +284,23 @@ export class World extends Phaser.Scene {
     camera.stopFollow();
     this.following=false;
     const anchor=this.worldPoint(previous);
-    if(this.overview==='world'&&factor<=1) return;
-    const bounds=this.framedExtent??this.currentExtent();
-    const minimum=this.fitExtent(bounds);
-    if(factor<1&&this.mapZoom*factor<=minimum){this.frameExtent(bounds,'region');return;}
+    const point={x:Math.floor(anchor.x/tile),y:Math.floor(anchor.y/tile)};
+    if(this.overview&&factor!==1){
+      if(factor<1){
+        if(this.overview==='region') this.previewNearby();
+        else if(this.overview==='nearby') this.previewWorld();
+      }else if(this.overview==='region') this.focusDetail(anchor);
+      else this.previewRegion(atlasRegionAt(point)??nearestRegions(point)[0]);
+      return;
+    }
+    const minimum=this.interior?this.fitExtent(this.currentExtent()):this.detailMinimum();
+    if(!this.interior&&factor<1&&this.mapZoom*factor<=minimum){this.fitRegion();return;}
     this.automaticZoom=false;
-    if(factor!==1) this.clearOverview();
-    this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minimum,Math.max(3.8,this.standardZoom()*1.6));
-    this.yaw=angleDelta(0,this.yaw+yaw);
-    this.pitch=Phaser.Math.Clamp(this.pitch+pitch,0,1);
+    if(!this.overview){
+      this.mapZoom=Phaser.Math.Clamp(this.mapZoom*factor,minimum,Math.max(3.8,this.standardZoom()*1.6));
+      this.yaw=angleDelta(0,this.yaw+yaw);
+      this.pitch=Phaser.Math.Clamp(this.pitch+pitch,0,1);
+    }
     this.applyCamera();
     const target=this.worldPoint(next);
     camera.setScroll(camera.scrollX+anchor.x-target.x,camera.scrollY+anchor.y-target.y);
@@ -326,39 +329,41 @@ export class World extends Phaser.Scene {
     else camera.centerOn(this.player.x,this.player.y);
   }
 
-  previewRegion(region:Region){
+  previewRegion(region:typeof atlasRegions[number]){
     this.frameExtent(region,'region');
+    this.atlas.show([region],this.portalFlags);
   }
 
-  fitRegion(){this.frameExtent(this.currentExtent(),'region');}
+  fitRegion(){
+    if(this.interior){this.fitDungeon();this.recenter();return;}
+    const point=this.position;
+    this.previewRegion(point?atlasRegionAt(point)??nearestRegions(point)[0]:freixoExtent);
+  }
+
+  private previewNearby(){
+    const origin=this.framedExtent??freixoExtent;
+    const nearby=nearestRegions({x:origin.x+origin.width/2,y:origin.y+origin.height/2});
+    this.frameExtent(enclosing(nearby,8),'nearby');
+    this.atlas.show(nearby,this.portalFlags);
+  }
 
   previewWorld(){
-    this.frameExtent(outdoorExtent,'world');
-    this.weather?.clear();
-    this.freixo.suspend();
-    for(const region of this.regional) region.suspend();
-    if(!this.overviewLayer){
-      const shapes=this.add.graphics();
-      for(const [i,area] of [...areas,...mapRegions].entries()){
-        shapes.fillStyle([0x4c674e,0x6e7753,0x8f7959,0x59726b,0x686871][i%5],.96)
-          .fillRect(area.x*tile,area.y*tile,area.width*tile,area.height*tile);
-      }
-      this.overviewLayer=this.add.container(0,0,[shapes]).setDepth(mapLabelDepth+10);
-      for(const region of [areas[4],...mapRegions]){
-        const id='id' in region?region.id:'vale';
-        const label=this.add.text((region.x+region.width/2)*tile,(region.y+region.height/2)*tile,'',{
-          fontFamily:'system-ui',fontSize:'170px',align:'center',fontStyle:'bold',color:'#fff3cd',
-          stroke:'#28221a',strokeThickness:20,wordWrap:{width:region.width*tile*.94},
-        }).setOrigin(.5);
-        this.overviewLayer.add(label);
-        this.overviewNames.set(id,label);
-      }
-    }
-    for(const [id,label] of this.overviewNames){
-      const name=mapRegions.find(region=>region.id===id)?.name??'Vale do Freixo';
-      label.setText(name+(id!=='vale'&&!this.portalFlags.has(id)?'\nPortal fechado':''));
-    }
-    this.overviewLayer.setVisible(true);
+    this.frameExtent(atlasExtent,'world');
+    this.atlas.show(atlasRegions,this.portalFlags);
+  }
+
+  private detailMinimum(){
+    const camera=this.cameras.main;
+    return Math.max(camera.width/(65*tile),camera.height/(52*tile));
+  }
+
+  private focusDetail(point:Point){
+    this.clearOverview();
+    this.mapZoom=this.detailMinimum()*1.25;
+    this.zoomBeforePreview=undefined;
+    this.pitch=explorationPitch;
+    this.applyCamera();
+    this.cameras.main.centerOn(point.x,point.y);
   }
 
   private standardZoom(){return Math.max(initialZoom,this.cameras.main.height*.115/(82*.51));}
@@ -374,32 +379,53 @@ export class World extends Phaser.Scene {
     return .87*Math.min(camera.width/(bounds.width*tile),camera.height/(bounds.height*tile));
   }
 
-  private frameExtent(bounds:MapExtent,mode:'region'|'world'){
-    this.clearOverview();
+  private centerAtlas(bounds:MapExtent){
     const camera=this.cameras.main;
+    const inset={left:Math.min(20,camera.width*.08),right:Math.min(56,camera.width*.2),
+      top:Math.min(26,camera.height*.12),bottom:Math.min(60,camera.height*.2)};
+    this.mapZoom=.94*Math.min((camera.width-inset.left-inset.right)/(bounds.width*tile),
+      (camera.height-inset.top-inset.bottom)/(bounds.height*tile));
+    this.applyCamera();
+    camera.centerOn((bounds.x+bounds.width/2)*tile+(inset.right-inset.left)/(2*this.mapZoom),
+      (bounds.y+bounds.height/2)*tile+(inset.bottom-inset.top)/(2*this.mapZoom));
+    this.atlas.fitLabels();
+  }
+
+  private frameExtent(bounds:MapExtent,mode:NonNullable<World['overview']>){
+    this.clearOverview();
     this.zoomBeforePreview??=this.mapZoom;
-    camera.stopFollow();
+    this.cameras.main.stopFollow();
+    this.cameras.main.removeBounds();
     this.following=false;
     this.automaticZoom=false;
     this.overview=mode;
     this.framedExtent=bounds;
     this.yaw=this.pitch=0;
-    this.mapZoom=this.fitExtent(bounds);
-    this.applyCamera();
-    camera.centerOn((bounds.x+bounds.width/2)*tile,(bounds.y+bounds.height/2)*tile);
+    this.centerAtlas(bounds);
+    this.weather?.clear();
+    this.freixo.suspend();
+    for(const region of this.regional) region.suspend();
+    for(const enemy of this.enemies){
+      if('setVisible' in enemy) (enemy as Phaser.GameObjects.Image).setVisible(false);
+    }
+    this.visibleSector='';
   }
 
   private clearOverview(){
+    if(this.overview) this.applyBounds();
     this.overview=undefined;
     this.framedExtent=undefined;
-    this.overviewLayer?.setVisible(false);
+    this.atlas.hide();
   }
 
   private select(point:Point){
     const tilePoint={x:Math.floor(point.x/tile),y:Math.floor(point.y/tile)};
-    if(this.overview==='world'){
-      const region=regionAt(tilePoint);
-      if(region) this.previewRegion(region);
+    if(this.overview){
+      const region=atlasRegionAt(tilePoint);
+      if(region){
+        if(this.overview==='region') this.focusDetail(point);
+        else this.previewRegion(region);
+      }
       return;
     }
     const peer=[...this.party.values()].find(({sprite})=>

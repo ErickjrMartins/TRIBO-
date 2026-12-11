@@ -46,6 +46,46 @@ function action(page:Page,operation:string){
     reply.request().postDataJSON().action===operation,{timeout:9000});
 }
 
+test('o zoom distante passa do Vale para três regiões e depois para o mundo',{skip:!url,timeout:45_000},async()=>{
+  const browser=await chromium.launch(browserOptions);
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    const email=crypto.randomUUID()+'@localhost.test';
+    const auth=await page.request.post(url+'/api/auth/register',{data:{email,password:'Teste-mapa-ampliado'}});
+    assert.ok(auth.ok());
+    const {token}=await auth.json();
+    const headers={Authorization:'Bearer '+token};
+    assert.ok((await page.request.post(url+'/api/player',{headers,data:{name:'Nara',class:'guerreiro',female:true}})).ok());
+    assert.ok((await page.request.post(url+'/api/player/action',{headers,data:{revision:0,action:'tutorialSkip'}})).ok());
+    await page.addInitScript(session=>sessionStorage.setItem('tribo.session',session),token);
+    await page.goto(url!);
+    const canvas=page.locator(ready);
+    await canvas.waitFor();
+    const origin=(await player(page)).pos;
+    await capture(page,'vale-com-grama-e-loja');
+    await page.getByRole('button',{name:'Ver região inteira'}).click();
+    assert.equal(await canvas.getAttribute('aria-label'),'Mapa com Vale do Freixo');
+    await page.getByRole('button',{name:'Afastar mapa'}).click();
+    const nearby=(await canvas.getAttribute('aria-label'))!.replace('Mapa com ','').split(', ');
+    assert.equal(nearby.length,3);
+    assert.ok(nearby.includes('Vale do Freixo'));
+    await capture(page,'tres-regioes');
+    await page.setViewportSize({width:844,height:390});
+    await page.getByRole('button',{name:'Afastar mapa'}).click();
+    const world=(await canvas.getAttribute('aria-label'))!.replace('Mapa com ','').split(', ');
+    assert.equal(world.length,8);
+    assert.ok(nearby.every(region=>world.includes(region)));
+    assert.equal(await page.locator('#screen').isVisible(),false);
+    await capture(page,'mapa-mundi');
+    await page.getByRole('button',{name:'Aproximar mapa'}).click();
+    assert.equal((await canvas.getAttribute('aria-label'))!.split(', ').length,1);
+    await page.getByRole('button',{name:'Centralizar no personagem'}).click();
+    assert.equal(await canvas.getAttribute('aria-label'),null);
+    assert.equal(await page.locator('#screen').isVisible(),true);
+    assert.deepEqual((await player(page)).pos,origin);
+  }finally{await browser.close();}
+});
+
 test('campeão e inimigo conservam a escala entre o duelo e um grupo de três',{skip:!url||!database,timeout:65_000},async()=>{
   const browser=await chromium.launch(browserOptions);
   try{

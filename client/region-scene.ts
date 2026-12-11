@@ -1,4 +1,4 @@
-import {outdoorTile as tile} from '../shared/map-scale.js';
+import {mapScale,outdoorTile as tile} from '../shared/map-scale.js';
 import {regionalBuildings} from '../shared/map-scenery.js';
 import {mapLabel,mapProp,roofAlpha,shadowDepth,visibleIn,type ViewBounds} from './map-scenery.js';
 import type {Point} from '../shared/game.js';
@@ -10,6 +10,7 @@ import type Phaser from 'phaser';
 import {coastMargin,containsRegion,isExpansion,landscapeAt,regionServices,regions,services,spot,type EncounterRegion,type Region} from '../shared/regions.js';
 import {expansionDecorationAt,isSwampBridge} from '../shared/expansion-regions.js';
 import {drawMapSmith} from './map-forge.js';
+import {groundSeed,paintMeadow,paintWater} from './terrain-paint.js';
 
 const art=import.meta.glob<string>('./region-art/*/*.png',{eager:true,query:'?url',import:'default'});
 const expansionArt=import.meta.glob<string>('./expansion-art/*/*.png',{eager:true,query:'?url',import:'default'});
@@ -34,11 +35,19 @@ const mapColors={
   sombras:['#514761','#886e8c','#3b3553','#675577'],
 } as const;
 
-function terrainColors(region:Region){
+export function terrainColors(region:Region){
   const [ground,path,vegetation,rock,pond]=isExpansion(region)?region.palette:
     [...mapColors[region.id],'#'+water[region.id].toString(16).padStart(6,'0')] as const;
   return {ground,path,vegetation,rock,water:pond};
 }
+
+const canopyByRegion={
+  esmeralda:[['freixo',0xe3f0bc],['pinheiro',0xc9e1af],['arvore_outono',0xe3d792]],
+  deserto:[['arvore-seca',0xcda779],['arvore-seca',0xa88461]],
+  gelo:[['pinheiro',0xc8e4f2],['pinheiro',0xa5c5d8]],
+  cinza:[['arvore-seca',0x92675b],['arvore-seca',0x8a786d]],
+  sombras:[['arvore-seca',0x9e87ae],['pinheiro',0x968db6]],
+} as const;
 
 export function regionMiniMap(region:Region){
   const canvas=document.createElement('canvas');
@@ -200,16 +209,23 @@ export class RegionalMap{
     const x0=region.x-coastMargin+cx*chunkSide,y0=region.y+cy*chunkSide;
     const objects:Phaser.GameObjects.GameObject[]=[];
     const canopies:Phaser.GameObjects.Image[]=[];
+    const waterAt=(x:number,y:number)=>containsRegion(region,x,y)&&(landscapeAt(region,x,y)==='water'||
+      region.id==='pantano'&&isSwampBridge(x-region.x,y-region.y));
     for(let dy=0;dy<chunkSide&&y0+dy<region.y+region.height;dy++) for(let dx=0;dx<chunkSide&&x0+dx<region.x+region.width+coastMargin;dx++){
       const x=x0+dx,y=y0+dy;
       if(!containsRegion(region,x,y)) continue;
       const land=landscapeAt(region,x,y);
       const left=dx*tile,top=dy*tile;
-      ctx.fillStyle=expansion&&land==='rock'?colors.ground:colors[land];
+      ctx.fillStyle=land==='rock'||land==='vegetation'?colors.ground:colors[land];
       ctx.fillRect(left,top,tile,tile);
+      const watery=land==='water'||region.id==='pantano'&&isSwampBridge(x-region.x,y-region.y);
+      if(watery) paintWater(ctx,left,top,x,y,region.id,waterAt);
       if(expansion){
         const localX=x-region.x,localY=y-region.y;
-        drawExpansionTile(ctx,region,left,top,localX,localY,land);
+        if(!watery){
+          if(region.id==='pantano'&&land!=='path') paintMeadow(ctx,left,top,x,y,'pantano');
+          else drawExpansionTile(ctx,region,left,top,localX,localY,land);
+        }
         const decoration=expansionDecorationAt(region,localX,localY);
         const key=decoration&&region.id+'/'+decoration.asset;
         if(decoration&&key&&textures.exists(key)){
@@ -217,7 +233,7 @@ export class RegionalMap{
           const bridge=decoration.asset==='ponte_madeira';
           const prop=this.scene.add.image((x+.5)*tile,foot+(decoration.offset??0),key)
             .setOrigin(.5,bridge?.5:1).setDepth(bridge?shadowDepth:foot);
-          const size=bridge?163:decoration.asset.startsWith('arvore')?112:decoration.size;
+          const size=bridge?tile*(2*mapScale+1):decoration.asset.startsWith('arvore')?112:decoration.size;
           prop.setScale(Math.min(size/prop.width,size/prop.height));
           objects.push(prop);
           if(decoration.asset.startsWith('arvore')) canopies.push(prop);
@@ -225,7 +241,9 @@ export class RegionalMap{
       }else if(land!=='water'){
         // Sample the interior so transparent sprite borders never turn into grid lines.
         const texture=land==='path'?trail:floor;
-        if(texture){
+        if(region.id==='esmeralda'&&land!=='path'){
+          paintMeadow(ctx,left,top,x,y,'esmeralda');
+        }else if(texture){
           const variation=((x*17+y*13)%5)*.014;
           ctx.drawImage(texture,texture.width*(.14+variation),texture.height*(.21-variation),
             texture.width*.64,texture.height*.64,left,top,tile,tile);
@@ -236,20 +254,18 @@ export class RegionalMap{
         }
         if((land==='vegetation'||land==='rock')&&textures.exists(region.id+'/'+land)){
           const foot=(y+.5)*tile;
-          const trees=land==='vegetation'&&(region.id==='esmeralda'||region.id==='gelo'||region.id==='sombras');
-          const texture=trees?'scenery/'+(region.id==='esmeralda'?'freixo':'pinheiro'):region.id+'/'+land;
+          const seed=groundSeed(x,y);
+          const variants=canopyByRegion[region.id];
+          const tree=region.id==='esmeralda'||(region.id==='deserto'?seed%2===0:seed%4!==0);
+          const canopy=land==='vegetation'&&tree?variants[seed%variants.length]:undefined;
+          const texture=canopy?'scenery/'+canopy[0]:region.id+'/'+land;
           const prop=this.scene.add.image((x+.5)*tile,foot,texture).setOrigin(.5,1).setDepth(foot);
-          const size=trees?93+(x*7+y*11)%44:land==='vegetation'?43:37;
+          const size=canopy?(region.id==='deserto'||region.id==='cinza'?62:89)+seed%37:land==='vegetation'?43:37;
           prop.setScale(Math.min(size/prop.width,size/prop.height));
-          if(trees&&region.id==='gelo') prop.setTint(0xb4cbd9);
-          if(trees&&region.id==='sombras') prop.setTint(0x8c7ea3);
+          if(canopy) prop.setTint(canopy[1]);
           objects.push(this.scene.add.ellipse(prop.x,foot,prop.displayWidth*.65,12,0x171c1c,.4).setDepth(shadowDepth),prop);
-          if(trees) canopies.push(prop);
+          if(canopy) canopies.push(prop);
         }
-      }else{
-        ctx.fillStyle='#ffffff28';
-        ctx.fillRect(left+3+((x+y)%7),top+8+((x*7+y)%13),17,1);
-        ctx.fillRect(left+8,top+24,13,1);
       }
     }
     canvas.refresh();
@@ -262,14 +278,6 @@ export class RegionalMap{
 function drawExpansionTile(ctx:CanvasRenderingContext2D,region:Extract<Region,{assetDirectory:string}>,
   left:number,top:number,x:number,y:number,terrain:ReturnType<typeof landscapeAt>){
   const seed=x*139+y*197+x*y*37;
-  if(terrain==='water'||(region.id==='pantano'&&isSwampBridge(x,y))){
-    ctx.fillStyle=region.palette[4];
-    ctx.fillRect(left,top,tile,tile);
-    ctx.fillStyle='#83917435';
-    ctx.fillRect(left+seed%11,top+7+seed%15,15+seed%7,1);
-    ctx.fillRect(left+6,top+24,7+seed%9,1);
-    return;
-  }
   if(terrain==='path'&&region.id==='cemiterio'){
     ctx.fillStyle='#505351';
     ctx.fillRect(left,top,tile,1);
