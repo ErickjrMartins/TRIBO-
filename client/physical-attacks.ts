@@ -146,5 +146,5 @@ export async function animatePhysicalAttack(stage:Element,player:Player,targets:
     delete body.dataset.attacking;
     image.remove();
   });
-  return {impacts,finished};
+  return {impacts,duration,finished};
 }

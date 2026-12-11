@@ -15,7 +15,13 @@ export function preloadFury(role:Class){
 }
 
 export function animateFury(stage:Element,role:Class,targets:Element[],
-  impact:()=>void,progress:(ratio:number)=>void){
+  start:()=>void,impact:()=>void,progress:(ratio:number)=>void){
+  let began=false;
+  const begin=()=>{
+    if(began) return;
+    began=true;
+    start();
+  };
   let impacted=false;
   const cue=()=>{
     if(impacted) return;
@@ -42,6 +48,8 @@ export function animateFury(stage:Element,role:Class,targets:Element[],
     stage.append(effect);
     const ctx=effect.getContext('2d')!;
     const started=performance.now();
+    const audioStart=role==='guerreiro'?1100:0;
+    if(!audioStart) begin();
     try{
       await new Promise<void>(resolve=>{
         const timeout=window.setTimeout(resolve,data.frames*data.intervalMs+150);
@@ -50,6 +58,7 @@ export function animateFury(stage:Element,role:Class,targets:Element[],
         const draw=(time:number)=>{
           if(!effect.isConnected) return;
           const elapsed=time-started;
+          if(elapsed>=audioStart) begin();
           const frame=Math.min(data.frames-1,Math.floor(elapsed/data.intervalMs));
           ctx.clearRect(0,0,effect.width,effect.height);
           ctx.globalAlpha=Math.min(1,Math.max(0,(total-elapsed)/200));
@@ -69,6 +78,7 @@ export function animateFury(stage:Element,role:Class,targets:Element[],
       effect.remove();
     }
   })().catch(()=>{ /* An unavailable sprite still releases the impact feedback. */ }).finally(()=>{
+    begin();
     cue();
     progress(1);
   });

@@ -940,9 +940,20 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
           const top=stage.getBoundingClientRect().top;
           const feet=[...stage.querySelectorAll('.foe:not(.defeated) .fighter-body')].map(body=>body.getBoundingClientRect().bottom-top);
           const trace={landings:[] as number[],feet,outgoing:0,lifeDuring:[] as number[],defeatedHits:0,incoming:0,
-            premature:0};
+            premature:0,finishedAt:0,counterAt:0};
+          const animate=Element.prototype.animate;
+          Element.prototype.animate=function(keyframes,options){
+            const motion=animate.call(this,keyframes,options);
+            if(!trace.counterAt&&this.matches('.foe .fighter-body')&&Array.isArray(keyframes)&&
+              keyframes.some(frame=>frame.translate==='-17px 0')){
+              trace.counterAt=performance.now()+(motion.effect?.getTiming().delay??0);
+            }
+            return motion;
+          };
           const observer=new MutationObserver(records=>{
             for(const record of records){
+              if([...record.removedNodes].some(node=>node instanceof HTMLCanvasElement&&node.matches('.fury-sequence')))
+                trace.finishedAt=performance.now();
               if(record.type==='attributes'&&stage.querySelector('.fury-sequence')){
                 const bar=record.target as HTMLProgressElement;
                 if(bar.matches('.foe .hp progress')) trace.lifeDuring.push(Number(bar.dataset.current));
@@ -965,13 +976,13 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
           observer.observe(stage,{childList:true,subtree:true,attributes:true,attributeFilter:['data-current']});
           return trace;
         },role);
-        const volleyAudio=role==='arqueiro'?['voo','impacto'].map(phase=>page.waitForResponse(response=>
-          response.url().includes('/assets/furia_arqueiro_'+phase+'-'))):[];
+        const cues=role==='arqueiro'?['furia_arqueiro_voo','furia_arqueiro_impacto']:['furia_'+role];
+        const audio=cues.map(cue=>page.waitForResponse(response=>response.url().includes('/assets/'+cue+'-')));
         if(hasTouch) await orb.tap();
         else await orb.click();
         await arena.getByRole('button',{name:name+' · Fúria 0%'}).waitFor();
-        for(const response of await Promise.all(volleyAudio)) assert.ok(response.ok());
-        const {landings,feet,outgoing,lifeDuring,defeatedHits,incoming,premature}=await effects.jsonValue();
+        for(const response of await Promise.all(audio)) assert.ok(response.ok());
+        const {landings,feet,outgoing,lifeDuring,defeatedHits,incoming,premature,finishedAt,counterAt}=await effects.jsonValue();
         await effects.dispose();
         assert.equal(landings.length,1);
         assert.ok(Math.abs(landings[0]-Math.max(...feet))<1);
@@ -979,6 +990,8 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
         assert.ok(new Set(lifeDuring.filter(value=>value<1500)).size>=4);
         assert.ok(incoming>0);
         assert.equal(premature,0);
+        assert.ok(counterAt-finishedAt>=2000&&counterAt-finishedAt<3100,
+          role+' contra-ataque após '+(counterAt-finishedAt)+' ms');
         assert.equal(defeatedHits,0);
         if(role==='mago'){
           assert.equal(await arena.locator('.burn-status[aria-label="Em chamas · 3 turnos"]').count(),3);

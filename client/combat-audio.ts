@@ -8,6 +8,7 @@ import type {Sound} from './audio.js';
 type AttackSound={release:readonly Sound[];impact:Sound};
 const pair=(release:Sound,impact:Sound,...layer:Sound[]):AttackSound=>({release:[release,...layer],impact});
 const sword=pair('espada_corte','espada_impacto');
+const championSword=pair('espada_golpe_campeao','espada_impacto');
 const bow=pair('arco_disparo','flecha_impacto','flecha_voo');
 const crossbow=pair('besta_disparo','flecha_impacto','flecha_voo');
 const beastBite=pair('animal_rosnado','animal_mordida');
@@ -23,7 +24,7 @@ const fire=pair('magia_fogo','magia_fogo_impacto');
 const ice=pair('magia_gelo','magia_gelo_impacto');
 const lightning=pair('magia_eletrica','magia_eletrica_impacto');
 const weapons={
-  sword,flail:pair('flail_corrente','flail_impacto'),
+  sword:championSword,flail:pair('flail_corrente','flail_impacto'),
   morningStar:pair('morning_star_movimento','morning_star_impacto'),
   axe:pair('espada_corte','morning_star_impacto'),hammer:stone,
   bow,crossbow,shield:pair('escudo_bloqueio','escudo_bloqueio'),staff:arcane,grimoire:arcane,
@@ -40,16 +41,16 @@ const arrowElements:Record<string,Sound>={
 export function championAttackSound(p:Pick<Player,'items'|'equipped'|'class'>,action:string,skillIndex?:number):AttackSound{
   const skill=action==='skill'&&skillIndex!==undefined?skillsFor[p.class][skillIndex]:undefined;
   if(isFuryAction(p.class,action,skillIndex)){
-    if(p.class==='mago') return pair('furia',fire.impact,'magia_fogo');
+    if(p.class==='mago') return pair('furia_mago',fire.impact);
     if(p.class==='arqueiro') return pair('furia_arqueiro_voo','furia_arqueiro_impacto');
-    return pair('furia','pedra_impacto','espada_corte');
+    return pair('furia_guerreiro','pedra_impacto');
   }
   if(p.class==='mago') return skill&&mageSkills[skill.id]||arcane;
   if(skill?.id==='guerreiro:impacto_escudo'||skill?.effect?.kind==='guard') return weapons.shield;
   if(skill?.effect?.kind==='power') return pair('furia','furia');
   const gear=p.items.find(item=>item.id===p.equipped['Arma principal']);
   const definition=gear&&weaponDefinition(gear.definition);
-  const base=definition?weapons[definition.type]:p.class==='arqueiro'?bow:sword;
+  const base=definition?weapons[definition.type]:p.class==='arqueiro'?bow:championSword;
   const element=skill&&arrowElements[skill.id];
   return element?{release:[...base.release,element],impact:base.impact}:base;
 }

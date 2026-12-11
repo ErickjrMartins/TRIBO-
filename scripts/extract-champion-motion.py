@@ -12,6 +12,7 @@ source = Path(sys.argv[1])
 output = Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)
 only_fury = '--fury-only' in sys.argv[3:]
+only_archer = '--archer-only' in sys.argv[3:]
 champions = {
     'arqueiro-f': ('ARQUEIRA MOVIMENTO.mp4', 'arqueira parada respeirando.mp4', 'right'),
     'arqueiro': ('arqueiro MOVIMENTO.mp4', 'arqueiro parado.mp4', 'right'),
@@ -74,7 +75,25 @@ def fury_key(rgb, green_dominance):
     rgb[mask == 0] = 0
     return Image.fromarray(np.dstack((rgb.astype(np.uint8), mask)))
 
-def middle(rgb, index, solo):
+def archer_key(rgb, screen):
+    # The cloak is green too. Measure distance from the actual screen color.
+    value = rgb.astype(np.float32)
+    distance = np.linalg.norm(value - screen, axis=2)
+    alpha = np.clip((distance - 26) / 54, 0, 1)
+    components, _ = ndimage.label(alpha > .15)
+    sizes = np.bincount(components.ravel())
+    sizes[0] = 0
+    main = np.argmax(sizes)
+    if not sizes[main]:
+        raise ValueError('Empty archer pose after chroma key')
+    alpha[np.logical_not(ndimage.binary_dilation(components == main))] = 0
+    # Undo green spill only on pixels mixed with the backdrop.
+    edge = alpha[..., None]
+    value = np.clip((value - (1 - edge) * screen) / np.maximum(edge, .1), 0, 255)
+    value[alpha == 0] = 0
+    return Image.fromarray(np.dstack((value, alpha * 255)).astype(np.uint8))
+
+def middle(rgb, index, solo, archer):
     if solo:
         # The female archer switches views sequentially in one column.
         cuts = (.05, .67)
@@ -82,7 +101,12 @@ def middle(rgb, index, solo):
         # The center view uses a narrower strip so adjacent weapons are excluded.
         cuts = [(0, .315), (.315, .61), (.61, 1)][index]
     width = rgb.shape[1]
-    pose = key(rgb[:, int(cuts[0]*width):int(cuts[1]*width)])
+    crop = rgb[:, int(cuts[0]*width):int(cuts[1]*width)]
+    if archer:
+        screen = np.median(np.concatenate((rgb[:10].reshape(-1, 3), rgb[-10:].reshape(-1, 3))), axis=0)
+        pose = archer_key(crop, screen)
+    else:
+        pose = key(crop)
     return pose.crop(pose.getbbox())
 
 def sheet(images, path, width, height, body, anchor):
@@ -94,8 +118,10 @@ def sheet(images, path, width, height, body, anchor):
         canvas.paste(image, (frame%columns*width+(width-image.width)//2, frame//columns*height+anchor-image.height))
     canvas.save(path, optimize=True)
 
-manifest = json.loads((output / 'manifest.json').read_text()) if only_fury else {'poses': {}, 'effects': {}}
+manifest = json.loads((output / 'manifest.json').read_text()) if only_fury or only_archer else {'poses': {}, 'effects': {}}
 for hero, (run, idle, profile) in ({} if only_fury else champions).items():
+    if only_archer and hero != 'arqueiro-f':
+        continue
     for state, name in [('run', run), ('idle', idle)]:
         path = source / state / name
         rows = []
@@ -103,7 +129,7 @@ for hero, (run, idle, profile) in ({} if only_fury else champions).items():
             sequential = hero == 'arqueiro-f' and state == 'run'
             start = [0.35, 2.32, 4.32][index] if sequential else 1.05
             samples = frames(path, start, 6 if state == 'run' else 4, 8 if state == 'run' else 5)
-            poses = [middle(rgb, index, sequential) for rgb in samples]
+            poses = [middle(rgb, index, sequential, hero == 'arqueiro-f') for rgb in samples]
             if state == 'idle':
                 poses.extend(poses[-2:0:-1])
             if len(poses) != 6:
@@ -118,7 +144,7 @@ for hero, (run, idle, profile) in ({} if only_fury else champions).items():
             'anchor': {'x': .5, 'y': 89 / 96}, 'displayScale': .51
         }
 
-for role, (name, impact) in effects.items():
+for role, (name, impact) in ({} if only_archer else effects).items():
     raw = frames(source / 'fury' / name, 0, 44, 6)
     keyed = [key(rgb, True) for rgb in raw]
     cell_width, cell_height = 144, 160

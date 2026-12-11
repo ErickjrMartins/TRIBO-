@@ -1,9 +1,10 @@
 const assets=import.meta.glob<string>('./audio/*/*.{ogg,mp3}',{eager:true,query:'?url&no-inline',import:'default'});
 export const sounds=[
   'animal_garras','animal_mordida','animal_rosnado','arco_disparo','bau_aberto','besta_disparo','critico','dano',
-  'derrota','dragao_rugido','dragao_sopro','escudo_bloqueio','escudo_magico','escudo_magico_bloqueio','espada_corte','espada_impacto',
+  'derrota','dragao_rugido','dragao_sopro','escudo_bloqueio','escudo_magico','escudo_magico_bloqueio',
+  'espada_corte','espada_golpe_campeao','espada_impacto','espada_saque',
   'esqueleto_ossos','esquiva','ferrao_venenoso','flail_corrente','flail_impacto','flecha_impacto','flecha_voo','furia',
-  'furia_arqueiro_voo','furia_arqueiro_impacto',
+  'furia_arqueiro_voo','furia_arqueiro_impacto','furia_guerreiro','furia_mago',
   'interface_clique','magia_arcana','magia_cura','magia_eletrica','magia_eletrica_impacto','magia_fogo','magia_fogo_impacto',
   'magia_gelo','magia_gelo_impacto','magia_sombria','magia_veneno',
   'missao_concluida','morning_star_impacto','morning_star_movimento','pedra_impacto','pocao','vitoria',

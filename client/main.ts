@@ -322,6 +322,7 @@ const socialPanel=new SocialPanel({
     if(!fresh||boundary!==token) return;
     const last=next?.last??result?.last;
     const animate=previous&&last&&(next?.turn??result?.turns)!==previous.turn;
+    if(animate&&last.actor===view.self&&potionAction(last.action)) gameAudio.play('pocao');
     if(animate&&!arena.hidden&&last.feedback.length){
       if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged);
       else{
@@ -334,11 +335,13 @@ const socialPanel=new SocialPanel({
     }
     if(boundary!==token||save&&fresh.revision<save.revision) return;
     if(modal.open&&(next&&!previous||result&&result.id!==renderedResult||view.team?.instance&&fresh.state.dungeon?.run?.teamInstance!==save?.state.dungeon?.run?.teamInstance)) modal.close();
+    const entered=Boolean(next&&next.id!==save.state.multiplayerMatch);
     save=fresh;
     renderedCombat=next;
     socialStamp=stamp;
     if(last&&animate) inform(last.events.join(' '));
     render(fresh.state.walking?.path??[]);
+    if(entered&&fresh.state.class==='guerreiro') gameAudio.play('espada_saque');
     if(!next&&result&&result.id!==renderedResult){
       renderedResult=result.id;
       gameAudio.play(result.victory||result.winner===view.self?'vitoria':'derrota');
@@ -404,6 +407,7 @@ async function act(action:string,data:object={},after?:()=>void){
     save=reply.save!;
     if(action==='fight'||action==='move') inform('');
     render(result.path);
+    if(starting&&!beforeState?.battle&&save.state.battle&&save.state.class==='guerreiro') gameAudio.play('espada_saque');
     if(result.outcome==='Vitória'||result.outcome==='Derrota') gameAudio.play(result.outcome==='Vitória'?'vitoria':'derrota');
     if(action==='missionClaim'||action==='claimQuest'||action==='regionClaim'||
       result.events.some(event=>event.startsWith('Nova viagem rápida desbloqueada'))) gameAudio.play('missao_concluida');
@@ -1989,6 +1993,7 @@ function battleButton(label:string,symbol:string,run:()=>void,primary=false){
   return action;
 }
 const potionAction=(action:string)=>['useSupply','potion','manaPotion','drinkBoost','drinkXp'].includes(action);
+const enemyResponseMs=2200;
 function playRelease(release:readonly Sound[]){
   release.forEach((sound,index)=>gameAudio.play(sound,index===0?.83:.55));
 }
@@ -2011,6 +2016,7 @@ function prepareCombatAudio(p:Player,enemies:readonly number[]){
       return [enemyAttackSound(id),...styles.map(style=>enemyAttackSound(id,style))];
     })];
   gameAudio.prepare([...new Set(['escudo_bloqueio','escudo_magico','escudo_magico_bloqueio','magia_cura','furia',...attacks.flatMap(attack=>[...attack.release,attack.impact])] as Sound[])]);
+  if(p.class==='guerreiro') gameAudio.prepare(['espada_saque']);
 }
 function onAnimationCue(element:Element,animation:Animation,at:number,play:()=>void){
   const frame=()=>{
@@ -2073,7 +2079,6 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     :undefined;
   if(physical) animations.push(physical.finished);
   if(rage){
-    release();
     const caster=remoteBody??heroBody;
     if(caster) burst(caster,'furia');
   }
@@ -2101,7 +2106,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         const target=event.target==='hero'?heroBody:foeBody(event.enemy);
         if(target) animations.push(animateDamageNumber(target,event,0,reduced).finished);
         if(heroSound){
-          contact(event,heroSound.impact,!volley||event.kind==='miss'||Boolean(event.blocked));
+          contact(event,heroSound.impact,event.kind==='miss'||Boolean(event.blocked));
         }
         heard.add(event);
       }
@@ -2114,8 +2119,8 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         bar.value=value;
       }
     };
-    if(reduced){impact();progress(1);}
-    else await animateFury(stage,role,[...targets],impact,progress);
+    if(reduced){release();impact();progress(1);}
+    else await animateFury(stage,role,[...targets],release,impact,progress);
   }else if(!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
     const element=projectileFor(heroSound.impact);
     await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
@@ -2126,7 +2131,9 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const projectileInMotion=!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
   const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event));
   const strikes=feedback.length-retaliation.length;
-  const retaliationDelay=rage?0:physical?physical.impacts[physical.impacts.length-1]+115:Math.min(strikes,2)*125;
+  const enemyPause=!versusChampion&&(offensive||rage)?enemyResponseMs:0;
+  const retaliationDelay=enemyPause+(rage?0:physical?physical.duration:Math.min(strikes,2)*125);
+  const counterDelay=(index:number)=>retaliationDelay+index*125;
   const animatedCounters=new Set<TurnFeedback>();
   if(bossEnraged){
     gameAudio.play('furia',.65);
@@ -2136,7 +2143,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   if(!reduced) for(const [index,event] of retaliation.entries()){
     const attacker=foeBody(event.enemy);
     if(!attacker) continue;
-    const delay=retaliationDelay+index*125;
+    const delay=counterDelay(index);
     const duration=200;
     const hitAt=.42;
     const motion=attacker.animate([
@@ -2155,8 +2162,8 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     const hitIndex=hitEvents.indexOf(event);
     const counterIndex=retaliation.indexOf(event);
     const delay=physical&&hitIndex>=0?physical.impacts[hitIndex]:
-      counterIndex>=0&&!reduced?retaliationDelay+counterIndex*125+84:
-      physical?retaliationDelay:
+      counterIndex>=0?counterDelay(counterIndex)+(reduced?0:84):
+      physical?physical.duration:
       rage&&event.target==='foe'?(event.effect?140:20):index*115;
     const {number,finished}=animateDamageNumber(target,event,delay,reduced);
     if(event.kind==='heal'&&event.target==='hero'&&potionAction(action)){

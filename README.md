@@ -69,7 +69,7 @@ Use `TRIBO_SOCIAL_URL` para executar o teste multiplayer com Chromium contra um 
 
 ## Jogar no Windows
 
-Entre no GitHub com uma conta que tenha acesso ao repositório. Na página do pacote, clique em **Download raw file**. No Windows, escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e funciona offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`. [Baixar TRIBO-Windows-RC2-x64.zip](https://github.com/ErickjrMartins/TRIBO-/blob/ef7dd4a3f294a97b2af23768c4304ccefe49ecf4/TRIBO-Windows-RC2-x64.zip)
+Entre no GitHub com uma conta que tenha acesso ao repositório. Na página do pacote, clique em **Download raw file**. No Windows, escolha **Extrair Tudo** e abra **Jogar TRIBO.exe** dentro da pasta extraída. O pacote suporta Windows 10/11 x64 e funciona offline. O navegador padrão abre no servidor local. O save fica em `%LOCALAPPDATA%\TRIBO\progresso.sqlite`. [Baixar TRIBO-Windows-RC3-x64.zip](https://github.com/ErickjrMartins/TRIBO-/blob/ebfe1c79b82bce2e649da5b346d48abec3aec884/TRIBO-Windows-RC3-x64.zip)
 
 Para gerar o pacote a partir do repositório, use Linux ou WSL com Node.js 24, Go, curl e zip. Execute `npm ci` e `packaging/windows/build.sh /caminho/TRIBO-Windows-x64.zip`.
 
@@ -113,11 +113,11 @@ Os quatro cajados lendários exigem mago de nível 50. Eles custam de 8.500 a 15
 
 O **Menu → Jornada do campeão** reúne conquistas, títulos, baús e metas semanais. Para ativar o Festival da Vila do Freixo em um ambiente de teste, defina `TRIBO_FREIXO_FESTIVAL_START` no servidor com uma data UTC no formato `AAAA-MM-DD`. O objetivo fica disponível por sete dias. Baús concluídos continuam disponíveis depois do evento. Veja o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).
 
-## Candidata 1.0.0-rc.2
+## Candidata 1.0.0-rc.3
 
 No PC, use **WASD** ou as setas para correr, clique no chão para navegar e pressione **Esc** para cancelar a rota. No celular, toque no destino e use dois dedos para o zoom. A velocidade é a mesma nos três controles e o movimento por tecla mantém a corrida entre os trechos.
 
-Em batalha, **Itens** abre um painel compacto à direita do campeão. Na Fúria, a vida dos alvos baixa a partir do impacto e os adversários sobreviventes agem depois do último quadro. A **Chuva Mortal** tem sons próprios para as flechas no ar e os impactos no chão.
+Em batalha, **Itens** abre um painel compacto à direita do campeão. Na Fúria, a vida dos alvos baixa a partir do impacto. Os inimigos aguardam 2,2 segundos depois da sequência ofensiva antes de contra-atacar. A escala dos combatentes é a mesma em duelos e grupos. A **Chuva Mortal** tem sons próprios para as flechas no ar e os impactos no chão.
 
 Para executar o build web, use Node.js 24, `npm ci`, `npm run build` e `npm start`. Em homologação, sirva o cliente e a API pela mesma origem HTTPS. Configure `PORT`, `TRIBO_HOST`, o caminho privado de `TRIBO_DB` e, quando aplicável, as três variáveis do Supabase descritas acima. Os logs do servidor local do pacote Windows ficam em `%LOCALAPPDATA%\TRIBO\servidor.log`.
 
