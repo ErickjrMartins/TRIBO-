@@ -3,3 +3,4 @@ TRIBO-Windows-Multiplayer-x64.zip filter=lfs diff=lfs merge=lfs -text
 TRIBO-Windows-Experiencia-x64.zip filter=lfs diff=lfs merge=lfs -text
 TRIBO-Windows-RC2-x64.zip filter=lfs diff=lfs merge=lfs -text
 TRIBO-Windows-RC3-x64.zip filter=lfs diff=lfs merge=lfs -text
+TRIBO-Windows-RC4-x64.zip filter=lfs diff=lfs merge=lfs -text
