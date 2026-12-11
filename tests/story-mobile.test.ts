@@ -5,6 +5,8 @@ import {test} from 'node:test';
 import {chromium,type Page} from 'playwright';
 import {apply,newPlayer} from '../server/rules.js';
 import {stats,type Player} from '../shared/game.js';
+import {outdoorTile} from '../shared/map-scale.js';
+import {mapPoint} from './map-pointer.js';
 
 const base=process.env.TRIBO_TEST_URL;
 const now=Date.parse('2026-12-07T15:00:00Z');
@@ -155,8 +157,7 @@ test('música e efeitos usam Web Audio com transição, volume persistente e fal
         await click(dialog.getByRole('button',{name:'Fechar',exact:true}));
 
         async function start(dx:number,dy:number){
-          const box=(await canvas.boundingBox())!;
-          const x=box.x+box.width/2+dx*32*1.05,y=box.y+box.height/2+dy*32*1.05;
+          const [x,y]=await mapPoint(page,dx*outdoorTile,dy*outdoorTile);
           if(mobile) await page.touchscreen.tap(x,y); else await page.mouse.click(x,y);
           await click(dialog.getByRole('button',{name:'Enfrentar',exact:true}));
           await page.getByRole('main',{name:'Batalha'}).waitFor();

@@ -40,7 +40,7 @@ export function openingEnemy(p:Player,id:number){
 }
 
 export const tutorialLessons:Record<TutorialStep,{title:string;tip:string}>={
-  move:{title:'Movimentação',tip:'Toque no chão para correr. Use dois dedos ou os botões + e − para ajustar a câmera.'},
+  move:{title:'Movimentação',tip:'Use WASD, as setas ou clique no chão. No celular, toque no destino. Ajuste o zoom com a roda, uma pinça ou os botões + e −.'},
   npc:{title:'Ancião Aldren',tip:'Toque em Aldren no Vale. Seu campeão caminha até ele antes de abrir a conversa.'},
   fight:{title:'Primeira batalha',tip:'Toque em um Slime comum de nível 1 a 4 no Vale. Veja seu nível, aproxime-se e selecione Enfrentar.'},
   attack:{title:'Ataque básico',tip:'Utilize seu ataque básico para causar dano ao inimigo. Aguarde seu próximo turno para agir novamente.'},

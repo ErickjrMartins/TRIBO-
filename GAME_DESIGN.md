@@ -1661,3 +1661,11 @@ Cada campeão tem atlas de corrida e respiração derivados dos vídeos oficiais
 **Jornada do campeão** reúne 12 conquistas e os títulos associados, um baú diário, quatro metas semanais e os eventos ativos. Os títulos aparecem nos perfis e são cosméticos. Metas semanais renovam à meia-noite UTC de segunda-feira. O baú diário depende de duas entregas diárias. Quem concluiu um objetivo pode resgatar seu baú depois da virada. O Festival da Vila do Freixo dura sete dias após a data UTC configurada no servidor. O progresso e o resgate usam o relógio do servidor e o save versionado.
 
 A revisão aumenta a vida do Crocodilo do Musgo, da Barata Gigante de nível 8 e dos encontros comuns e de elite das masmorras. A curva de XP, o dano dos monstros revisados, os efeitos de classe e as regras da Arena PvP praticadas no Prompt 20 conservam suas fórmulas. Consulte o [relatório do Prompt 21](PROMPT_21_RELATORIO.md).
+
+## Prompt 22/22 · Auditoria e candidata para testes fechados
+
+Na exploração em computador, WASD e setas movem o campeão a 105 ms por tile. A tecla mais recente determina o sentido. Ao soltar a última tecla, o servidor encerra a marcha no último tile alcançado. Clique e toque continuam selecionando destinos, NPCs, monstros e estabelecimentos. Uma nova forma de navegação substitui a rota em andamento. Esc cancela a marcha ou fecha o diálogo. Campos de digitação, batalha e janelas modais bloqueiam os comandos de exploração.
+
+A hospedaria usa o ponto onde a fachada toca o piso e abre a janela de descanso ao chegar à entrada. O ferreiro, o comércio e outras construções com fachada seguem a mesma lógica de contato. Em combate, as poses físicas usam o comprimento de referência do corpo do campeão e a posição dos pés. Projéteis, armas em movimento e explosões podem se estender para fora do quadro do ator. As habilidades conservam seus custos e o servidor aplica o efeito por turno.
+
+A candidata `1.0.0-rc.1` usa a mesma progressão e os mesmos saves. O modo de teste para Windows inclui o servidor e abre o jogo no navegador. Em Android, o cliente web pode ser instalado pelo navegador quando servido em HTTPS. A validação de lançamento continua condicionada aos ambientes físicos e remotos registrados na [auditoria final](TRIBO_FINAL_AUDIT.md).

@@ -33,3 +33,5 @@
 O planejamento passa a ter 22 prompts a partir desta entrega. A etapa 22 está reservada à auditoria final e à preparação para lançamento.
 
 - [x] **21/22 · Experiência horizontal e expansão de conteúdo.** Câmera 2.5D com enquadramento por região, corrida e respiração, efeitos de Fúria extraídos dos vídeos, conquistas e títulos, metas semanais e evento demonstrável. [Relatório do Prompt 21](PROMPT_21_RELATORIO.md)
+
+- [x] **22/22 · Auditoria e candidata a teste fechado.** Hospedarias aterradas, escala de combate corrigida e controle WASD integrado. A versão 1.0.0-rc.1 aguarda a validação física e externa descrita na [auditoria](TRIBO_FINAL_AUDIT.md).

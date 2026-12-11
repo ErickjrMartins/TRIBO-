@@ -6,6 +6,7 @@ import {burst,effectImage,effectPreference,feedbackEffect,preloadEffects,project
 import {loginBackdrop} from './login-video.js';
 import {helpTopics,lessonTarget,tutorialUI} from './tutorial.js';
 import {beginnerGuideIcon,journeyView,rewardCount,type JourneyTab} from './journey.js';
+import {movementKeys} from './movement-keys.js';
 import type {Festival} from '../shared/journey.js';
 import {classIntroductions,contextLessons,currentTutorialStep,difficultyLesson,difficultyNames,openingEnemy,type TutorialContext} from '../shared/tutorial.js';
 import {discoveries,explorationChests,gatheringForgeRecipes,potionRecipes,type ExplorePoint,type ResourcePoint} from '../shared/exploration.js';
@@ -51,7 +52,8 @@ import {activeSkills,guardDuration,knowsSkill,maxActiveSkills,skillsFor} from '.
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
 import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
-import {creatureArt,figure,mountWorld,World} from './world.js';
+import {creatureArt,figure} from './world-art.js';
+import type {World,mountWorld} from './world.js';
 import {animateSpell} from './spell-effects.js';
 import {animateFury,preloadFury} from './fury-effects.js';
 import {battlePose} from './champion-animation.js';
@@ -82,9 +84,23 @@ let online=false;
 let festival:Festival|undefined;
 let noticeTimer:number|undefined;
 let scene:World|undefined;
+let mapEngine:typeof import('./world.js')|undefined;
+let mapLoading=false;
 let mapGame:ReturnType<typeof mountWorld>|undefined;
 let ready=false;
 let serviceArrival:(()=>void)|undefined;
+const keyboard=movementKeys({
+  active:()=>Boolean(ready&&save&&!board.hidden&&!modal.open&&!save.state.battle&&!save.state.multiplayerMatch&&
+    (!save.state.dungeon||save.state.dungeon.run)),
+  busy:()=>working,
+  async move(direction){
+    const revision=save?.revision;
+    await act('moveDirection',{direction});
+    return save?.revision!==revision&&Boolean(save?.state.walking);
+  },
+  interrupt:()=>{serviceArrival=undefined;},
+  stop:()=>stopWalkIfMoving(),
+});
 let respawnTimer:number|undefined;
 let missionTimer:number|undefined;
 let serverClockOffset=0;
@@ -131,6 +147,20 @@ physicalLayout.addEventListener('change',refreshLayout);
 refreshLayout();
 document.querySelector('header')!.append(orientationButton());
 
+const viewport=window.visualViewport;
+function syncVisualViewport(){
+  if(!viewport) return;
+  const keyboard=viewport.scale===1&&window.innerHeight-viewport.height>96;
+  const root=document.documentElement;
+  root.classList.toggle('soft-keyboard',keyboard);
+  if(keyboard){
+    root.style.setProperty('--visible-height',viewport.height+'px');
+    root.style.setProperty('--visible-center',viewport.offsetTop+viewport.height/2+'px');
+  }
+}
+viewport?.addEventListener('resize',syncVisualViewport);
+viewport?.addEventListener('scroll',syncVisualViewport);
+
 document.addEventListener('pointerdown',()=>gameAudio.unlock(),{passive:true});
 document.addEventListener('keydown',()=>gameAudio.unlock());
 document.addEventListener('click',event=>{
@@ -138,14 +168,37 @@ document.addEventListener('click',event=>{
   if(target&&!target.disabled&&!target.closest('#battle')) gameAudio.play('interface_clique',.48);
 });
 document.addEventListener('visibilitychange',()=>gameAudio.visibility(!document.hidden));
-window.addEventListener('offline',()=>gameAudio.connectivity(false));
-window.addEventListener('online',()=>gameAudio.connectivity(true));
+window.addEventListener('offline',()=>{
+  gameAudio.connectivity(false);
+  keyboard.clear(true);
+  if(save) inform('Conexão perdida. O jogo tentará sincronizar quando a rede voltar.');
+});
+window.addEventListener('online',()=>{
+  gameAudio.connectivity(true);
+  if(save){
+    inform('Conexão restabelecida. Sincronizando…');
+    resumeConnection(token);
+  }
+});
+
+function resumeConnection(session:string){
+  if(!session||session!==token||!navigator.onLine) return;
+  if(working){window.setTimeout(()=>resumeConnection(session),100);return;}
+  void run(async()=>{
+    const reply=await api('/player');
+    if(session!==token||!reply.save||save&&reply.save.revision<save.revision) return;
+    save=reply.save;
+    render(save.state.walking?.path??[]);
+    if(socialPanel.enabled) await socialPanel.poll();
+    inform('Conexão restabelecida. Progresso sincronizado.');
+  });
+}
 
 
 async function api(path:string,method='GET',body?:object):Promise<Reply>{
-  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined}).catch(error=>{
+  const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15_000)}).catch(()=>{
     gameAudio.connectivity(false);
-    throw error;
+    throw Error('Servidor sem resposta. O progresso será conferido ao reconectar.');
   });
   gameAudio.connectivity(response.status<500);
   const data=await response.json();
@@ -190,6 +243,7 @@ function inform(message:string){
   if(battleLog) battleLog.textContent=message;
 }
 function show(title:string,content:HTMLElement[],closeLabel='Fechar',balance?:number,potions?:number){
+  keyboard.clear(true);
   serviceArrival=undefined;
   if(modal.open) modal.close();
   const heading=text('h2',title);
@@ -691,7 +745,7 @@ async function syncArrival(){
   const current=save;
   let arrived=false;
   await run(async()=>{
-    const reply=await api('/player');
+    const reply=await api('/player/action','POST',{action:'stopWalk',revision:current.revision});
     if(save!==current||!reply.save) return;
     save=reply.save;
     const pending=save.state.walking;
@@ -728,7 +782,7 @@ function stopWalk(){
   void act('stopWalk');
 }
 
-function walkToService(target:Point,open:()=>void,inside?:DungeonRun,beside=false){
+function walkToService(target:Point,open:()=>void,inside?:DungeonRun,beside=false,exact=false){
   const p=save?.state;
   if(!p||working) return;
   if(p.battle||p.dungeon&&!inside){
@@ -736,11 +790,15 @@ function walkToService(target:Point,open:()=>void,inside?:DungeonRun,beside=fals
     return;
   }
   const position=(state:Player)=>inside?state.dungeon?.run?.pos??inside.pos:state.pos;
+  const reached=(state:Player)=>{
+    const from=position(state);
+    return exact?distance(from,target)===0:inRange(from,target)&&(!beside||distance(from,target)>0);
+  };
   const arrived=()=>{
-    if(!save||!inRange(position(save.state),target)||beside&&!distance(position(save.state),target)) return;
+    if(!save||!reached(save.state)) return;
     open();
   };
-  if(inRange(position(p),target)&&(!beside||distance(position(p),target))&&!p.walking&&board.dataset.walking!=='true'){
+  if(reached(p)&&!p.walking&&board.dataset.walking!=='true'){
     serviceArrival=undefined;
     arrived();
     return;
@@ -763,7 +821,7 @@ function openInn(title:string,target:Point){
       meter('HP',p.hp,maxHp,'hp'),meter('MP',p.mp,maxMp,'mp'),
       lessonTarget(button('Descansar',()=>void act('rest',{},()=>open(true))),'inn')]);
   };
-  walkToService(target,()=>{open();recordMissionVisit('inn');});
+  walkToService(target,()=>{open();recordMissionVisit('inn');},undefined,false,true);
 }
 
 function openForge(title:string){
@@ -1990,7 +2048,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     if(meter) setMeterValue(meter,Math.max(0,Number(meter.dataset.current)-event.amount));
   };
   const physical=!reduced&&!rage&&!remoteRole&&offensive&&player&&player.class!=='mago'
-    ?animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
+    ?await animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
     :undefined;
   if(physical) animations.push(physical.finished);
   if(rage){
@@ -2419,6 +2477,7 @@ function render(path:Point[]=[]){
   const boardWasHidden=board.hidden;
   const match=socialPanel.view?.combat;
   const battling=Boolean(save?.state.battle||save?.state.multiplayerMatch);
+  if(battling||!save) keyboard.clear(false);
   gameAudio.scene(battling?'batalha':'exploracao');
   document.body.classList.toggle('in-login',!token);
   if(document.documentElement.dataset.layout!==(token?layoutPreference:'portrait')) refreshLayout();
@@ -2483,7 +2542,23 @@ function render(path:Point[]=[]){
   if(!scene){
     preloadEffects();
     board.setAttribute('aria-busy','true');
-    scene=new World();
+    if(!mapEngine){
+      if(!mapLoading){
+        mapLoading=true;
+        void import('./world.js').then(engine=>{
+          mapEngine=engine;
+          mapLoading=false;
+          render(save?.state.walking?.path??[]);
+        }).catch(()=>{
+          mapLoading=false;
+          const retry=button('Tentar carregar o mapa',()=>render(),'secondary');
+          screen.append(retry);
+          inform('O mapa não carregou. Verifique a conexão e tente novamente.');
+        });
+      }
+      return;
+    }
+    scene=new mapEngine.World();
     scene.onMove=pt=>{
       serviceArrival=undefined;
       const run=save?.state.dungeon?.run;
@@ -2507,8 +2582,9 @@ function render(path:Point[]=[]){
     scene.onRest=()=>openInn('Hospedaria · Vale do Freixo',localInn);
     scene.onWalk=moving=>{
       board.dataset.walking=String(moving);
-      if(!moving) void syncArrival();
+      if(!moving&&!keyboard.arrived()) void syncArrival();
     };
+    scene.onMapSelection=select=>keyboard.pointer(select);
     scene.onPose=(pose,frame)=>{
       board.dataset.pose=pose;
       board.dataset.walkFrame=String(frame);
@@ -2519,7 +2595,7 @@ function render(path:Point[]=[]){
       board.setAttribute('aria-busy','false');
       scene?.scale.refresh();
     };
-    mapGame=mountWorld(scene);
+    mapGame=mapEngine.mountWorld(scene);
   }else if(ready){
     if(wasBattling||boardWasHidden) scene.scale.refresh();
     scene.updateState(p,path,serverNow());

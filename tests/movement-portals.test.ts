@@ -119,3 +119,26 @@ test('portais usam a cadeia de chefões e a vitória fora de ordem é preservada
   assert.deepEqual(restored.pos,arrival(portalProgression[2].region));
   assert.deepEqual(restored.world?.fastTravel,['esmeralda','pantano','deserto']);
 });
+
+test('WASD usa o mesmo relógio, troca uma rota em andamento e para antes de uma parede',()=>{
+  const p=newPlayer('Teclas','guerreiro',false);
+  p.pos={...home};
+  const now=Date.UTC(2026,11,11);
+  const first=applyTimedAction(p,{action:'moveDirection',direction:'right'},now);
+  assert.equal(first.path.length,movement.keyboardTiles);
+  assert.ok(first.path.every((point,index)=>point.x===home.x+index+1&&point.y===home.y&&walkable(point)));
+  const mid=now+movement.tileMs+10;
+  const second=applyTimedAction(p,{action:'moveDirection',direction:'left'},mid);
+  assert.deepEqual(p.pos,{x:home.x+1,y:home.y});
+  assert.deepEqual(second.path[0],home);
+  applyTimedAction(p,{action:'stopWalk'},mid+movement.tileMs+10);
+  assert.deepEqual(p.pos,home);
+  assert.equal(p.walking,undefined);
+  assert.throws(()=>applyTimedAction(p,{action:'moveDirection',direction:'up-right'},now),/Direção inválida/);
+  const candidates=Array.from({length:210},(_,index)=>({x:index%15-4,y:Math.floor(index/15)+13}));
+  const wall=candidates.find(position=>walkable(position)&&!walkable({x:position.x,y:position.y-1}))!;
+  assert.ok(wall);
+  p.pos=wall;
+  assert.deepEqual(applyTimedAction(p,{action:'moveDirection',direction:'up'},now).path,[]);
+  assert.deepEqual(p.pos,wall);
+});

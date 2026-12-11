@@ -3,9 +3,11 @@ import {regionAt} from './regions.js';
 import {spawnPosition} from './spawn-locations.js';
 import {route} from './world-map.js';
 
-export const movement={tileMs:105,interactionTiles:1,frames:6,frameMs:125} as const;
+export const movement={tileMs:105,interactionTiles:1,frames:6,frameMs:125,keyboardTiles:3} as const;
 export type Walking={path:Point[];startedAt:number};
 export type Direction='up'|'down'|'left'|'right';
+export const directionOffsets={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}} as const;
+export const isDirection=(value:unknown):value is Direction=>typeof value==='string'&&Object.hasOwn(directionOffsets,value);
 
 export const cardinal=(point:Point):Point[]=>[
   {x:point.x+1,y:point.y},{x:point.x-1,y:point.y},{x:point.x,y:point.y+1},{x:point.x,y:point.y-1},

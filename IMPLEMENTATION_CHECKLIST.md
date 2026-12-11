@@ -80,3 +80,72 @@ A configuração do Supabase remoto, os dispositivos físicos e a carga de produ
 | 35 | Checklist | Requisitos, resultados e limites registrados nesta tabela e no relatório. |
 | 36 | Testes | Suítes de regras e de navegador, registradas no relatório do Prompt 21. |
 | 37 | Entrega | Manifesto, capturas, documentação e prévia solicitada no navegador Cloud. |
+
+## Prompt 22/22 · Auditoria da candidata 1.0.0-rc.1
+
+Base registrada em `ad396bb`, a integração do Prompt 21 em `main`. A branch da auditoria preserva a base de retorno. Os testes usam bancos locais separados.
+
+| ID | Requisito | Verificação ou situação |
+| --- | --- | --- |
+| 01 | Auditoria e prioridades | Inventário da base, riscos P0 a P3 e evidências em `TRIBO_FINAL_AUDIT.md`. |
+| 02 | Preservação | Branch separada. Coordenadas, dados e saves mantidos. |
+| 03 | Hospedarias | Enquadramento pela base física, recorte de resíduo, contato e sombra comuns. |
+| 04 | Escala de combate | Medidas de cabeça a sola por campeão e por quadro físico, separadas dos efeitos. |
+| 05 | WASD e setas | Movimento cardinal com blocos curtos validados no servidor. |
+| 06 | Teclado, clique e Esc | A troca conserva só os tiles já percorridos. |
+| 07 | Bloqueios contextuais | Campos, modal, arena, perda de foco e aba oculta. |
+| 08 | Toque | Gestos e abordagem mantidos. Chromium com emulação. |
+| 09 | Orientação | Login vertical e jogo em paisagem. Alternância manual e aviso disponíveis. |
+| 10 | Resoluções | Matriz Chromium registrada no relatório. |
+| 11 | Interface | Cabeçalhos fixos e janela adaptada ao teclado virtual pela área efetiva. |
+| 12 | Redimensionamento | Estado, modal e arena preservados no navegador. Teclado real ainda por validar. |
+| 13 | Regiões | Rotas, serviços e colisões cobertos pelos testes dos mapas. |
+| 14 | Vila | Arte original e serviços preservados. Capturas registradas. |
+| 15 | Profundidade e colisão | Sola para campeões, base para construções e colisão compartilhada. |
+| 16 | Câmera | Aproximação e visão regional verificadas. Enquadramento limitado às áreas criadas. |
+| 17 | Portais | Requisitos por chefão e deslocamento terrestre cobertos. |
+| 18 | Proximidade | Caminhada, cancelamento e entrada solo e cooperativa validados. |
+| 19 | Arena | Cenários reaproveitados; alteração restrita aos atores e apresentação. |
+| 20 | Barras | Escudo abaixo da mana, dano e Fúria entre combates exercitados. |
+| 21 | Seis campeões | Atlas oficiais preservados. Resultado por classe e aparência no relatório. |
+| 22 | Fúria | Três especiais, impacto, alvos, custo e transição exercitados. |
+| 23 | Monstros | Casos Barata e Crocodilo e matriz de 297 cenários. |
+| 24 | Chefes e masmorras | Ordem, conclusão e prêmio singular presentes na suíte. |
+| 25 | Classes | Equipamentos representativos e testes com as três classes. |
+| 26 | Mochila | Venda, equipagem, recuperação e pilhas cobertas. |
+| 27 | Equipamentos | Catálogos de classe, raridade e slots testados. |
+| 28 | Ícones | Verificação dos catálogos e do elixir de XP. |
+| 29 | Poções | Três doses de cura, mana, XP e limites exercitados. |
+| 30 | Livros | Classe, nível, habilidade aprendida e persistência testados. |
+| 31 | Serviços | Ferreiros e hospedarias mantêm preços e verificações no servidor. |
+| 32 | Economia | Ganhos, XP, venda, recompensas e raridades conferidos na suíte. |
+| 33 | Missões e NPCs | Diário, objetos, diálogos e resgate no servidor. |
+| 34 | Jornada | Títulos, conquistas, festival, data e duplicação exercitados. |
+| 35 | Tutorial | Instruções de WASD e toque. Fluxo anterior, pulo e retorno preservados. |
+| 36 | Multiplayer | SQLite com três contas; Supabase remoto pendente. |
+| 37 | Segurança | Validação, autoria e revisão do save. Respostas privadas sem cache. RLS mantida. |
+| 38 | Chat | Escopos, HTML como texto, bloqueio, denúncia e limite na suíte. |
+| 39 | Reconexão | Testes de sessão e combate compartilhado. Interrupções em todas as telas ainda por validar. |
+| 40 | Salvamento | Revisão otimista e retomada testadas com banco independente. |
+| 41 | Saves antigos | Migração de mapa, Fúria, itens e habilidades testada. |
+| 42 | Sessão | Login, cadastro, saída, vídeo original e erros cobertos. |
+| 43 | Sons de combate | Catálogo e pontos de disparo auditados. Aparelho físico pendente. |
+| 44 | Música | Transição, mute e preferência do navegador cobertos pelo sistema existente e testes. |
+| 45 | Efeitos | Separados da escala e com opção de movimento reduzido. |
+| 46 | Mapa | Menos atualizações de clima, menos texturas na visão mundial e cenas carregadas sob demanda. |
+| 47 | Memória | Medição curta de heap em ciclos; sessão prolongada de jogador fora da emulação permanece pendente. |
+| 48 | FPS | Resultados e condições registrados. Metas em hardware ainda por validar. |
+| 49 | Arquivos | Tamanho e distribuição medidos; ZIP e build conferidos. |
+| 50 | Web e PC | Node 24, build Vite e executável Windows x64 com servidor local. |
+| 51 | Android | Manifesto e modo instalado no navegador preparados. APK/AAB e Android físico pendentes. |
+| 52 | Produção | Variáveis, HTTPS, chaves, acesso ao banco e limites documentados. |
+| 53 | Pré-lançamento | Identificação 1.0.0-rc.1 para teste fechado. |
+| 54 | Prioridades | P0, P1 e problemas de interface listados no relatório. |
+| 55 | Funcionalidades gerais | Suíte consolidada e tabela de evidências, com pendências explícitas. |
+| 56 | Online | API e Chromium em SQLite, sem provisionamento externo. |
+| 57 | Lançamento | Verificação, builds, matriz e limitações registrados. |
+| 58 | Jornada integrada | Conta nova e progressão avançada por casos do navegador e servidor. |
+| 59 | Campeões | Comparação do apoio e tamanho em combate, além das animações anteriores. |
+| 60 | Evidências | Capturas e medições produzidas no Chromium, sem atribuição a hardware Android. |
+| 61 | Documentação | Design, README, roteiro, checklist e relatório atualizados. |
+| 62 | Conclusão | Candidata para testes fechados. Publicação depende dos ambientes listados. |

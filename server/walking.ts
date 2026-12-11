@@ -1,6 +1,6 @@
-import {dungeonRoute} from '../shared/dungeons.js';
-import {route,type Player} from '../shared/game.js';
-import {approachEncounter,encounterAvailable,movement} from '../shared/movement.js';
+import {dungeonRoute,dungeonWalkable} from '../shared/dungeons.js';
+import {route,walkable,type Player,type Point} from '../shared/game.js';
+import {approachEncounter,directionOffsets,encounterAvailable,isDirection,movement} from '../shared/movement.js';
 import {apply,insist} from './rules.js';
 
 export function advanceWalking(p:Player,now:number){
@@ -19,19 +19,31 @@ export function advanceWalking(p:Player,now:number){
 export function applyTimedAction(p:Player,input:Record<string,unknown>,now=Date.now()){
   const progress=advanceWalking(p,now);
   const events=progress?.events??[];
-  if(input.action==='move'){
+  if(input.action==='move'||input.action==='moveDirection'){
     insist(!p.battle&&(!p.dungeon||p.dungeon.run),'Termine a batalha ou saia da masmorra primeiro.');
     const {x,y,approach}=input;
-    insist(typeof x==='number'&&typeof y==='number','Destino inválido.');
     const run=p.dungeon?.run;
-    let path;
-    if(approach!==undefined){
-      insist(!run&&typeof approach==='number'&&Number.isInteger(approach)&&encounterAvailable(p,approach,now),
-        'O inimigo não está mais disponível.');
-      path=approachEncounter(p,approach);
-    }else path=run?dungeonRoute(run,{x,y}):route(p.pos,{x,y});
+    let path:Point[];
+    if(input.action==='moveDirection'){
+      insist(isDirection(input.direction),'Direção inválida.');
+      const offset=directionOffsets[input.direction];
+      const origin=run?.pos??p.pos;
+      path=[];
+      for(let tiles=1;tiles<=movement.keyboardTiles;tiles++){
+        const point={x:origin.x+tiles*offset.x,y:origin.y+tiles*offset.y};
+        if(!(run?dungeonWalkable(run,point):walkable(point))) break;
+        path.push(point);
+      }
+    }else{
+      insist(typeof x==='number'&&typeof y==='number','Destino inválido.');
+      if(approach!==undefined){
+        insist(!run&&typeof approach==='number'&&Number.isInteger(approach)&&encounterAvailable(p,approach,now),
+          'O inimigo não está mais disponível.');
+        path=approachEncounter(p,approach);
+      }else path=run?dungeonRoute(run,{x,y}):route(p.pos,{x,y});
+    }
     if(!path.length){
-      insist(p.walking||approach!==undefined,'Escolha um destino livre.');
+      insist(input.action==='moveDirection'||p.walking||approach!==undefined,'Escolha um destino livre.');
       delete p.walking;
       return {path:[],events,outcome:'',feedback:[]};
     }

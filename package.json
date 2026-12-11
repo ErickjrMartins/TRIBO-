@@ -1,7 +1,7 @@
 {
   "name": "tribo",
-  "version": "1.0.0",
-  "description": "RPG medieval em orientação vertical. Consulte GAME_DESIGN.md para a visão completa e ROADMAP.md para o recorte da Fase 1.",
+  "version": "1.0.0-rc.1",
+  "description": "TRIBO, RPG medieval em pixel art com exploração 2.5D e batalhas por turnos.",
   "main": "index.js",
   "directories": {
     "test": "tests"
