@@ -125,6 +125,15 @@ Para executar o build web, use Node.js 24, `npm ci`, `npm run build` e `npm star
 
 No Android, abra o endereço HTTPS no Chrome e use **Instalar app** ou **Adicionar à tela inicial**, conforme a versão do navegador. O manifesto está em `/tribo.webmanifest`. O modo instalado usa a mesma API do jogo. O projeto ainda precisa de uma origem de homologação e aparelhos físicos para validar a instalação. A geração de APK/AAB exige preparar o empacotamento nativo ou uma Trusted Web Activity, configurar assinatura e validar a origem HTTPS.
 
+### Publicação HTTPS para teste no celular
+
+1. Crie um projeto Supabase para o teste. Em **Connect**, copie a URI do **Session pooler** e preencha a senha do banco na URI. Copie também a URL do projeto e a chave **Publishable** (ou a chave `anon` legada).
+2. No [painel de Blueprints do Render](https://dashboard.render.com/blueprints), conecte o GitHub, conceda acesso ao repositório `ErickjrMartins/TRIBO-` e selecione a branch que contém `render.yaml`. Informe os três valores no painel como `DATABASE_URL`, `SUPABASE_URL` e `SUPABASE_PUBLIC_KEY`.
+3. Após o deploy, abra o endereço HTTPS mostrado pelo Render. Configure esse endereço como **Site URL** em **Authentication → URL Configuration** do Supabase para que o link de confirmação leve ao jogo. Verifique se `/api/config` informa a versão `1.0.0-rc.4` e `multiplayer: true`.
+4. Cadastre uma conta de teste, confirme o e-mail conforme a configuração do Supabase e teste se o personagem continua salvo após sair e entrar. No iPhone, use **Safari → Compartilhar → Adicionar à Tela de Início**. No Android, use o menu do Chrome conforme indicado acima.
+
+O plano gratuito do Render pode demorar para responder depois de um período sem uso. O banco de teste é novo e o progresso do pacote Windows fica no SQLite do computador. A RC4 usa publicação manual para manter o build do teste até a próxima atualização autorizada.
+
 Para atualizar o Windows, feche o jogo e finalize o processo **Node.js** do TRIBO se o servidor antigo continuar aberto. Copie a pasta `%LOCALAPPDATA%\TRIBO` para guardar o progresso antes da atualização. Extraia o ZIP novo em uma pasta separada e abra **Jogar TRIBO.exe**. Para voltar à versão anterior, encerre a nova, preserve uma cópia dos dados atuais e abra o executável anterior com o backup correspondente. Nunca altere diretamente o banco de produção para testar uma atualização.
 
 A [auditoria final](TRIBO_FINAL_AUDIT.md) reúne os testes, as evidências de navegador e os limites da candidata.
