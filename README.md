@@ -123,7 +123,15 @@ Em batalha, **Itens** abre um painel compacto à direita do campeão. Na Fúria,
 
 Para executar o build web, use Node.js 24, `npm ci`, `npm run build` e `npm start`. Em homologação, sirva o cliente e a API pela mesma origem HTTPS. Configure `PORT`, `TRIBO_HOST`, o caminho privado de `TRIBO_DB` e, quando aplicável, as três variáveis do Supabase descritas acima. Os logs do servidor local do pacote Windows ficam em `%LOCALAPPDATA%\TRIBO\servidor.log`.
 
-No Android, abra o endereço HTTPS no Chrome e use **Instalar app** ou **Adicionar à tela inicial**, conforme a versão do navegador. O manifesto está em `/tribo.webmanifest`. O modo instalado usa a mesma API do jogo. O projeto ainda precisa de uma origem de homologação e aparelhos físicos para validar a instalação. A geração de APK/AAB exige preparar o empacotamento nativo ou uma Trusted Web Activity, configurar assinatura e validar a origem HTTPS.
+No Android, também é possível abrir o endereço HTTPS no Chrome e usar **Instalar app** ou **Adicionar à tela inicial**, conforme a versão do navegador. O manifesto dessa opção está em `/tribo.webmanifest`.
+
+### APK de teste para Android
+
+Baixe o [TRIBO-Android-RC4.apk](packaging/android/downloads/TRIBO-Android-RC4.apk) no celular, abra o arquivo e confirme a instalação. Se o Android pedir permissão para instalar a partir do navegador ou do app Arquivos, permita a instalação nessa origem. O pacote roda a partir do Android 8.0.
+
+Na primeira abertura, preencha **Endereço do servidor** e toque em **Jogar**. Na mesma rede Wi-Fi do PC, use o IPv4 do PC e a porta que você configurou, por exemplo `http://192.168.1.25:3010`. O servidor do PC deve continuar aberto com `TRIBO_HOST=0.0.0.0`. Para jogar de fora da rede, use o link HTTPS do servidor depois de publicá-lo. A conta, os personagens e o multiplayer são os do servidor escolhido. Para mudar de servidor, use o botão **Voltar** do Android até chegar à tela de configuração do app.
+
+O APK tem uma assinatura de teste para instalação manual. Consulte [como compilar e assinar](packaging/android/README.md) para preparar um novo pacote.
 
 ### Publicação HTTPS para teste no celular
 
