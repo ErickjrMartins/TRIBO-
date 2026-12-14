@@ -20,9 +20,11 @@ import {inventoryState} from './inventory.js';
 import {migrateLearnedSkills} from '../shared/skills.js';
 import {insist, migratePlayerMap, newPlayer} from './rules.js';
 import {festival} from './journey.js';
+import {readSupabasePublicKey,supabaseAuthFailure} from './supabase-auth.js';
 import application from '../package.json' with {type:'json'};
 
-const {SUPABASE_URL,SUPABASE_PUBLIC_KEY,DATABASE_URL}=process.env;
+const {SUPABASE_URL,DATABASE_URL}=process.env;
+const SUPABASE_PUBLIC_KEY=readSupabasePublicKey(process.env.SUPABASE_PUBLIC_KEY);
 const online=Boolean(SUPABASE_URL&&SUPABASE_PUBLIC_KEY&&DATABASE_URL);
 if(!online && (SUPABASE_URL||SUPABASE_PUBLIC_KEY||DATABASE_URL)) throw new Error('Configure as três variáveis do Supabase ou remova todas para iniciar o modo local.');
 const multiplayer=online||process.env.TRIBO_MULTIPLAYER==='1';
@@ -101,7 +103,12 @@ api.post('/api/auth/:mode',async(req,res)=>{
   if(online){
     const auth=authClient();
     const response=mode==='register'?await auth.auth.signUp({email,password}):await auth.auth.signInWithPassword({email,password});
-    if(response.error){res.status(400).json({error:'Não foi possível autenticar. Verifique o cadastro e a confirmação do e-mail.'});return;}
+    if(response.error){
+      const failure=supabaseAuthFailure(response.error);
+      if(failure.issue) console.warn('Falha na autenticação Supabase:',failure.issue);
+      res.status(failure.status).json({error:failure.error});
+      return;
+    }
     res.json({token:response.data.session?.access_token,message:'Confirme seu e-mail e entre com sua senha.'});
     return;
   }
