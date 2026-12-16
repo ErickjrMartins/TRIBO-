@@ -134,6 +134,8 @@ No Android, abra o endereço HTTPS no Chrome e use **Instalar app** ou **Adicion
 
 O plano gratuito do Render pode demorar para responder depois de um período sem uso. O banco de teste é novo e o progresso do pacote Windows fica no SQLite do computador. A RC4 usa publicação manual para manter o build do teste até a próxima atualização autorizada.
 
+Quando os logs do Supabase mostram `UNAUTHORIZED_INVALID_API_KEY`, copie a chave pública pelo botão de cópia em **Settings → API Keys**. Use a chave **Publishable**, ou a **anon public** ativa, do mesmo projeto de `SUPABASE_URL`. No serviço web do Render, substitua o valor de `SUPABASE_PUBLIC_KEY` pela chave inteira e use **Save and deploy**. A mensagem `chave_rejeitada` nos logs do Render indica rejeição pelo Supabase. Uma resposta bem-sucedida de `/api/config` confirma que o servidor iniciou. Ela não verifica a chave usada no login.
+
 Para atualizar o Windows, feche o jogo e finalize o processo **Node.js** do TRIBO se o servidor antigo continuar aberto. Copie a pasta `%LOCALAPPDATA%\TRIBO` para guardar o progresso antes da atualização. Extraia o ZIP novo em uma pasta separada e abra **Jogar TRIBO.exe**. Para voltar à versão anterior, encerre a nova, preserve uma cópia dos dados atuais e abra o executável anterior com o backup correspondente. Nunca altere diretamente o banco de produção para testar uma atualização.
 
 A [auditoria final](TRIBO_FINAL_AUDIT.md) reúne os testes, as evidências de navegador e os limites da candidata.
