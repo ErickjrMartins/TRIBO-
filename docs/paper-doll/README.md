@@ -4,7 +4,7 @@ O piloto da Expansão 02 valida a troca independente de peças. A ficha, o mapa 
 
 ## Demonstração
 
-No [ZIP de teste para Windows](https://github.com/ErickjrMartins/TRIBO-/releases/tag/teste-expansao-02-paper-doll), extraia a pasta `TRIBO` e abra `Jogar TRIBO.exe`. O menu abre o laboratório direto no navegador. A opção **Jogar TRIBO** usa uma conta local e salva o progresso deste teste em `%LOCALAPPDATA%\TRIBO\paper-doll-piloto.sqlite`.
+Extraia a pasta `TRIBO` do ZIP e abra `Jogar TRIBO.exe`. O menu abre o laboratório direto no navegador. A opção **Jogar TRIBO** usa uma conta local e salva o progresso deste teste em `%LOCALAPPDATA%\TRIBO\paper-doll-piloto.sqlite`. [Baixar ZIP de teste para Windows](https://github.com/ErickjrMartins/TRIBO-/raw/abc07f8949023850eb46fba7c83e202b6fc12fc5/TRIBO-Expansao-02-Piloto-Windows-x64.zip)
 
 - [Ficha com equipamento de aço do catálogo](jogo-ficha.jpg)
 - [Guerreiro no mapa](jogo-mapa.jpg)
