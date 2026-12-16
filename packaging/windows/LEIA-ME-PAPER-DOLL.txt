@@ -1,0 +1,15 @@
+TRIBO — Expansão 02 · Teste para Windows 10/11 de 64 bits (x64)
+
+1. Clique com o botão direito no ZIP e escolha Extrair Tudo.
+2. Na pasta TRIBO, abra Jogar TRIBO.exe.
+3. No navegador, escolha Testar armaduras de aço e dragão ou Jogar TRIBO.
+
+O laboratório abre direto. Misture as peças de aço e dragão e use Sem peça
+para retirar uma peça por vez. Esse é o quadro conceitual do piloto.
+
+Para jogar, crie uma conta local. Você pode usar um e-mail de teste.
+Seu progresso neste pacote fica em %LOCALAPPDATA%\TRIBO\paper-doll-piloto.sqlite.
+Na ficha, no mapa e na batalha o guerreiro usa os sprites originais.
+
+Se o jogo demorar a abrir, aguarde o navegador iniciar. Se aparecer uma
+mensagem de erro, consulte %LOCALAPPDATA%\TRIBO\servidor.log.

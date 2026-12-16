@@ -15,7 +15,10 @@ import (
 
 const firstPort = 31765
 const lastPort = 31815
-const buildID = "tribo-rc4-biomas"
+
+var buildID = "tribo-rc4-biomas"
+var databaseName = "progresso.sqlite"
+var entryPath string
 
 var client = &http.Client{Timeout: 750 * time.Millisecond}
 var shellExecute = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
@@ -77,12 +80,12 @@ func launch() error {
 	for port := firstPort; port <= lastPort; port++ {
 		url := fmt.Sprintf("http://127.0.0.1:%d", port)
 		if probe(url) {
-			return openBrowser(url)
+			return openBrowser(url + entryPath)
 		}
 		command := exec.Command(runtime, server)
 		command.Dir = filepath.Join(root, "jogo")
 		command.Env = append(os.Environ(), fmt.Sprintf("PORT=%d", port),
-			"TRIBO_HOST=127.0.0.1", "TRIBO_DB="+filepath.Join(data, "progresso.sqlite"),
+			"TRIBO_HOST=127.0.0.1", "TRIBO_DB="+filepath.Join(data, databaseName),
 			"TRIBO_WINDOWS=1", "TRIBO_WINDOWS_BUILD="+buildID, "SUPABASE_URL=", "SUPABASE_PUBLIC_KEY=", "DATABASE_URL=")
 		command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 		command.Stdout, command.Stderr = logFile, logFile
@@ -95,7 +98,7 @@ func launch() error {
 		deadline := time.Now().Add(8 * time.Second)
 		for time.Now().Before(deadline) {
 			if probe(url) {
-				return openBrowser(url)
+				return openBrowser(url + entryPath)
 			}
 			select {
 			case <-done:

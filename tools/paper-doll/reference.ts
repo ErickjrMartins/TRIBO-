@@ -29,6 +29,7 @@ const images=new Map<string,HTMLImageElement>();
 canvas.dataset.frame=`${frame.champion}/${frame.female?'feminino':'masculino'}/${frame.pose}/${frame.direction}/${frame.frame}`;
 const context=canvas.getContext('2d')!;
 const choices=new Map<Slot,HTMLButtonElement[]>();
+const urls=import.meta.glob<string>('./sprites/**/*.png',{eager:true,query:'?url',import:'default'});
 
 function render(){
   if(!drawPaperDoll(context,frame,outfit,images)){
@@ -74,7 +75,7 @@ const assets=new Set(frame.layers.flatMap(layer=>'slot' in layer
   ?Object.values(layer.visuals).flat().map(part=>part.asset):[layer.asset]));
 await Promise.all([...assets].map(async asset=>{
   const image=new Image();
-  image.src=new URL(asset,import.meta.url).href;
+  image.src=urls['./'+asset];
   await image.decode();
   images.set(asset,image);
 })).then(()=>{

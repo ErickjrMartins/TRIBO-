@@ -4,6 +4,8 @@ O piloto da Expansão 02 valida a troca independente de peças. A ficha, o mapa 
 
 ## Demonstração
 
+No [ZIP de teste para Windows](https://github.com/ErickjrMartins/TRIBO-/releases/tag/teste-expansao-02-paper-doll), extraia a pasta `TRIBO` e abra `Jogar TRIBO.exe`. O menu abre o laboratório direto no navegador. A opção **Jogar TRIBO** usa uma conta local e salva o progresso deste teste em `%LOCALAPPDATA%\TRIBO\paper-doll-piloto.sqlite`.
+
 - [Ficha com equipamento de aço do catálogo](jogo-ficha.jpg)
 - [Guerreiro no mapa](jogo-mapa.jpg)
 - [Espera na arena original](jogo-combate.jpg)
@@ -52,6 +54,8 @@ O catálogo também contém `armas03-espada-dourada`, disponível como segunda e
 - Para liberar a aparência no jogo, produza primeiro os corpos-base do guerreiro masculino, com as silhuetas e origens dos quadros da matriz. Separe as mãos, braços, cabelo e capa nos limites de oclusão. Finalize Aço, dois visuais de espada e as peças secundárias, depois valide escala, encaixe e ausência da roupa original sobreposta. Passe para as outras variantes depois de aprovar o guerreiro.
 
 ## Reproduzir a verificação
+
+Para gerar o ZIP em Linux, use `bash packaging/windows/build.sh /caminho/TRIBO-Expansao-02-Piloto-Windows-x64.zip --paper-doll`. O build requer Node.js, Go e os utilitários de compactação do pacote Windows.
 
 Use um banco SQLite descartável. Os testes de navegador criam personagens de teste e preparam seus itens nesse banco.
 

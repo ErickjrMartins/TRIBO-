@@ -15,4 +15,6 @@ button { min-height: 2.75rem; border-radius: .35rem; padding: .4rem; border: 1px
 button[aria-pressed=true] { background: #504127; border-color: #e8c787; color: #fff1cc; }
 button:focus-visible { outline: 2px solid #edcf91; outline-offset: 2px; }
 #status { margin-bottom: 0; }
+.test-links { display: grid; gap: .75rem; margin-block: 1rem; }
+.test-links a { padding: .85rem; border: 1px solid #796546; border-radius: .35rem; color: #f0cf8a; background: #202b24; }
 @media (max-width: 42rem) { .workbench { grid-template-columns: 1fr; } canvas { max-height: 48vh; } }
