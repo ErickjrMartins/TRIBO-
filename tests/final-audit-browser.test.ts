@@ -273,21 +273,23 @@ test('escala e apoio dos seis campeões durante ataque e habilidade', {skip:!url
       if(role==='guerreiro'&&female) await capture(page,'guerreira-espera');
       for(const operation of ['attack','skill']){
         const stage=await arena.locator('.battle-stage').elementHandle();
-        if(operation==='attack') await arena.getByRole('button',{name:'Atacar',exact:true}).click();
-        else await arena.locator('.battle-actions button').first().click();
+        const command=operation==='attack'?arena.getByRole('button',{name:'Atacar',exact:true}):arena.locator('.battle-actions button').first();
         if(role!=='mago'){
-          const strike=arena.locator('.physical-action-art[data-pose="golpe"]');
-          await strike.waitFor();
-          const body=await strike.evaluate((image:HTMLImageElement)=>{
+          const [strike]=await Promise.all([page.waitForFunction(()=>{
+            const image=document.querySelector<HTMLImageElement>('#battle .hero .physical-action-art[data-pose="golpe"]');
+            if(!image) return;
             const box=image.getBoundingClientRect();
-            return {height:box.height,feet:box.bottom,pose:image.dataset.pose};
-          });
+            if(box.height) return {height:box.height,feet:box.bottom,pose:image.dataset.pose};
+          }),command.click()]);
+          const body=(await strike.jsonValue())!;
+          await strike.dispose();
           const frame=assets.physical![body.pose as PhysicalPose];
           const planted=body.feet-(264-frame.baseline)*body.height/264;
           assert.ok(Math.abs(planted-reference.feet)<2,role+' apoio dos pés: '+planted+' contra '+reference.feet);
           assert.ok(Math.abs(body.height*frame.length/264-reference.height*assets.idle.length/assets.idle.height)<2,role+' escala');
           if(role==='guerreiro'&&female&&operation==='attack') await capture(page,'guerreira-ataque');
         }else{
+          await command.click();
           const motion=await stance.boundingBox();
           assert.ok(motion&&Math.abs(motion.height-reference.height)<8);
         }

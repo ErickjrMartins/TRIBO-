@@ -4,6 +4,7 @@ import {championStats,classes,equipmentStats,playerCombat,type Item,type Player}
 import {equipmentIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {figure} from './world-art.js';
+import {inspectPaperDoll,observePaperDoll} from './paper-doll-inspector.js';
 import amulet from './equipment-art/amuleto.png';
 import ringOne from './equipment-art/anel_1.png';
 import ringTwo from './equipment-art/anel_2.png';
@@ -41,6 +42,7 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
   identity.append(element('strong',p.name),
     element('small',(p.female?classes[p.class].feminine:classes[p.class].name)+' · Nível '+p.level),xp);
   const panel=element('div','','paper-doll');
+  if(import.meta.env.DEV&&inspectPaperDoll) observePaperDoll(panel,p);
   panel.setAttribute('role','group');
   panel.setAttribute('aria-label','Espaços de equipamento');
   const portrait=figure(p.class,p.female);

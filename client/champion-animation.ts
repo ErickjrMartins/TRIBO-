@@ -2,17 +2,16 @@ import type Phaser from 'phaser';
 import type {Direction} from '../shared/movement.js';
 import type {Class} from '../shared/game.js';
 import manifest from './champion-motion/manifest.json' with {type:'json'};
+import {movementFrame} from './champion-frame.js';
 
 export type ChampionState='idle'|'run'|'battle-idle'|'attack'|'skill'|'fury'|'hit'|'victory'|'defeat';
 const art=import.meta.glob<string>('./champion-motion/*.png',{eager:true,query:'?url',import:'default'});
 const url=(key:string)=>art['./champion-motion/'+key+'.png'];
 const requested=new WeakMap<Phaser.Scene,Set<string>>();
-const poses:Record<string,(typeof manifest.poses)[keyof typeof manifest.poses]>=manifest.poses;
-
 export function championMotion(scene:Phaser.Scene,champion:string,state:'idle'|'run',direction:Direction,elapsed:number){
-  const name=champion+'-'+state;
-  const entry=poses[name];
-  if(!entry) return;
+  const motion=movementFrame(champion,state,direction,elapsed);
+  if(!motion) return;
+  const {name,entry,index,frame,flip,origin,scale}=motion;
   const key='champion-motion-'+name;
   if(!scene.textures.exists(key)){
     let queued=requested.get(scene);
@@ -24,11 +23,7 @@ export function championMotion(scene:Phaser.Scene,champion:string,state:'idle'|'
     }
     return;
   }
-  const side=direction==='left'||direction==='right';
-  const row=side?1:direction==='up'?2:0;
-  const frame=Math.floor(elapsed%entry.cycleMs/entry.cycleMs*entry.framesPerDirection);
-  return {key,index:row*entry.framesPerDirection+frame,frame,flip:side&&direction!==entry.directions[1],
-    origin:entry.anchor,scale:entry.displayScale};
+  return {key,index,frame,flip,origin,scale};
 }
 
 export function furyMotion(role:Class){

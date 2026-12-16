@@ -14,6 +14,7 @@ import {directionBetween,encounterAvailable,nearEncounter,type Direction} from '
 import {regionAt} from '../shared/regions.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {staffStyle} from '../shared/shop.js';
+import {equipmentAppearance} from '../shared/paper-doll.js';
 import {multiplayer,type CombatResult,type Invitation,type Message,type Presence,type Profile,
   type Proposal,type RankCategory,type Relationship,type SocialView,type Team} from '../shared/social.js';
 
@@ -97,7 +98,8 @@ export async function createSocial(pg:Pool|null,sqlite:DatabaseSync|undefined,hy
       const moved=Boolean(prior&&distance(prior.pos,pos));
       const direction=next?directionBetween(pos,next):moved?directionBetween(prior!.pos,pos):prior?.direction??'down';
       const moving=Boolean(next||moved);
-      const presence={...profile(owner,p),pos,direction,moving,battling:Boolean(p.multiplayerMatch||p.battle),staff:staffStyle(p)};
+      const presence={...profile(owner,p),pos,direction,moving,battling:Boolean(p.multiplayerMatch||p.battle),
+        staff:staffStyle(p),equipment:equipmentAppearance(p)};
       previous.set(owner,{presence,scope,until:Date.now()+multiplayer.presenceMs});
       const people:Presence[]=[];
       for(const [id,entry] of previous){
