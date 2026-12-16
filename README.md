@@ -56,6 +56,8 @@ Após o build, `npm start` também serve o cliente em http://127.0.0.1:3001. Par
 
 ## Escopo do protótipo
 
+A [Expansão 02 do Paper Doll](docs/paper-doll/README.md) reúne o piloto de composição, as capturas do guerreiro no jogo e a matriz de arte pendente.
+
 Na exploração, o modo individual e o cooperativo usam o mesmo mapa e as mesmas regras de movimento. O ambiente SQLite de teste guarda suas próprias contas e progressos. O modo online usa as contas Supabase e os personagens PostgreSQL existentes.
 
 Para rodar também o teste ponta a ponta com toque em Chromium, mantenha o build servido e execute:

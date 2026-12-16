@@ -58,6 +58,7 @@ import {animateSpell} from './spell-effects.js';
 import {animateFury,preloadFury} from './fury-effects.js';
 import {battlePose} from './champion-animation.js';
 import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
+import {inspectPaperDoll,observePaperDoll} from './paper-doll-inspector.js';
 import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Reward,type TurnFeedback} from '../shared/adventure.js';
@@ -2243,6 +2244,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
   const group=units.length>1;
   const stage=text('div','','battle-stage'+(group?' group-encounter':''));
   const hero=text('div','','fighter hero '+p.class);
+  if(import.meta.env.DEV&&inspectPaperDoll) observePaperDoll(hero,p);
   hero.dataset.animation='battle-idle';
   const heroKey=p.class+':'+p.female+':'+staffStyle(p);
   if(battleHero?.key!==heroKey) battleHero={key:heroKey,element:heroBattleArt(p)};
@@ -2558,6 +2560,7 @@ function render(path:Point[]=[]){
   if(!token){login();return;}
   if(!save){choose();return;}
   const p=save.state;
+  if(import.meta.env.DEV&&inspectPaperDoll) observePaperDoll(board,p);
   const expedition=p.dungeon?.run;
   const heading=text('div','','summary');
   const role=classes[p.class];
