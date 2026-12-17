@@ -76,7 +76,7 @@ No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39
 | Referência | Registro |
 |---|---|
 | Base | `main` em `50d8d39`, integração da Etapa 01 pelo PR #73. |
-| Branch e commit técnico | `feat/expansao-03-etapa-02` · `4704905` |
+| Revisão | `feat/expansao-03-etapa-02` · commit técnico `4704905` · [PR #74](https://github.com/ErickjrMartins/TRIBO-/pull/74) |
 | Implementação | 14 famílias, 112 definições, oito encaixes, oito raridades, 16 PNGs, dois materiais empilháveis, comparação por atributos efetivos e reaproveitamento da ficha do campeão. Consulte o [relatório da etapa](ETAPA_02.md). |
 | Contrato | IDs `exp03-artefato-<família>-<grau>` e `artifact-material:<chave>`. Snapshot `artifact.version=1` dentro de `characters.state`, com posse no registro autenticado. |
 | Saques | `TRIBO_ARTIFACT_DROP_RATE` de 0 a 100. Troca equivalente em quantidade de novos saques de vestuário. A configuração padrão é 0. |
