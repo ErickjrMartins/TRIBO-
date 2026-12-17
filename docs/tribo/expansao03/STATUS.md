@@ -1,0 +1,76 @@
+# TRIBO · acompanhamento permanente da Expansão 03
+
+**17/12/2026 · Etapa 01 entregue para revisão. Aguarda decisão do proprietário.** Etapas 02–09 não iniciadas. Nenhuma autorização de migração, integração ou publicação em produção.
+
+[Relatório completo](AUDITORIA.md) · [Mapa dos 95 IDs](MAPA.csv) · [Simulação e retorno](MIGRACAO.md) · [Contratos v1](CONTRATOS.md) · [Capturas](BASELINE.jpg) · [Design recebido](GAME_DESIGN_EXPANSAO03.md) · [Continuidade](CONTRATO_CONTINUIDADE.md)
+
+## Etapa 01 · auditoria e migração segura
+
+| Referência | Registro |
+|---|---|
+| Projeto | `ErickjrMartins/TRIBO-` · 1.0.0-rc.4 · mapa v4 |
+| Base verificada | `main` em `235aa1bdefa23526592e40c78c180646d6b59ce2`, integração da Expansão 02 |
+| Branch isolada | `audit/exp03-etapa-01` |
+| Commit técnico | `13d7b03994d45e04774cfcd88d21fa89405ba2d5`. Este registro é versionado no commit seguinte. |
+| Escopo | Inspeção do código e dos seis documentos do ZIP, mapa, simulação offline, contratos, testes e evidência visual. Nenhum arquivo de jogo existente editado. |
+| Dados | `exp03-vestuario-v1` reservado. Migrações aplicadas pela expansão: zero. Flags instaladas: zero. Créditos e débitos: zero. Nenhuma operação em produção. |
+| Próxima etapa possível | 02, artefatos, atributos, inventário e drops. Aguardar instrução expressa e o pacote correspondente. Não há autorização implícita para converter acervos. |
+
+### Entrega e decisões
+
+1. [Auditoria](AUDITORIA.md) documenta schemas, autenticação, versões, caminhos de concessão e consumo, UI, sprites e divergências de design. [Mapa](MAPA.csv) cobre 80 peças de conjunto, 8 avulsas e 7 de saque. O inventário real está em `characters.state`, com referências de equipagem e recuperação. Proteger armas, escudos, grimórios, acessórios, consumíveis e demais pilhas.
+2. [Plano](MIGRACAO.md) e [ferramenta](../../../tools/expansao03/auditoria.ts) permitem contar posses em um recorte sem gravação. A proposta C1 de reposição equivalente por instância está **pendente nas 95 linhas**. Conservar todas as cópias até aprovação de regras, contrapartidas, backup e ensaio de restauração. Não há artefato criado ou compensação emitida.
+3. [Contratos v1](CONTRATOS.md) distinguem definição e instância, slots, atributos e raridade, carteira e ledger, variantes, receitas, drops, pedidos, concessões, arte, flags e logs. O saldo em ouro já existe. Cristais da forja são materiais. Não foi identificada carteira premium implementada. Manter o backend autoritativo e exigir transação durável para operações futuras.
+4. Preservar dano físico do arqueiro, fórmula de XP, raridades ativas e sistema de 12 posições. O piloto anterior cobre uma projeção restrita. Manter os sprites originais. [Evidência visual](BASELINE.jpg) mostra ficha e mapa, espera e ataque, guerreira e combate em tela pequena.
+5. Arquivos acrescentados nesta pasta: este registro, relatório, contratos, plano, CSV, captura e os dois documentos de referência recebidos. Fora dela, apenas a ferramenta offline e seus [testes](../../../tests/expansao03-auditoria.test.ts). Para voltar à base, fechar a revisão ou reverter os commits da etapa, sem restaurar dados. Sem alteração de pacote Windows ou deploy.
+
+### Verificação em Linux, Node 24.22.3 e Chromium
+
+| Comando ou cenário | Resultado observado |
+|---|---|
+| `unzip -t` no anexo | 6 de 6 arquivos íntegros e lidos. |
+| `npm ci --cache /workspace/work/tribo/npm-cache --no-audit --no-fund` | 144 pacotes instalados. A tentativa inicial de usar o cache padrão falhou por acesso ao diretório. Usado cache de trabalho, lockfile intacto. |
+| `npm run check` | Passou antes e depois da inclusão dos testes de auditoria. |
+| `npm test` na base, antes dos testes novos | 193 cenários, 151 aprovados, 42 opcionais pulados, zero falhas. Inclui concorrência e restauração pela API, progressão, economia, inventário e multiplayer local. |
+| `node --import tsx --test tests/expansao03-auditoria.test.ts` | 3 de 3 aprovados. Mapa, repetição, recuperação, limite da mochila, saves antigos, duplicatas e casos sem correspondência. |
+| `npm run build` | Passou. Aviso do Vite para chunk acima de 500 kB. `world` com cerca de 1.230 kB minificado. |
+| Chromium, comandos abaixo | 4 de 4 cenários opcionais executados separadamente. Outros 38 não executados. Laboratório com 243 composições, equipar/retirar/reequipar, concorrência, nova sessão, presença, mapa, ataque e Fúria. Escala e apoio dos seis campeões, mochila em 11 tamanhos, chat e arena. |
+| Revisão visual | Conferidas capturas do laboratório, mapa, ficha, espera, ataque e arena móvel. A ficha e o combate mantêm a arte original. Sem sobreposição nova identificada nas cenas conferidas. Sem validação em aparelho físico. |
+| CLI de auditoria | CSV regenerado sem diferenças. Save inicial válido retornou 0. Opção de escrita rejeitada com código 1. Snapshot com atividade retornou 2. Duas execuções do primeiro recorte produziram saída idêntica. |
+
+Para reproduzir os testes de navegador, iniciar `TRIBO_DB="$PWD/data/exp03-teste.sqlite" TRIBO_MULTIPLAYER=1 npm run dev` na raiz **com arquivo novo e descartável**, sem variáveis de conexão remota. Em outro terminal na mesma raiz, usar o mesmo banco. Os testes de navegador gravam contas fictícias e preparam cenas nesse banco. O simulador não grava.
+
+```sh
+export CHROMIUM_PATH=/usr/bin/chromium
+export TRIBO_PAPER_DOLL_URL=http://localhost:5173 TRIBO_FINAL_URL=http://localhost:5173
+export TRIBO_PAPER_DOLL_DB="$PWD/data/exp03-teste.sqlite" TRIBO_FINAL_DB="$PWD/data/exp03-teste.sqlite"
+node --import tsx --test tests/paper-doll-browser.test.ts
+node --import tsx --test --test-name-pattern='escala e apoio|mapa, mochila' tests/final-audit-browser.test.ts
+```
+
+### Contagens e limites
+
+O primeiro recorte SQLite descartável continha duas contas, uma com quatro peças raras de aço equipadas e outra sem roupas. Depois dos testes de resolução, a cópia local final tinha quatro contas. Aplicando o exemplo de [migração](MIGRACAO.md) por ordem de dono:
+
+| Linha local | Revisão | Roupas equipadas | Na mochila / recuperação | Outros equipamentos protegidos | Alerta |
+|---|---:|---|---|---:|---|
+| 1 | 19 | 0 | 0 / 0 | 2 | Atividade em curso |
+| 2 | 27 | 4 raras | 0 / 0 | 3 | Atividade em curso |
+| 3 | 5 | 0 | 0 / 0 | 1 | Atividade em curso |
+| 4 | 0 | 0 | 0 / 0 | 2 | Nenhum |
+
+No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39 incomuns na mochila e 1 lendária em recuperação. A pilha de poções completou 40/40 espaços. O segundo tinha 1 incomum sem data. Total de 42 roupas preservadas. **Nenhum total é uma estimativa da produção.**
+
+### Checklist de aceite e decisões abertas
+
+- [x] Identificar a base e verificar escopo, schemas, referências, fórmulas, versões e funcionalidades atuais.
+- [x] Entregar mapa de referência, contagem por personagem e raridade em dados de teste, simulação reproduzível, plano reversível e contratos v1.
+- [x] Registrar testes, build, verificação visual, riscos e ausência de alterações destrutivas.
+- [ ] Revisão do proprietário sobre equivalência por ID, proteção de melhorias e gemas, política de capacidade e convivência de anéis/amuletos com os oito slots propostos.
+- [ ] Definir futuramente escopo de posse de variantes, limite de bônus de skins, relação entre moeda premium proposta e Cristais do design original e plataforma comercial. Nenhuma decisão comercial aplicada.
+- [ ] Antes de qualquer migração autorizada, obter cópia segura, conferir contagens reais, homologar PostgreSQL/Supabase, provar backup e restauração e reconciliar pendências. Windows nativo e Android físico não verificados nesta etapa.
+- [ ] Aprovação da Etapa 01 e autorização explícita para prosseguir.
+
+## Regra de continuidade
+
+Ler este arquivo, o `AGENTS.md`, os designs, a [continuidade](CONTRATO_CONTINUIDADE.md) e o histórico de revisões antes de cada etapa autorizada. Acrescentar uma seção por etapa com data, base, branch, commit/PR, decisões e IDs, arquivos, alterações de schema e flags, comandos, resultados, evidências, retorno, pendências e autorização. Conservar o histórico e registrar a decisão de aceite separadamente.
