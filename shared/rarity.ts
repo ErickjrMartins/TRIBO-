@@ -21,3 +21,17 @@ export function regionalRarity(roll:number,boss:boolean){
   const rank=economy.drops.regionalBoss.findIndex(threshold=>roll<threshold);
   return rarities[rank===-1?4:rank+2];
 }
+
+export const artifactRarityRules=[
+  {id:'common',name:'Comum',color:'#9CA3AF',file:'comum.png'},
+  {id:'uncommon',name:'Incomum',color:'#22C55E',file:'incomum.png'},
+  {id:'rare',name:'Raro',color:'#3B82F6',file:'raro.png'},
+  {id:'very_rare',name:'Muito raro',color:'#A855F7',file:'epico.png'},
+  {id:'epic',name:'Épico',color:'#EC4899',file:'epico.png'},
+  {id:'legendary',name:'Lendário',color:'#F59E0B',file:'lendario.png'},
+  {id:'mythic',name:'Mítico',color:'#EF4444',file:'lendario.png'},
+  {id:'divine',name:'Divino',color:'#EAB308',file:'lendario.png'},
+] as const;
+export type ArtifactRarityId=typeof artifactRarityRules[number]['id'];
+export const artifactRarity=(id:ArtifactRarityId)=>artifactRarityRules.find(rule=>rule.id===id)!;
+export const displayRarityRank=(name:string)=>artifactRarityRules.findIndex(rule=>rule.name===name);

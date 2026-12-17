@@ -1,3 +1,5 @@
+import {artifactMaterials,artifactUtility} from '../shared/artifacts.js';
+import {artifactRarity,type ArtifactRarityId} from '../shared/rarity.js';
 import {SocialPanel,socialIcon} from './social.js';
 import {multiplayer,type CombatView,type Presence,type SocialView} from '../shared/social.js';
 import {approachEncounter,cardinal,encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
@@ -605,9 +607,10 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
       if(quantity>1) actions.push(sell(quantity,'Vender pilha'));
     }
   }
-  const rarity=supply?.rarity??stack.upgrade?.rarity??'Comum';
+  const rarityId=stack.kind==='artifactMaterial'?artifactMaterials[stack.key].rarityId:undefined;
+  const rarity=rarityId?artifactRarity(rarityId).name:supply?.rarity??stack.upgrade?.rarity??'Comum';
   const details=text('p',' · Quantidade '+quantity);
-  details.prepend(rarityBadge(rarity));
+  details.prepend(rarityBadge(rarity,true,rarityId));
   show(stack.name,[icon,text('p',stack.description),details,...notes,...actions,
     favoriteButton(stack.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')],'Fechar',shopView?p.gold:undefined);
 }
@@ -652,10 +655,12 @@ function recoveryBox(){
     const name=entry.kind==='equipment'?entry.item.name:stack!.name;
     const claim=button('Recolher '+name,()=>void act('claimRecovery',{id:recoveryKey(entry)},recoveryBox),'inventory-item');
     claim.prepend(entry.kind==='equipment'?equipmentIcon(entry.item):inventoryStackIcon(stack!));
-    const rarity=entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.kind==='supply'?supplies[stack.key].rarity:stack?.upgrade?.rarity;
+    const rarityId=entry.kind==='equipment'?entry.item.artifact?.rarityId:
+      stack?.kind==='artifactMaterial'?artifactMaterials[stack.key].rarityId:undefined;
+    const rarity=rarityId?artifactRarity(rarityId).name:entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.kind==='supply'?supplies[stack.key].rarity:stack?.upgrade?.rarity;
     if(rarity){
-      applyRarity(claim,rarity);
-      claim.append(rarityBadge(rarity));
+      applyRarity(claim,rarity,rarityId);
+      claim.append(rarityBadge(rarity,true,rarityId));
     }
     if(entry.kind==='stack') claim.append(text('small','Quantidade '+entry.quantity));
     claim.disabled=!canAddToBag(p,stack);
@@ -705,10 +710,10 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
       notes.push(equipmentComparison(p,item,slot));
       const restriction=equipRestriction(p,item,slot);
       if(restriction) notes.push(text('small',restriction));
-      else{
+      if(!restriction||item.artifact){
         const equip=button('Equipar',()=>void act('equip',{id:item.id,slot},onEquip));
-        equip.disabled=!canSwapEquipment(p,equipmentAfterSwap(p,item,slot));
-        if(equip.disabled) notes.push(text('small','Libere espaço na mochila para a troca.'));
+        equip.disabled=!!restriction||!canSwapEquipment(p,equipmentAfterSwap(p,item,slot));
+        if(equip.disabled&&!restriction) notes.push(text('small','Libere espaço na mochila para a troca.'));
         actions.push(equip);
       }
     }
@@ -719,9 +724,12 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
   const icon=equipmentIcon(item);
   icon.classList.add('bag-preview');
   const itemLevel=text('p',' · Nível necessário '+item.level+(worn?' · Equipado em '+worn:''));
-  itemLevel.prepend(rarityBadge(item.rarity));
+  itemLevel.prepend(rarityBadge(item.rarity,true,item.artifact?.rarityId));
+  const utility=item.artifact?artifactUtility(item,p.class):'';
   show(itemName(item),[icon,text('p',item.description??'Equipamento para '+slot.toLowerCase()+'. Seus bônus são aplicados enquanto estiver equipado.'),
     itemLevel,
+    ...(item.artifact?[text('p','Artefato · '+slot+' · Grau '+item.artifact.tier)]:[]),
+    ...(utility?[text('small',utility)]:[]),
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
     ...(weaponDefinition(item.definition)||armorDefinition(item.definition)?[text('p',equipmentType(item))]:[]),
     ...armorSetDetails(p,item),
@@ -862,8 +870,8 @@ function forgeList(mode:'upgrade'|'socket',back:()=>void){
   for(const item of p.items.filter(mode==='upgrade'?canUpgrade:canSocket)){
     const card=button(itemName(item),()=>mode==='upgrade'?upgradeDetails(item.id,reopen):socketDetails(item.id,reopen),'inventory-item');
     card.prepend(equipmentIcon(item));
-    applyRarity(card,item.rarity);
-    card.append(rarityBadge(item.rarity),text('small',equippedSlot(p.equipped,item)?'Equipado':'Na mochila'));
+    applyRarity(card,item.rarity,item.artifact?.rarityId);
+    card.append(rarityBadge(item.rarity,true,item.artifact?.rarityId),text('small',equippedSlot(p.equipped,item)?'Equipado':'Na mochila'));
     list.append(card);
   }
   show(mode==='upgrade'?'Aprimorar equipamentos':'Inserir pedras preciosas',[
@@ -1228,12 +1236,12 @@ function regionalService(id:Service,destination?:Region){
   }
 }
 
-function rewardTile(label:string,amount:number,icon:HTMLElement,rarity?:string){
+function rewardTile(label:string,amount:number,icon:HTMLElement,rarity?:string,rarityId?:ArtifactRarityId){
   const tile=text('div','','reward-tile');
   tile.append(icon,text('span',label),text('strong','+'+amount));
   if(rarity){
-    applyRarity(tile,rarity);
-    tile.append(rarityBadge(rarity));
+    applyRarity(tile,rarity,rarityId);
+    tile.append(rarityBadge(rarity,true,rarityId));
   }
   return tile;
 }
@@ -1254,7 +1262,7 @@ function rewardGrid(reward:Reward,p:Player){
   const addEquipment=(item:Item,inRecovery=false)=>{
     const requirements=p.level<item.level?' · Requer nível '+item.level:
       item.class&&item.class!==p.class?' · Para '+classes[item.class].name:'';
-    rewards.append(rewardTile(item.name+requirements+(inRecovery?' · Na caixa':''),1,equipmentIcon(item),item.rarity));
+    rewards.append(rewardTile(item.name+requirements+(inRecovery?' · Na caixa':''),1,equipmentIcon(item),item.rarity,item.artifact?.rarityId));
   };
   for(const item of reward.items??(reward.item?[reward.item]:[])) addEquipment(item);
   for(const entry of reward.recovery??[]){
@@ -1760,7 +1768,7 @@ function showTreasure(treasure:DungeonTreasure){
   for(const entry of treasure.items){
     const stack=stackDefinition(entry.id);
     const icon=stack?inventoryStackIcon(stack):entry.item?equipmentIcon(entry.item):itemIcon('material');
-    grid.append(rewardTile(entry.name+(entry.stored?'':' · Na caixa'),entry.quantity,icon));
+    grid.append(rewardTile(entry.name+(entry.stored?'':' · Na caixa'),entry.quantity,icon,entry.item?.rarity,entry.item?.artifact?.rarityId));
   }
   show(treasure.title,[grid]);
 }

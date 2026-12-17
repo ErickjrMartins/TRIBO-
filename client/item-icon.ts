@@ -1,3 +1,6 @@
+import {artifactCatalog,artifactDefinition,artifactMaterials} from '../shared/artifacts.js';
+import {isArtifactSlot,type ArtifactSlot} from '../shared/artifact-slots.js';
+import type {LegacyEquipmentSlot} from '../shared/equipment.js';
 import type {Item} from '../shared/game.js';
 import {catalogDefinition} from '../shared/catalog.js';
 import type {StackDefinition} from '../shared/inventory.js';
@@ -6,7 +9,7 @@ import {dungeonImage} from './dungeon-art.js';
 import {bookIcon} from './skill-images.js';
 import {supplyIcon} from './consumable-images.js';
 
-const images=import.meta.glob<string>('./{weapon-art,armor-art,accessory-art,equipment-art,inventory-art,staff-icons}/**/*.{png,webp}',
+const images=import.meta.glob<string>('./{weapon-art,armor-art,accessory-art,artifact-art,equipment-art,inventory-art,staff-icons}/**/*.{png,webp}',
   {eager:true,query:'?url',import:'default'});
 function icon(src:string,className='item-icon'){
   const image=new Image();
@@ -20,7 +23,7 @@ export function accessoryImage(path:string,className:string){
   return icon(local('accessory-art/'+path),className);
 }
 
-const slots:Record<Item['slot'],string>={
+const slots:Record<LegacyEquipmentSlot,string>={
   'Arma principal':'arma_principal','Mão secundária':'mao_secundaria','Cabeça':'cabeca','Peitoral':'peitoral',
   'Luvas':'luvas','Braços':'bracos','Capa':'capa','Pernas':'pernas','Botas':'botas','Amuleto':'amuleto','Anel 1':'anel_1','Anel 2':'anel_2',
 };
@@ -57,7 +60,13 @@ function oldDropArt(definition:string){
   if(definition.endsWith('-mago')) return 'weapon-art/mago/'+theme[2]+'.png';
   if(definition.endsWith('-armadura')&&theme[3]) return 'armor-art/'+theme[3]+'.png';
 }
+function artifactIcon(image?:string){
+  return icon((image&&images['./artifact-art/'+image])||local('inventory-art/acessorios.png'),'item-icon artifact-icon');
+}
+export const artifactSlotIcon=(slot:ArtifactSlot)=>artifactIcon(artifactCatalog.find(entry=>entry.gear.slot===slot)?.image);
+
 export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){
+  if(isArtifactSlot(item.slot)) return artifactIcon(artifactDefinition(item.definition)?.image);
   const definition=catalogDefinition(item.definition);
   if(definition){
     if('kind' in definition) return accessoryImage(definition.image,'item-icon accessory-icon');
@@ -81,6 +90,7 @@ const regionalMaterial={
 
 export function inventoryStackIcon(stack:StackDefinition){
   switch(stack.kind){
+    case 'artifactMaterial': return artifactIcon(artifactMaterials[stack.key].image);
     case 'book': return bookIcon(stack.book.image);
     case 'dungeonKey': return dungeonImage('interativos/chave_'+stack.key,'item-icon');
     case 'supply': return supplyIcon(stack.key);

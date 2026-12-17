@@ -1,3 +1,4 @@
+import {isArtifactSlot} from './artifact-slots.js';
 import {economy} from './economy.js';
 import type {Item} from './game.js';
 import type {StackId} from './inventory.js';
@@ -19,7 +20,7 @@ export type SocketGem=keyof typeof socketBonuses;
 export const socketKeys=Object.keys(socketBonuses) as SocketGem[];
 export const isSocketGem=(value:unknown):value is SocketGem=>typeof value==='string'&&Object.hasOwn(socketBonuses,value);
 export const canSocket=(item:Pick<Item,'slot'>)=>item.slot==='Arma principal'||item.slot==='Peitoral'||isAccessory(item);
-export const canUpgrade=(item:Pick<Item,'slot'|'stat'|'bonus'>)=>!isAccessory(item)&&item.stat!==undefined&&item.bonus>0;
+export const canUpgrade=(item:Pick<Item,'slot'|'stat'|'bonus'>)=>!isArtifactSlot(item.slot)&&!isAccessory(item)&&item.stat!==undefined&&item.bonus>0;
 
 function isAccessory(item:Pick<Item,'slot'>){
   return item.slot==='Anel 1'||item.slot==='Anel 2'||item.slot==='Amuleto';

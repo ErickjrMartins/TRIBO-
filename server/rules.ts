@@ -21,6 +21,7 @@ import {challengeBalance,challengeEffects,legacyBossKey} from '../shared/challen
 import {relocateEncounter} from '../shared/spawn-locations.js';
 import {challengeMove,enrageBoss,restoreBoss} from './challenge-combat.js';
 import {challengeEquipment} from './challenge-loot.js';
+import {replaceClothingDrop} from './artifact-drops.js';
 import {regionalRankRules,regionalStatus,regionalSkills,type RegionalRank} from '../shared/regional-monsters.js';
 import {isSocketGem,itemName,socketPrice,upgradeLevel,upgradeNumbers} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
@@ -935,11 +936,14 @@ const levels=gainXp(p,quest.xp);
       expedition.xp+=xp;
       expedition.gold+=gold;
     }
-const levels=gainXp(p,xp+(finish?.bonusXp??0));
-
+    const levels=gainXp(p,xp+(finish?.bonusXp??0));
+    const artifactDrop=(item:Item,unit:BattleEnemy)=>{
+      const enemy=battleEncounter(unit);
+      return replaceClothingDrop(item,enemy.level,enemy.category==='boss');
+    };
     const drops=units.flatMap(unit=>{
       const item=loot(p.class,unit.spawn,random,unit.rank,!inDungeon||Boolean(expedition));
-      return item?[item]:[];
+      return item?[artifactDrop(item,unit)]:[];
     });
     const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<smallHealthDropChance?1:0;
@@ -950,8 +954,9 @@ const levels=gainXp(p,xp+(finish?.bonusXp??0));
     ];
     for(const roll of extraRolls){
       for(const unit of units){
-        const item=roll(unit);
-        if(!item) continue;
+        const rolled=roll(unit);
+        if(!rolled) continue;
+        const item=artifactDrop(rolled,unit);
         if(award({kind:'equipment',item})) received.push(item);
         break;
       }

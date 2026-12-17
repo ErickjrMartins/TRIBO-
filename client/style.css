@@ -330,6 +330,10 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 .champion-attributes dt{font-size:.69rem}
 .champion-attributes dd{margin:0;font-weight:750;color:#ffe0a0;white-space:nowrap}
 .champion-more{font-size:.75rem}
+.champion-artifacts h3{font-size:.9rem;color:#ffe0a0;margin:0 0 5px}
+.champion-artifact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#modal .champion-artifact-grid .equipment-slot{background:#272632;overflow-wrap:anywhere}
+#modal .champion-artifact-grid .slot-placeholder{filter:grayscale(1);opacity:.46}
 .equipment-comparison{margin:9px 0}
 .equipment-comparison h3,.equipment-comparison p{margin:.45em 0}
 .equipment-comparison table{width:100%;border-collapse:collapse;font-size:.78rem}
