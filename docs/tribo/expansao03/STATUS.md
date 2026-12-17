@@ -1,6 +1,6 @@
 # TRIBO · acompanhamento permanente da Expansão 03
 
-**17/12/2026 · Etapa 01 entregue para revisão. Aguarda decisão do proprietário.** Etapas 02–09 não iniciadas. Nenhuma autorização de migração, integração ou publicação em produção.
+**17/12/2026 · Etapa 02 implementada para revisão.** Etapas 03–09 aguardam autorização. A distribuição de artefatos está desativada por padrão. A conversão do vestuário legado segue pendente de decisão separada.
 
 [Relatório completo](AUDITORIA.md) · [Mapa dos 95 IDs](MAPA.csv) · [Simulação e retorno](MIGRACAO.md) · [Contratos v1](CONTRATOS.md) · [Capturas](BASELINE.jpg) · [Design recebido](GAME_DESIGN_EXPANSAO03.md) · [Continuidade](CONTRATO_CONTINUIDADE.md)
 
@@ -70,6 +70,40 @@ No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39
 - [ ] Definir futuramente escopo de posse de variantes, limite de bônus de skins, relação entre moeda premium proposta e Cristais do design original e plataforma comercial. Nenhuma decisão comercial aplicada.
 - [ ] Antes de qualquer migração autorizada, obter cópia segura, conferir contagens reais, homologar PostgreSQL/Supabase, provar backup e restauração e reconciliar pendências. Windows nativo e Android físico não verificados nesta etapa.
 - [ ] Aprovação da Etapa 01 e autorização explícita para prosseguir.
+
+## Etapa 02 · artefatos, inventário e atributos
+
+| Referência | Registro |
+|---|---|
+| Base | `main` em `50d8d39`, integração da Etapa 01 pelo PR #73. |
+| Branch e commit técnico | `feat/expansao-03-etapa-02` · `4704905` |
+| Implementação | 14 famílias, 112 definições, oito encaixes, oito raridades, 16 PNGs, dois materiais empilháveis, comparação por atributos efetivos e reaproveitamento da ficha do campeão. Consulte o [relatório da etapa](ETAPA_02.md). |
+| Contrato | IDs `exp03-artefato-<família>-<grau>` e `artifact-material:<chave>`. Snapshot `artifact.version=1` dentro de `characters.state`, com posse no registro autenticado. |
+| Saques | `TRIBO_ARTIFACT_DROP_RATE` de 0 a 100. Troca equivalente em quantidade de novos saques de vestuário. A configuração padrão é 0. |
+| Preservação e retorno | Zero alterações de schema ou de dados de produção. Os 95 IDs do mapa C1 estão preservados. Fixar taxa em 0 interrompe os novos saques de artefatos, preservando as instâncias recebidas. |
+| Próxima decisão | Homologar a progressão dos oito encaixes em conjunto, especialmente em PvP, e a persistência em PostgreSQL/Supabase antes de habilitar os saques em produção. A próxima etapa exige nova autorização. |
+
+### Verificação da Etapa 02
+
+| Verificação | Resultado |
+|---|---|
+| `unzip -t` e revisão dos PNGs | 26 entradas íntegras. 16 PNGs de 264 × 264 com canal alfa e conteúdo conferido. |
+| `npm run check` | Passou. |
+| `npm run build` | Passou. Aviso conhecido do chunk `world` de 1.230,26 kB minificado. |
+| `npm test` | 202 cenários. 160 passaram, 42 opcionais foram pulados e nenhum falhou. Os testes dirigidos foram repetidos após o ajuste das faixas de raridade. |
+| `node --import tsx --test tests/artifacts.test.ts tests/expansao03-auditoria.test.ts` | 9 passaram. Inclui API com dois donos, concorrência, requisitos, restauração SQLite, mochila cheia, recompensas e os 95 IDs da auditoria. |
+| Chromium com `tests/artifacts-browser.test.ts` | 1 cenário passou em PC 1280 × 720 e celular emulado 390 × 844 e 844 × 390. Seleção por mouse e toque, nível bloqueado, troca, comparação, filtro, materiais e recarga. |
+| Chromium com `tests/final-audit-browser.test.ts` | 2 cenários de regressão passaram em execuções locais. Mapa, mochila, chat e arena em 11 tamanhos, além de escala e apoio dos seis campeões. |
+| Saques de chefe | Amostragem no Dragão de Magma de nível 50 usando a tabela real de vitória confirmou acesso às variantes Muito raro, Épico, Lendário, Mítico e Divino quando habilitado. |
+
+### Checklist da etapa
+
+- [x] Catálogo, requisitos de nível, raridade, atributos e oito encaixes universais.
+- [x] Posse, encaixe e nível validados pelo servidor. Troca na mesma revisão, rejeição de conflitos e persistência após reinício.
+- [x] Vestimentas anteriores permanecem equipáveis. Recompensas excedentes são preservadas na recuperação.
+- [x] Substituição progressiva de novos saques de vestuário, com XP, ouro e quantidade preservados.
+- [ ] Aceite do proprietário e homologação em PostgreSQL/Supabase e aparelhos físicos.
+- [ ] Decisão específica sobre conversão de acervos C1 e sobre o percentual de ativação em produção.
 
 ## Regra de continuidade
 
