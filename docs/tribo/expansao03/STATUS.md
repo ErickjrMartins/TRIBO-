@@ -1,6 +1,6 @@
 # TRIBO · acompanhamento permanente da Expansão 03
 
-**17/12/2026 · Etapa 02 implementada para revisão.** Etapas 03–09 aguardam autorização. A distribuição de artefatos está desativada por padrão. A conversão do vestuário legado segue pendente de decisão separada.
+**18/12/2026 · Etapa 03 implementada para revisão.** Etapas 04–09 aguardam autorização. O [PR da Etapa 02](https://github.com/ErickjrMartins/TRIBO-/pull/74) é a base funcional desta etapa. A distribuição de artefatos permanece em 0 por padrão e a conversão de vestuário segue pendente.
 
 [Relatório completo](AUDITORIA.md) · [Mapa dos 95 IDs](MAPA.csv) · [Simulação e retorno](MIGRACAO.md) · [Contratos v1](CONTRATOS.md) · [Capturas](BASELINE.jpg) · [Design recebido](GAME_DESIGN_EXPANSAO03.md) · [Continuidade](CONTRATO_CONTINUIDADE.md)
 
@@ -104,6 +104,37 @@ No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39
 - [x] Substituição progressiva de novos saques de vestuário, com XP, ouro e quantidade preservados.
 - [ ] Aceite do proprietário e homologação em PostgreSQL/Supabase e aparelhos físicos.
 - [ ] Decisão específica sobre conversão de acervos C1 e sobre o percentual de ativação em produção.
+
+## Etapa 03 · fusão de artefatos
+
+| Referência | Registro |
+|---|---|
+| Base | `main` em `50d8d39` com a Etapa 02 do [PR #74](https://github.com/ErickjrMartins/TRIBO-/pull/74) até `0adeb37`. |
+| Revisão | `feat/expansao-03-etapa-03` · commit técnico `4101fbf`. |
+| Entrega | Elara, 70 evoluções de I a VI, dois híbridos, prévia, comparação, proteções, confirmação, animação e histórico. [Relatório da etapa](ETAPA_03.md) |
+| Dados e versão | `fusionHistory`, `runeCoins` e `Item.fusionLocked` opcionais no estado autenticado. Receita v1, chave por operação e gravação condicional por dono e revisão. Zero alterações de schema. |
+| Saques | Com a distribuição ativa, chefões de nível 20+ concedem Essência de Luz e os de nível 35+ também concedem Moeda Rúnica. |
+| Retorno | `TRIBO_ARTIFACT_FUSION=0` desativa novas fusões e recompensas associadas. Manter a leitura de instâncias já concedidas, inclusive híbridos. |
+| Próxima decisão | Revisar a entrega e homologar o uso em PostgreSQL/Supabase, em Android físico e a economia combinada. A Etapa 04 exige autorização separada. |
+
+### Verificação da Etapa 03
+
+| Verificação | Resultado |
+|---|---|
+| Integridade e arte do ZIP | 18 entradas íntegras. Nove PNGs transparentes inspecionados. Seis usados na oficina e três ícones ativos saneados de fragmentos de recortes vizinhos. |
+| `npm run check` | Passou. |
+| `npm run build` | Passou. O Vite manteve o aviso conhecido do chunk `world` acima de 500 kB. |
+| `npm test` | 210 cenários. 166 aprovados, 44 opcionais pulados e zero falhas. A falha SQLite injetada no teste de fusão foi revertida conforme esperado. |
+| `node --import tsx --test tests/artifact-fusion.test.ts tests/artifacts.test.ts` | 12 cenários aprovados. Prévia, mochila cheia, gastos, bloqueios, repetição, concorrência, falha SQL injetada, reinício, recompensas e regressão do catálogo. |
+| Chromium com `tests/artifact-fusion-browser.test.ts` e `tests/artifacts-browser.test.ts` | 2 cenários aprovados. Evolução e fusão híbrida, comparação, mouse, toque, histórico após recarga e regressão da mochila da Etapa 02. PC em 1.280 × 720 e Android emulado em 390 × 844 e 844 × 390. |
+
+### Checklist da etapa
+
+- [x] Oficina com ingredientes, custo, prévia, comparação e confirmação. Animação com suporte a movimento reduzido.
+- [x] Evolução I–VI, híbridos e sucesso garantido com requisitos satisfeitos.
+- [x] Proteção de instâncias e validação de saldo, nível, posse, quantidade e capacidade.
+- [x] Consumo, entrega e histórico na mesma gravação. Concorrência, repetição e falha SQL verificadas em SQLite.
+- [ ] Aceite do proprietário e homologação externa antes da distribuição em produção.
 
 ## Regra de continuidade
 
