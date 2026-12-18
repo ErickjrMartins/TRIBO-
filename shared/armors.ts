@@ -136,7 +136,7 @@ const armorsById=new Map(armorCatalog.map(definition=>[definition.gear.definitio
 export const armorDefinition=(id:string)=>armorsById.get(id);
 
 export function equippedSetCount(p:Player,setId:string){
-  return p.items.filter(item=>equippedSlot(p.equipped,item)&&armorDefinition(item.definition)?.setId===setId).length;
+  return p.items.filter(item=>equippedSlot(p.equipped,item)&&armorDefinition(item.legacyEquipment?.definition??item.definition)?.setId===setId).length;
 }
 
 export function armorDrops(job:Class,source:Exclude<ArmorSource,'merchant'>,level:number){

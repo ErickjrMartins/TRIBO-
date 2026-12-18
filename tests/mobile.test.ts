@@ -1,3 +1,4 @@
+import {equivalentArtifact,equivalentDefinition} from '../shared/equipment-cutover.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {localInn} from '../shared/services.js';
 import {movement} from '../shared/movement.js';
@@ -451,8 +452,8 @@ test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!bas
     const starter=p.items[0];
     const fixtures=[
       {id:'arma',name:'Adaga Âmbar',slot:'Arma principal',rarity:'Comum',level:5,acquiredAt:20},
-      {id:'roupa',name:'Calça da Bruma',slot:'Pernas',rarity:'Épico',level:3,acquiredAt:40},
-      {id:'anel',name:'Anel do Bosque',slot:'Anel 1',rarity:'Raro',level:10,acquiredAt:30},
+      {id:'roupa',name:'Talismã da Bruma',slot:'Talismã',rarity:'Épico',level:3,acquiredAt:40},
+      {id:'anel',name:'Anel do Bosque',slot:'Anel',rarity:'Raro',level:10,acquiredAt:30},
       {id:'bastao',name:'Bastão Lunar',slot:'Arma principal',rarity:'Lendário',level:2,acquiredAt:10},
     ];
     p.items.push(...fixtures.map(item=>({...starter,...item,definition:item.id,price:50})));
@@ -476,16 +477,16 @@ test('mochila filtra, ordena, agrupa e abre fichas com toque e mouse',{skip:!bas
     assert.equal(await dialog.locator('.bag-card').count(),7);
     assert.equal(await dialog.locator('.bag-empty').count(),33);
     const filters=dialog.getByRole('group',{name:'Filtrar mochila'});
-    assert.equal(await filters.locator('img').count(),8);
+    assert.equal(await filters.locator('img').count(),7);
     await page.waitForFunction(()=>[...document.querySelectorAll<HTMLImageElement>('.bag-filters img')]
       .every(image=>image.complete&&image.naturalWidth>0));
-    for(const [category,count] of [['Armas',2],['Armaduras e vestimentas',1],['Acessórios',1],['Poções e consumíveis',2],
+    for(const [category,count] of [['Armas',2],['Artefatos',2],['Poções e consumíveis',2],
       ['Livros de habilidades',0],['Materiais',1],['Favoritos',1],['Todos',7]] as const){
       await filters.getByRole('button',{name:category,exact:true}).tap();
       assert.equal(await dialog.locator('.bag-card').count(),count,category);
     }
     const order=dialog.getByRole('combobox',{name:'Ordenar mochila'});
-    for(const [key,name] of [['name','Adaga Âmbar'],['rarity','Bastão Lunar'],['level','Anel do Bosque'],['recent','Calça da Bruma']]){
+    for(const [key,name] of [['name','Adaga Âmbar'],['rarity','Bastão Lunar'],['level','Anel do Bosque'],['recent','Talismã da Bruma']]){
       await order.selectOption(key);
       assert.equal(await dialog.locator('.bag-card').first().getAttribute('aria-label'),name);
     }
@@ -553,39 +554,40 @@ test('Campeão usa os seis retratos e troca peças pela mochila filtrada',{skip:
       const portrait=dialog.locator('.paper-doll-art');
       assert.match(await portrait.getAttribute('src')??'',image);
       await page.waitForFunction(()=>Boolean(document.querySelector<HTMLImageElement>('.paper-doll-art')?.naturalWidth));
-      assert.equal(await dialog.locator('.equipment-slot').count(),12);
-      assert.equal(await dialog.locator('.slot-placeholder').count(),role==='guerreiro'?10:11);
+      assert.equal(await dialog.locator('.equipment-slot').count(),10);
+      assert.equal(await dialog.locator('.slot-placeholder').count(),role==='guerreiro'?8:9);
       assert.ok(await dialog.getByRole('progressbar',{name:'XP'}).isVisible());
     }
 
-    const stock=shopGear.find(entry=>entry.gear.definition==='bracers-scout')!.gear;
+    const stock=shopGear.find(entry=>entry.gear.definition===equivalentDefinition('bracers-scout'))!.gear;
     state.items.push(
-      {...stock,id:'bracos-teste',origin:'Teste'},
-      {...stock,id:'bracos-avancados',name:'Braçadeiras avançadas',level:30,origin:'Teste'},
-      {...stock,id:'bracos-arqueiro',name:'Braçadeiras de Arqueiro',class:'arqueiro',origin:'Teste'},
+      {...stock,id:'runa-teste',origin:'Teste'},
+      {...stock,id:'runa-avancada',name:'Runa avançada',level:30,origin:'Teste'},
     );
     await page.reload();
     await page.locator('#world[aria-busy=false] canvas').waitFor();
     await page.getByRole('button',{name:'Campeão',exact:true}).tap();
-    await dialog.getByRole('button',{name:'Braços · Vazio',exact:true}).tap();
-    await dialog.getByRole('heading',{name:'Mochila · Braços'}).waitFor();
-    assert.equal(await dialog.locator('.bag-card').count(),1);
-    await dialog.getByRole('button',{name:'Braçadeiras do Batedor',exact:true}).tap();
+    await dialog.getByRole('button',{name:'Runa · Vazio',exact:true}).tap();
+    await dialog.getByRole('heading',{name:'Mochila · Runa'}).waitFor();
+    assert.equal(await dialog.locator('.bag-card').count(),2);
+    await dialog.getByRole('button',{name:stock.name,exact:true}).tap();
     const table=dialog.locator('.equipment-comparison');
     assert.equal(await table.getByRole('row',{name:/Defesa física/}).locator('.gain').textContent(),'+3');
-    assert.equal(await table.getByRole('row',{name:/Mana máxima/}).locator('.comparison-neutral').textContent(),'0');
+    assert.equal(await table.getByRole('row',{name:/Mana máxima/}).count(),0);
     await dialog.getByRole('button',{name:'Equipar',exact:true}).tap();
     await dialog.getByRole('heading',{name:'Campeão',exact:true}).waitFor();
     assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'16');
-    const worn=dialog.getByRole('button',{name:'Braços · Braçadeiras do Batedor'});
+    const worn=dialog.getByRole('button',{name:'Runa · '+stock.name,exact:true});
     assert.equal(await worn.locator('img.item-icon').count(),1);
     await worn.tap();
     await dialog.getByRole('button',{name:'Trocar equipamento',exact:true}).tap();
-    await dialog.getByText('Nenhum equipamento compatível para braços.').waitFor();
+    await dialog.getByRole('button',{name:'Runa avançada',exact:true}).tap();
+    assert.ok(await dialog.getByRole('button',{name:'Equipar',exact:true}).isDisabled());
+    await dialog.getByRole('button',{name:'Voltar',exact:true}).tap();
     await dialog.getByRole('button',{name:'Voltar ao Campeão'}).tap();
     await worn.tap();
     await dialog.getByRole('button',{name:'Desequipar',exact:true}).tap();
-    await dialog.getByRole('button',{name:'Braços · Vazio',exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Runa · Vazio',exact:true}).waitFor();
     assert.equal(await dialog.locator('[data-stat="4"]').textContent(),'13');
 
     for(const viewport of [{width:844,height:390},{width:640,height:320}]){
@@ -697,7 +699,7 @@ test('os 45 ícones carregam e aparecem na mochila, no Campeão, na loja e na vi
   }
 });
 
-test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, comparação e recompensa', {skip:!base,timeout:60_000},async()=>{
+test('os equivalentes de vestuário carregam no PC e no celular e mostram conjunto, comparação e recompensa', {skip:!base,timeout:60_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     const profiles=[
@@ -719,7 +721,7 @@ test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, compara�
         state.pos={...landmarks.merchant};
         state.gold=300;
         const catalog=armorCatalog.filter(({gear})=>gear.class===role);
-        state.items.push(...catalog.map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        state.items.push(...catalog.map(({gear})=>equivalentArtifact({...gear,id:gear.definition,origin:'Teste'})));
         await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
         await page.route('**/api/player/action',route=>{
           const data=route.request().postDataJSON();
@@ -737,29 +739,30 @@ test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, compara�
         };
         await press('Menu');
         await press('Inventário',true);
-        await press('Armaduras e vestimentas',true);
-        const icons=await dialog.locator('.bag-card img.armor-icon').evaluateAll(async elements=>{
+        await press('Artefatos',true);
+        const icons=await dialog.locator('.bag-card img.artifact-icon').evaluateAll(async elements=>{
           const images=elements as HTMLImageElement[];
           await Promise.all(images.map(image=>image.decode()));
           return images.map(image=>[image.src,image.naturalWidth,image.naturalHeight] as const);
         });
-        assert.equal(new Set(icons.map(([src])=>src)).size,catalog.length);
+        assert.equal(new Set(icons.map(([src])=>src)).size,7);
         assert.ok(icons.every(([,width,height])=>width===264&&height===264));
         if(role==='mago'){
-          await press('Túnica do aprendiz',true);
+          await press('Tesseracto do Acervo · Túnica do aprendiz',true);
           await dialog.getByText('Conjunto Aprendiz · 0 peças equipadas').waitFor();
           assert.equal(await dialog.getByRole('row',{name:/Mana máxima/}).locator('.gain').textContent(),'+6');
           await press('Equipar',true);
           await press('Fechar',true);
           await press('Campeão');
-          const robe=dialog.getByRole('button',{name:'Peitoral · Túnica do aprendiz'});
-          assert.equal(await robe.locator('img.armor-icon').count(),1);
+          const robe=dialog.getByRole('button',{name:'Tesseracto · Tesseracto do Acervo · Túnica do aprendiz'});
+          assert.equal(await robe.locator('img.artifact-icon').count(),1);
           await robe.tap();
           await dialog.getByText('Conjunto Aprendiz · 1 peça equipada').waitFor();
           await press('Fechar',true);
           await press('Loja');
+          await press('Artefatos',true);
           await press(/Botas da floresta.*54 ouro/,true);
-          await dialog.locator('img.armor-icon.bag-preview').waitFor();
+          await dialog.locator('img.artifact-icon.bag-preview').waitFor();
           await dialog.getByText('Conjunto Floresta · 0 peças equipadas').waitFor();
           await press('Comprar · 54 ouro',true);
           await dialog.getByText('246 ouro · 3 poções de vida').waitFor();
@@ -772,11 +775,11 @@ test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, compara�
           const arena=page.getByRole('main',{name:'Batalha'});
           await arena.getByRole('button',{name:'Atacar',exact:true}).waitFor();
           assert.equal(await arena.locator('.hero img.fighter-art').count(),1);
-          assert.equal(await arena.locator('img.armor-icon').count(),0);
+          assert.equal(await arena.locator('img.artifact-icon').count(),0);
           await arena.getByRole('button',{name:'Atacar',exact:true}).tap();
           await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
           const tiles=dialog.locator('.reward-tile').filter({hasText:'Capuz real · Requer nível 40'});
-          assert.ok(await tiles.locator('img.armor-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth===264)));
+          assert.ok(await tiles.locator('img.artifact-icon').evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth===264)));
         }
       }finally{
         await context.close();
@@ -787,7 +790,7 @@ test('as 80 vestimentas carregam no PC e no celular e mostram conjunto, compara�
   }
 });
 
-test('acessórios, materiais e insígnias são exibidos com filtros, venda e recompensas', {skip:!base,timeout:60_000},async()=>{
+test('artefatos equivalentes, materiais e insígnias são exibidos com filtros, venda e recompensas', {skip:!base,timeout:60_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     for(const hasTouch of [true,false]){
@@ -805,7 +808,7 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
         state.pos={...landmarks.merchant};
         state.materials={goblin:3};
         state.gems=Object.fromEntries(gemKeys.map(key=>[key,2]));
-        state.items.push(...accessoryCatalog.map(({gear})=>({...gear,id:gear.definition,origin:'Teste'})));
+        state.items.push(...accessoryCatalog.map(({gear})=>equivalentArtifact({...gear,id:gear.definition,origin:'Teste'})));
         let revision=0;
         await page.route('**/api/player',route=>route.fulfill({json:{save:{revision,state}}}));
         await page.route('**/api/player/action',route=>{
@@ -827,7 +830,7 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
         await press('Menu');
         await press('Inventário',true);
         for(const [selector,count] of [
-          ['.bag-card img.accessory-icon',30],['.bag-card img.gem-icon',10],['.bag-card .rarity-icon',5],
+          ['.bag-card img.artifact-icon',2],['.bag-card img.gem-icon',10],['.bag-card .rarity-icon',5],
         ] as const){
           const icons=await dialog.locator(selector).evaluateAll(async items=>{
             const images=items as HTMLImageElement[];
@@ -838,26 +841,27 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
           assert.ok(icons.every(([,width,height])=>width===264&&height===264));
         }
         if(hasTouch){
-          await press('Acessórios',true);
-          await press('Anel de ferro',true);
+          await press('Artefatos',true);
+          await press('Anel do Acervo · Anel de ferro',true);
           assert.equal(await dialog.getByRole('row',{name:/Defesa física/}).locator('.gain').textContent(),'+3');
           assert.equal(await dialog.locator('.equipment-comparison th .rarity-icon').count(),1);
           await press('Equipar',true);
-          await press('Anel de bronze',true);
+          await press('Anel do Acervo · Anel de bronze',true);
           await press('Equipar',true);
           await press('Ver equipados',true);
-          for(const [label,rarity] of [['Anel 1 · Anel de ferro','Comum'],['Anel 2 · Anel de bronze','Incomum']]){
+          for(const [label,rarity] of [['Anel · Anel do Acervo · Anel de bronze','Incomum']]){
             const slot=dialog.getByRole('button',{name:label,exact:true});
             assert.equal(await slot.getAttribute('data-rarity'),rarity);
-            assert.equal(await slot.locator('img.accessory-icon').count(),1);
+            assert.equal(await slot.locator('img.artifact-icon').count(),1);
             assert.equal(await slot.locator('.rarity-icon').count(),1);
           }
-          await press('Amuleto · Vazio',true);
-          await press('Colar de osso',true);
+          await press('Colar · Vazio',true);
+          await press('Colar do Acervo · Colar de osso',true);
           await press('Equipar',true);
-          await dialog.getByRole('button',{name:'Amuleto · Colar de osso',exact:true}).waitFor();
+          await dialog.getByRole('button',{name:'Colar · Colar do Acervo · Colar de osso',exact:true}).waitFor();
           await press('Fechar',true);
           await press('Loja');
+          await press('Materiais',true);
           await press(/^Rubi ×2.*ouro por unidade/,true);
           await dialog.getByText('Atributo ou uso futuro · Força física').waitFor();
           await press('Favoritar',true);
@@ -868,9 +872,10 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
           await dialog.getByText('Incomum · Quantidade 1',{exact:true}).waitFor();
           await press('Vender 1 · 14 ouro',true);
           await dialog.getByText('928 ouro · 3 poções de vida').waitFor();
-          const cost=shopGear.find(product=>product.gear.definition==='acessorios05-aneis-ferro')!.cost;
-          await press(new RegExp('^Anel de ferro Comum · Nv\. 1 '+cost+' ouro'),true);
-          await dialog.locator('img.accessory-icon.bag-preview').waitFor();
+          const cost=shopGear.find(product=>product.gear.definition===equivalentDefinition('acessorios05-aneis-ferro'))!.cost;
+          await press('Artefatos',true);
+          await press(new RegExp('^Anel do Acervo · Anel de ferro Comum · Nv\. 1 '+cost+' ouro'),true);
+          await dialog.locator('img.artifact-icon.bag-preview').waitFor();
           await press('Comprar · '+cost+' ouro',true);
           await dialog.getByText((928-cost)+' ouro · 3 poções de vida').waitFor();
         }else{
@@ -887,7 +892,7 @@ test('acessórios, materiais e insígnias são exibidos com filtros, venda e rec
           await dialog.getByRole('heading',{name:'Vitória'}).waitFor();
           const ring=dialog.locator('.reward-tile').filter({hasText:'Anel solar · Requer nível 40'});
           assert.equal(await ring.getAttribute('data-rarity'),'Épico');
-          assert.equal(await ring.locator('img.accessory-icon').count(),1);
+          assert.equal(await ring.locator('img.artifact-icon').count(),1);
           const crystal=dialog.locator('.reward-tile').filter({hasText:'Cristal dourado'});
           assert.equal(await crystal.locator('img.gem-icon').count(),1);
         }
@@ -1145,6 +1150,7 @@ test('os 12 consumíveis carregam com toque e mouse e funcionam na loja, na moch
           if(hasTouch){
             await press('Fechar',true);
             await press('Loja');
+            await press('Poções',true);
             await press(/^Poção de vida média.*35 ouro/,true);
             await dialog.locator('img.consumable-icon.bag-preview').waitFor();
             await dialog.getByRole('spinbutton',{name:'Quantidade'}).fill('3');

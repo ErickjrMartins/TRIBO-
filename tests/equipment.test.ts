@@ -2,14 +2,12 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {apply,newPlayer} from '../server/rules.js';
 import {landmarks} from '../shared/adventure.js';
-import {equippedSlot,equipmentAfterSwap,legacySlots,slots} from '../shared/equipment.js';
+import {equippedSlot,equipmentAfterSwap,activeSlots} from '../shared/equipment.js';
 import {championStats,stats,type Item} from '../shared/game.js';
 import {bagUsed} from '../shared/inventory.js';
 
-test('os doze espaços aceitam peças compatíveis e dois anéis distintos ocupam encaixes independentes',()=>{
-  assert.equal(new Set(legacySlots).size,12);
-  assert.equal(new Set(slots).size,20);
-  assert.ok(slots.includes('Braços'));
+test('o encaixe ativo de anel troca instâncias e os encaixes antigos são recusados',()=>{
+  assert.equal(new Set(activeSlots).size,10);
   const p=newPlayer('Iara','mago',true);
   p.pos={...landmarks.merchant};
   p.gold=100;
@@ -18,31 +16,32 @@ test('os doze espaços aceitam peças compatíveis e dois anéis distintos ocupa
   const [,first,second]=p.items;
   assert.notEqual(first.id,second.id);
   assert.equal(bagUsed(p),3);
-  apply(p,{action:'equip',id:first.id,slot:'Anel 1'});
-  assert.throws(()=>apply(p,{action:'equip',id:first.id,slot:'Anel 2'}),/já está equipado/);
-  apply(p,{action:'equip',id:second.id,slot:'Anel 2'});
-  assert.equal(equippedSlot(p.equipped,second),'Anel 2');
-  assert.equal(bagUsed(p),1);
-  assert.equal(stats(p)[4],16);
+  assert.throws(()=>apply(p,{action:'equip',id:first.id,slot:'Anel 1'}),/Espaço de equipamento inválido/);
+  apply(p,{action:'equip',id:first.id,slot:'Anel'});
+  assert.throws(()=>apply(p,{action:'equip',id:first.id,slot:'Anel'}),/já está equipado/);
+  apply(p,{action:'equip',id:second.id,slot:'Anel'});
+  assert.equal(equippedSlot(p.equipped,second),'Anel');
+  assert.equal(equippedSlot(p.equipped,first),undefined);
+  assert.equal(bagUsed(p),2);
+  assert.equal(stats(p)[4],11);
   assert.throws(()=>apply(p,{action:'sell',id:second.id}),/precisa estar na mochila/);
   apply(p,{action:'unequip',id:second.id});
-  assert.equal(p.equipped['Anel 1'],first.id);
-  assert.equal(p.equipped['Anel 2'],undefined);
-  assert.equal(stats(p)[4],11);
-  assert.equal(bagUsed(p),2);
+  assert.equal(p.equipped.Anel,undefined);
+  assert.equal(stats(p)[4],6);
+  assert.equal(bagUsed(p),3);
 });
 
 test('classe, nível, encaixe, batalha e arma de duas mãos bloqueiam equipagem incompatível',()=>{
   const p=newPlayer('Ayla','arqueiro',true);
   const base:Item={...p.items[0],id:'cajado',name:'Cajado',class:'mago',twoHanded:false};
-  const armor:Item={...base,id:'armadura',slot:'Peitoral',class:undefined,level:5};
+  const armor:Item={...base,id:'armadura',slot:'Tesseracto',class:undefined,level:5};
   const shield:Item={...base,id:'escudo',slot:'Mão secundária',class:undefined};
   p.items.push(base,armor,shield);
   assert.throws(()=>apply(p,{action:'equip',id:base.id}),/incompatível com a classe/);
   assert.throws(()=>apply(p,{action:'equip',id:armor.id}),/Nível 5/);
   assert.throws(()=>apply(p,{action:'equip',id:shield.id}),/duas mãos/);
   p.level=5;
-  assert.throws(()=>apply(p,{action:'equip',id:armor.id,slot:'Braços'}),/incompatível com este espaço/);
+  assert.throws(()=>apply(p,{action:'equip',id:armor.id,slot:'Runa'}),/incompatível com este espaço/);
   assert.throws(()=>apply(p,{action:'equip',id:armor.id,slot:'fantasma'}),/Espaço de equipamento inválido/);
   p.battle={spawn:0,hp:40,poison:0};
   assert.throws(()=>apply(p,{action:'equip',id:armor.id}),/Termine a batalha/);
@@ -52,17 +51,17 @@ test('classe, nível, encaixe, batalha e arma de duas mãos bloqueiam equipagem 
 test('troca com mochila cheia compara atributos reais e devolve apenas a peça removida',()=>{
   const p=newPlayer('Iara','mago',true);
   const weapon=p.items[0];
-  const current:Item={...weapon,id:'atual',slot:'Braços',stat:4,bonus:3,modifiers:{0:10,6:1}};
+  const current:Item={...weapon,id:'atual',slot:'Runa',stat:4,bonus:3,modifiers:{0:10,6:1}};
   const candidate:Item={...current,id:'novo',bonus:2,modifiers:{0:6,6:4},rarity:'Comum'};
   p.items.push(current,candidate,...Array.from({length:38},(_,index)=>({...weapon,id:'reserva-'+index})));
-  p.equipped.Braços=current.id;
+  p.equipped.Runa=current.id;
   assert.equal(bagUsed(p),40);
   const before=championStats(p);
   p.hp=before[0];
-  const projected=equipmentAfterSwap(p,candidate,'Braços');
+  const projected=equipmentAfterSwap(p,candidate,'Runa');
   const after=championStats(p,projected);
   assert.deepEqual([0,1,4,6].map(index=>after[index]-before[index]),[-4,0,-1,3]);
-  apply(p,{action:'equip',id:candidate.id,slot:'Braços'});
+  apply(p,{action:'equip',id:candidate.id,slot:'Runa'});
   assert.deepEqual(championStats(p),after);
   assert.equal(p.hp,after[0]);
   assert.equal(bagUsed(p),40);

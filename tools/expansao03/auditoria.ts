@@ -8,7 +8,7 @@ import {backpackTiers,bagCapacity,bagUsed,equipmentKey,stackDefinition} from '..
 import {worldMapVersion} from '../../shared/map-scale.js';
 import {rarityRule} from '../../shared/rarity.js';
 import {regions} from '../../shared/regions.js';
-import {gearResale,shopGear} from '../../shared/shop.js';
+import {gearResale,legacyShopGear} from '../../shared/shop.js';
 
 const clothing=new Set<EquipmentSlot>(['Cabeça','Peitoral','Braços','Luvas','Pernas','Botas','Capa']);
 type Reference={definition:string;slot:EquipmentSlot;source:string;level:number;rarity:string;job?:string};
@@ -16,7 +16,7 @@ const catalog:Reference[]=armorCatalog.map(({gear,source})=>({...gear,source,job
 const known=new Set(catalog.map(row=>row.definition));
 const references:Reference[]=[
   ...catalog,
-  ...shopGear.filter(({gear})=>clothing.has(gear.slot)&&!known.has(gear.definition))
+  ...legacyShopGear.filter(({gear})=>clothing.has(gear.slot)&&!known.has(gear.definition))
     .map(({gear})=>({...gear,source:'shopGear'})),
   {definition:'wolf-armor',slot:'Capa',source:'loot',level:3,rarity:'variável'},
   {definition:'goblin-armor',slot:'Peitoral',source:'loot',level:1,rarity:'variável'},

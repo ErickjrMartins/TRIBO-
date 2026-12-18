@@ -1,30 +1,15 @@
 import {artifactSlotNames,isArtifactSlot} from '../shared/artifact-slots.js';
 import {itemName} from '../shared/enhancements.js';
-import {equippedItem,equipmentAfterSwap,type EquipmentSlot,type LegacyEquipmentSlot} from '../shared/equipment.js';
+import {equippedItem,equipmentAfterSwap,type EquipmentSlot,weaponSlots} from '../shared/equipment.js';
 import {championStats,classes,equipmentStats,itemStats,playerCombat,type Item,type Player} from '../shared/game.js';
 import {artifactSlotIcon,equipmentIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {figure} from './world-art.js';
 import {inspectPaperDoll,observePaperDoll} from './paper-doll-inspector.js';
-import amulet from './equipment-art/amuleto.png';
-import ringOne from './equipment-art/anel_1.png';
-import ringTwo from './equipment-art/anel_2.png';
 import weapon from './equipment-art/arma_principal.png';
-import boots from './equipment-art/botas.png';
-import arms from './equipment-art/bracos.png';
-import head from './equipment-art/cabeca.png';
-import cape from './equipment-art/capa.png';
-import gloves from './equipment-art/luvas.png';
 import offhand from './equipment-art/mao_secundaria.png';
-import chest from './equipment-art/peitoral.png';
-import legs from './equipment-art/pernas.png';
 
-const slotArt={
-  'Anel 1':{area:'ring1',src:ringOne},'Cabeça':{area:'head',src:head},'Anel 2':{area:'ring2',src:ringTwo},
-  'Braços':{area:'arms',src:arms},'Capa':{area:'cape',src:cape},'Luvas':{area:'gloves',src:gloves},
-  'Arma principal':{area:'weapon',src:weapon},'Peitoral':{area:'chest',src:chest},'Mão secundária':{area:'offhand',src:offhand},
-  'Pernas':{area:'legs',src:legs},'Botas':{area:'boots',src:boots},'Amuleto':{area:'amulet',src:amulet},
-} satisfies Record<LegacyEquipmentSlot,{area:string;src:string}>;
+const slotArt={'Arma principal':{area:'weapon',src:weapon},'Mão secundária':{area:'offhand',src:offhand}};
 
 const attributeNames=['Vida máxima','Mana máxima','Força física','Poder mágico','Defesa física',
   'Resistência mágica','Agilidade','Chance de crítico','Bônus de precisão','Bônus de esquiva','Dano de habilidade mágica'];
@@ -69,7 +54,8 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
     cell.append(element('span',item?.upgrade?slot+' +'+item.upgrade:slot));
     return cell;
   };
-  for(const [slot,{area,src}] of Object.entries(slotArt) as [LegacyEquipmentSlot,{area:string;src:string}][]){
+  for(const slot of weaponSlots){
+    const {area,src}=slotArt[slot];
     const cell=slotButton(slot,()=>{
       const image=new Image();
       image.src=src;

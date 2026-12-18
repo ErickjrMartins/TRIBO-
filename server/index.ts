@@ -1,3 +1,4 @@
+import {cutoverPostgres,cutoverLocalFile,EquipmentCutoverError,needsEquipmentCutover} from './equipment-cutover.js';
 import {fusionEnabled,fusionReplay,parseFusionRequest} from './artifact-fusion.js';
 import type {FusionRequest} from '../shared/artifact-fusion.js';
 import {advanceWalking,applyTimedAction} from './walking.js';
@@ -47,7 +48,11 @@ if(postgres){
     CREATE TABLE IF NOT EXISTS characters (owner TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL);
   `);
 }
+const allowCutover=process.env.TRIBO_EQUIPMENT_CUTOVER==='1';
+if(postgres) await cutoverPostgres(postgres,allowCutover);
+else await cutoverLocalFile(sqlite!);
 function hydrate(save:Save){
+  if(needsEquipmentCutover(save.state)) throw new EquipmentCutoverError('Equipamento legado aguardando migração.');
   migratePlayerMap(save.state);
   syncPortals(save.state);
   migrateFury(save.state);
@@ -63,7 +68,13 @@ async function load(owner:string):Promise<Save|null>{
     (()=>{const row=sqlite!.prepare('SELECT revision,state FROM characters WHERE owner=?').get(owner);
       return row?{revision:Number(row.revision),state:JSON.parse(String(row.state)) as Player}:null;
     })();
-  return save?hydrate(save):null;
+  if(!save) return null;
+  if(needsEquipmentCutover(save.state)){
+    if(postgres) await cutoverPostgres(postgres,allowCutover,owner);
+    else await cutoverLocalFile(sqlite!,owner);
+    return load(owner);
+  }
+  return hydrate(save);
 }
 const tokenHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 const passwordProof=promisify(scrypt);

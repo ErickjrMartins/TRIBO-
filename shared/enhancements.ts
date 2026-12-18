@@ -19,8 +19,16 @@ export const socketBonuses={
 export type SocketGem=keyof typeof socketBonuses;
 export const socketKeys=Object.keys(socketBonuses) as SocketGem[];
 export const isSocketGem=(value:unknown):value is SocketGem=>typeof value==='string'&&Object.hasOwn(socketBonuses,value);
-export const canSocket=(item:Pick<Item,'slot'>)=>item.slot==='Arma principal'||item.slot==='Peitoral'||isAccessory(item);
-export const canUpgrade=(item:Pick<Item,'slot'|'stat'|'bonus'>)=>!isArtifactSlot(item.slot)&&!isAccessory(item)&&item.stat!==undefined&&item.bonus>0;
+type ForgeItem=Pick<Item,'slot'|'legacyEquipment'>;
+const forgeSlot=(item:ForgeItem)=>item.legacyEquipment?.slot??item.slot;
+export const canSocket=(item:ForgeItem)=>{
+  const slot=forgeSlot(item);
+  return slot==='Arma principal'||slot==='Peitoral'||isAccessory({slot});
+};
+export const canUpgrade=(item:ForgeItem&Pick<Item,'stat'|'bonus'>)=>{
+  const slot=forgeSlot(item);
+  return !isArtifactSlot(slot)&&!isAccessory({slot})&&item.stat!==undefined&&item.bonus>0;
+};
 
 function isAccessory(item:Pick<Item,'slot'>){
   return item.slot==='Anel 1'||item.slot==='Anel 2'||item.slot==='Amuleto';

@@ -1,3 +1,4 @@
+import {equivalentArtifact} from '../shared/equipment-cutover.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {victoryPayout} from '../shared/economy.js';
 import {stackDefinition} from '../shared/inventory.js';
@@ -21,7 +22,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {battleEncounter,equipmentStats,spawns,stats,xpRequired,type Player} from '../shared/game.js';
-import {legendaryStaffs,shopGear,staffs,staffStyle} from '../shared/shop.js';
+import {legendaryStaffs,legacyShopGear,staffs,staffStyle} from '../shared/shop.js';
 import {equippedSetCount} from '../shared/armors.js';
 import {DatabaseSync} from 'node:sqlite';
 
@@ -75,7 +76,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     legacy.items[0]={...staffs[0].gear,id:starter.id,origin:'Loja'};
     const legendary={...legendaryStaffs[0].gear,id:'legado-39',origin:'Loja'};
     legacy.items[40]=legendary;
-    const oldRobe={...shopGear.find(entry=>entry.gear.definition==='robe-traveler')!.gear,id:'legado-38',origin:'Loja'};
+    const oldRobe={...legacyShopGear.find(entry=>entry.gear.definition==='robe-traveler')!.gear,id:'legado-38',origin:'Loja'};
     delete oldRobe.modifiers;
     legacy.items[39]=oldRobe;
     legacy.gold=650;
@@ -86,7 +87,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     database.prepare('UPDATE characters SET state=?').run(JSON.stringify(legacy));
     database.close();
     await start();
-    const migrated=(await call('/player')).data.save.state;
+    const migratedSave=(await call('/player')).data.save;
+    const migrated=migratedSave.state;
+    assert.equal(migratedSave.revision,1);
     assert.equal(migrated.backpack.tier,0);
     assert.equal(migrated.items.length,41);
     assert.deepEqual(migrated.equipped,legacy.equipped);
@@ -111,9 +114,9 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
       response.data.result.events.push(...(arrived.data.result?.events??[]));
       return response;
     };
-    assert.equal((await act({action:'move',...spawnPosition(migrated,0),revision:0})).status,200);
-    assert.equal((await act({action:'fight',spawn:0,revision:1})).status,200);
-    let revision=2;
+    assert.equal((await act({action:'move',...spawnPosition(migrated,0),revision:migratedSave.revision})).status,200);
+    assert.equal((await act({action:'fight',spawn:0,revision:migratedSave.revision+1})).status,200);
+    let revision=migratedSave.revision+2;
     let victory;
     for(let attempt=0;attempt<5&&!victory;attempt++){
       const turn={action:'skill',skill:0,revision};
@@ -130,13 +133,13 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     revision++;
     assert.equal((await act({action:'favoriteItem',id:'equipment:'+starter.id,favorite:true,revision:revision++})).status,200);
     assert.equal((await act({action:'move',...landmarks.merchant,revision:revision++})).status,200);
-    const rings=[];
-    for(const slot of ['Anel 1','Anel 2']){
+    const rings:string[]=[];
+    for(let copy=0;copy<2;copy++){
       const bought=await act({action:'purchase',id:'ring-guard',revision:revision++});
       assert.equal(bought.status,200);
       const item=bought.data.save.state.items.at(-1);
       rings.push(item.id);
-      assert.equal((await act({action:'equip',slot,id:item.id,revision:revision++})).status,200);
+      assert.equal((await act({action:'equip',slot:'Anel',id:item.id,revision:revision++})).status,200);
     }
     const bookPurchase=await act({action:'purchase',id:'armas03-grimorio-aprendiz',revision:revision++});
     assert.equal(bookPurchase.status,200);
@@ -160,7 +163,7 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.equal(save.revision,revision);
     assert.equal(save.state.name,'Iara');
     const costs=['ring-guard','ring-guard','armas03-grimorio-aprendiz','armaduras04-mago-aprendiz-tunica','acessorios05-aneis-ferro']
-      .map(id=>shopGear.find(product=>product.gear.definition===id)!.cost);
+      .map(id=>legacyShopGear.find(product=>product.gear.definition===id)!.cost);
     assert.equal(save.state.gold,650+victory.gold-500-costs.reduce((sum,cost)=>sum+cost,0)+stackDefinition('gem:rubi')!.upgrade!.price);
     assert.equal(save.state.xp,25);
     assert.equal(save.state.battle,null);
@@ -168,17 +171,17 @@ test('API protege ações concorrentes e restaura o progresso após reiniciar',{
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===accessory.id),accessory);
     assert.deepEqual(save.state.gems,{rubi:2});
     assert.equal(save.state.materials.goblin,5);
-    assert.equal(save.state.equipped.Peitoral,newRobe.id);
+    assert.equal(save.state.equipped.Tesseracto,newRobe.id);
     assert.equal(equippedSetCount(save.state,'mago-aprendiz'),1);
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===newRobe.id),newRobe);
-    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===oldRobe.id),oldRobe);
+    assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===oldRobe.id),JSON.parse(JSON.stringify(equivalentArtifact(oldRobe))));
     assert.equal(save.state.equipped['Mão secundária'],book.id);
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===book.id),book);
     assert.deepEqual(save.state.items.find((item:{id:string})=>item.id===legendary.id),legendary);
     assert.equal(staffStyle(save.state),'staff-red');
-    assert.equal(save.state.equipped['Anel 1'],rings[0]);
-    assert.equal(save.state.equipped['Anel 2'],rings[1]);
-    assert.equal(equipmentStats(save.state)[4],16);
+    assert.equal(save.state.items.some((item:{id:string})=>item.id===rings[0]),true);
+    assert.equal(save.state.equipped.Anel,rings[1]);
+    assert.equal(equipmentStats(save.state)[4],11);
     assert.equal(save.state.backpack.tier,1);
     assert.deepEqual(save.state.backpack.favorites,['equipment:'+starter.id]);
     assert.ok(save.state.backpack.recovery.some((entry:{id?:string})=>entry.id==='material:slime'));

@@ -3,11 +3,11 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {newPlayer,loot} from '../server/rules.js';
 import {armorCatalog} from '../shared/armors.js';
-import {shopGear} from '../shared/shop.js';
+import {legacyShopGear} from '../shared/shop.js';
 import {spawns,type Item} from '../shared/game.js';
 import {audit,mappingCsv} from '../tools/expansao03/auditoria.js';
 
-const robe=(id:string):Item=>({...shopGear.find(r=>r.gear.definition==='robe-traveler')!.gear,id,origin:'Loja'});
+const robe=(id:string):Item=>({...legacyShopGear.find(r=>r.gear.definition==='robe-traveler')!.gear,id,origin:'Loja'});
 
 test('Exp03 · mapa fixado com 95 IDs inclui conjuntos, avulsos e drops gerados pelo servidor',()=>{
   const csv=mappingCsv();
@@ -15,12 +15,12 @@ test('Exp03 · mapa fixado com 95 IDs inclui conjuntos, avulsos e drops gerados 
   const ids=new Set(csv.trim().split('\n').slice(1).map(row=>row.split(',')[0]));
   assert.equal(ids.size,95);
   const expected=new Set(armorCatalog.map(a=>a.gear.definition));
-  for(const {gear} of shopGear) if(['Capa','Peitoral','Luvas','Botas','Braços','Cabeça','Pernas'].includes(gear.slot))
+  for(const {gear} of legacyShopGear) if(['Capa','Peitoral','Luvas','Botas','Braços','Cabeça','Pernas'].includes(gear.slot))
     expected.add(gear.definition);
   for(const [index] of spawns.entries()){
     let roll=0;
     const item=loot('guerreiro',index,()=>roll++===0?0:.81);
-    if(item&&(item.slot==='Peitoral'||item.slot==='Capa')) expected.add(item.definition);
+    if(item?.legacyEquipment) expected.add(item.legacyEquipment.definition);
   }
   assert.deepEqual(ids,expected);
 });

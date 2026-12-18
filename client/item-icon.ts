@@ -67,7 +67,10 @@ export const fusionIcon=(name:'ouro'|'moedas_runicas'|'cristal_dourado')=>artifa
 export const artifactSlotIcon=(slot:ArtifactSlot)=>artifactIcon(artifactCatalog.find(entry=>entry.gear.slot===slot)?.image);
 
 export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){
-  if(isArtifactSlot(item.slot)) return artifactIcon(artifactDefinition(item.definition)?.image);
+  if(isArtifactSlot(item.slot)){
+    const definition=artifactDefinition(item.definition);
+    return definition?artifactIcon(definition.image):artifactSlotIcon(item.slot);
+  }
   const definition=catalogDefinition(item.definition);
   if(definition){
     if('kind' in definition) return accessoryImage(definition.image,'item-icon accessory-icon');

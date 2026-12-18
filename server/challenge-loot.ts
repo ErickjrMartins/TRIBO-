@@ -1,3 +1,4 @@
+import {equivalentArtifact} from '../shared/equipment-cutover.js';
 import {randomUUID} from 'node:crypto';
 import {accessoryCatalog} from '../shared/accessories.js';
 import {armorCatalog} from '../shared/armors.js';
@@ -19,5 +20,5 @@ export function challengeEquipment(role:Class,level:number,category:'boss'|'mini
   const top=rarity.reduce((highest,gear)=>Math.max(highest,gear.level),0);
   const choices=rarity.filter(gear=>gear.level>=Math.min(top,level-10));
   if(!choices.length) return;
-  return {...choices[Math.floor(random()*choices.length)],id:randomUUID(),origin};
+  return equivalentArtifact({...choices[Math.floor(random()*choices.length)],id:randomUUID(),origin});
 }

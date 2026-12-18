@@ -1,3 +1,4 @@
+import {equivalentArtifact} from '../shared/equipment-cutover.js';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -7,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {test} from 'node:test';
-import {artifactDropRate,replaceClothingDrop} from '../server/artifact-drops.js';
+import {artifactDropRate,standardArtifactBonus} from '../server/artifact-drops.js';
 import {deliverReward} from '../server/inventory.js';
 import {apply,newPlayer} from '../server/rules.js';
 import {artifactSlots,isArtifactSlot} from '../shared/artifact-slots.js';
@@ -18,7 +19,7 @@ import {equipmentAfterSwap,legacySlots} from '../shared/equipment.js';
 import {classes,equipmentStats,itemStats,playerCombat,spawns,type Class,type Item,type Player} from '../shared/game.js';
 import {bagUsed,stackDefinition,stackQuantity} from '../shared/inventory.js';
 import {artifactRarityRules} from '../shared/rarity.js';
-import {shopGear} from '../shared/shop.js';
+import {legacyShopGear} from '../shared/shop.js';
 
 function artifact(key:string,tier:number,id=key):Item{
   const {gear}=artifactDefinition('exp03-artefato-'+key+'-'+tier)!;
@@ -109,41 +110,38 @@ test('troca aplica somente o novo bônus com mochila cheia e mantém itens exced
   assert.equal(stackQuantity(p,material),5);
 });
 
-test('rollout gradual substitui somente saques de roupas com o mesmo ID e origem',()=>{
+test('o bônus opcional usa a origem convertida e tem instância própria',()=>{
   for(const value of ['-1','abc','101','1.5','']) assert.equal(artifactDropRate(value),0);
   assert.equal(artifactDropRate('35'),35);
   assert.equal(artifactDropRate('100'),100);
   const weapon=newPlayer('Teste','mago',false).items[0];
-  const changedSlots=new Set<string>();
+  const bonusSlots=new Set<string>();
   for(const slot of legacySlots){
-    const convertible=['Cabeça','Peitoral','Braços','Luvas','Pernas','Botas','Capa'].includes(slot);
+    const expected=['Cabeça','Peitoral','Braços','Luvas','Pernas','Botas','Capa'].includes(slot);
     for(let index=0;index<50;index++){
-      const legacy={...weapon,id:slot+index,slot,rarity:'Lendário'};
-      assert.equal(replaceClothingDrop(legacy,50,true,0),legacy);
-      const result=replaceClothingDrop(legacy,50,true,100);
-      assert.equal(result===legacy,!convertible);
-      const levelOne=replaceClothingDrop(legacy,1,false,100);
-      assert.equal(levelOne===legacy,!convertible);
-      if(!convertible) continue;
+      const converted=equivalentArtifact({...weapon,id:slot+index,slot,rarity:'Lendário'});
+      assert.equal(standardArtifactBonus(converted,50,true,0),undefined);
+      const result=standardArtifactBonus(converted,50,true,100);
+      assert.equal(Boolean(result),expected);
+      if(!result) continue;
       assert.ok(isArtifactSlot(result.slot));
-      changedSlots.add(result.slot);
-      assert.equal(result.id,legacy.id);
-      assert.equal(result.origin,legacy.origin);
-      assert.equal(levelOne.level,1);
+      bonusSlots.add(result.slot);
+      assert.notEqual(result.id,converted.id);
+      assert.equal(result.origin,converted.origin);
+      assert.equal(standardArtifactBonus(converted,1,false,100)?.level,1);
     }
   }
-  assert.equal(changedSlots.size,8);
-  const group=Array.from({length:1000},(_,index)=>({...weapon,id:'drop-'+index,slot:'Peitoral' as const,rarity:'Lendário'}));
-  const count=group.filter(item=>replaceClothingDrop(item,70,true,30)!==item).length;
+  assert.equal(bonusSlots.size,8);
+  const group=Array.from({length:1000},(_,index)=>
+    equivalentArtifact({...weapon,id:'drop-'+index,slot:'Peitoral',rarity:'Épico'}));
+  const count=group.filter(item=>standardArtifactBonus(item,70,true,30)).length;
   assert.ok(count>=250&&count<=350);
-  const epicClothing=group.map(item=>({...item,rarity:'Épico'}));
-  const bossRarities=new Set(epicClothing.map(item=>replaceClothingDrop(item,75,true,100).rarity));
+  const bossRarities=new Set(group.map(item=>standardArtifactBonus(item,75,true,100)!.rarity));
   assert.deepEqual([...bossRarities].sort(),['Divino','Lendário','Muito raro','Mítico','Épico'].sort());
-  assert.ok(epicClothing.every(item=>['Muito raro','Épico'].includes(replaceClothingDrop(item,75,false,100).rarity)));
-  assert.ok(epicClothing.every(item=>replaceClothingDrop(item,49,true,100).level<=49));
+  assert.ok(group.every(item=>['Muito raro','Épico'].includes(standardArtifactBonus(item,75,false,100)!.rarity)));
 });
 
-test('fluxo de vitória mantém XP, ouro, quantidade e sorteios ao trocar roupas por artefatos',()=>{
+test('vitórias sempre entregam equivalentes e o bônus opcional mantém XP, ouro e sorteios',()=>{
   const spawnId=spawns.findIndex(entry=>entry.kind==='wolf'&&!entry.region);
   assert.notEqual(spawnId,-1);
   const p=newPlayer('Teste','guerreiro',false);
@@ -159,8 +157,8 @@ test('fluxo de vitória mantém XP, ouro, quantidade e sorteios ao trocar roupas
       const result=apply(player,{action:'defend'},()=>{count++;return .02;},Date.now(),undefined,{settle:true});
       draws.push(count);
       assert.ok(result.reward?.items?.length);
-      if(rate==='100') assert.ok(result.reward.items.some(item=>isArtifactSlot(item.slot)));
-      else assert.ok(result.reward.items.some(item=>item.slot==='Capa'));
+      assert.ok(result.reward.items.some(item=>item.legacyEquipment?.slot==='Capa'&&item.slot==='Colar'));
+      assert.equal(result.reward.items.some(item=>item.artifact&&!item.legacyEquipment),rate==='100');
     }finally{
       if(previous===undefined) delete process.env.TRIBO_ARTIFACT_DROP_RATE;
       else process.env.TRIBO_ARTIFACT_DROP_RATE=previous;
@@ -168,7 +166,7 @@ test('fluxo de vitória mantém XP, ouro, quantidade e sorteios ao trocar roupas
   }
   assert.equal(p.gold,unmodified.gold);
   assert.equal(p.xp,unmodified.xp);
-  assert.equal(p.items.length,unmodified.items.length);
+  assert.ok(unmodified.items.length>p.items.length);
   assert.equal(draws[0],draws[1]);
 });
 
@@ -217,7 +215,7 @@ test('API protege posse, nível, slot e concorrência e restaura o artefato apó
     const outsider=await account('sem-artefato@example.test');
     const ring=artifact('anel-ametista',1);
     const locked=artifact('anel-ametista',7,'anel-divino');
-    const robe={...shopGear.find(({gear})=>gear.definition==='robe-traveler')!.gear,id:'roupa-legada',origin:'Legado'};
+    const robe={...legacyShopGear.find(({gear})=>gear.definition==='robe-traveler')!.gear,id:'roupa-legada',origin:'Legado'};
     await stop();
     const db=new DatabaseSync(dbPath);
     try{
@@ -230,10 +228,10 @@ test('API protege posse, nível, slot e concorrência e restaura o artefato apó
       db.prepare('UPDATE characters SET state=? WHERE owner=?').run(JSON.stringify(state),row.owner);
     }finally{db.close();}
     await start();
-    const equip=(token:string,id:string,slot:string,revision=0)=>api('/player/action',token,{action:'equip',id,slot,revision,bonus:99999});
-    assert.equal((await equip(outsider,ring.id,'Anel')).status,400);
+    const equip=(token:string,id:string,slot:string,revision=1)=>api('/player/action',token,{action:'equip',id,slot,revision,bonus:99999});
+    assert.equal((await equip(outsider,ring.id,'Anel',0)).status,400);
     assert.match((await equip(owner,locked.id,'Anel')).data.error,/Nível 50/);
-    assert.match((await equip(owner,ring.id,'Anel 1')).data.error,/incompatível com este espaço/);
+    assert.match((await equip(owner,ring.id,'Anel 1')).data.error,/Espaço de equipamento inválido/);
     const concurrent=await Promise.all([equip(owner,ring.id,'Anel'),equip(owner,ring.id,'Anel')]);
     assert.deepEqual(concurrent.map(reply=>reply.status).sort(),[200,409]);
     const state=concurrent.find(reply=>reply.status===200)!.data.save.state as Player;
@@ -243,10 +241,11 @@ test('API protege posse, nível, slot e concorrência e restaura o artefato apó
     await start();
     const loaded=(await api('/player',owner)).data.save.state as Player;
     assert.equal(loaded.equipped.Anel,ring.id);
-    assert.equal(loaded.equipped[robe.slot],robe.id);
-    assert.deepEqual(loaded.items.find(item=>item.id===robe.id),JSON.parse(JSON.stringify(robe)));
+    const equivalent=equivalentArtifact(robe);
+    assert.equal(loaded.equipped[equivalent.slot],robe.id);
+    assert.deepEqual(loaded.items.find(item=>item.id===robe.id),JSON.parse(JSON.stringify(equivalent)));
     assert.deepEqual(equipmentStats(loaded),equipmentStats(state));
-    assert.match((await equip(owner,ring.id,'Anel',1)).data.error,/já está equipado/);
+    assert.match((await equip(owner,ring.id,'Anel',2)).data.error,/já está equipado/);
   }finally{
     await stop();
     rmSync(dir,{recursive:true,force:true});

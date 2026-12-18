@@ -1,3 +1,4 @@
+import type {EquipmentLegacyOrigin} from './equipment-cutover.js';
 import type {FusionReceipt} from './artifact-fusion.js';
 import type {ArtifactMaterialId,ArtifactSnapshot} from './artifacts.js';
 import {multiplayer} from './social.js';
@@ -131,7 +132,7 @@ export const evasionStat=9;
 export const magicSkillStat=10;
 export type Boost='strength'|'defense'|keyof typeof legacyBoosts;
 export {boostDuration} from './consumables.js';
-export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;artifact?:ArtifactSnapshot;fusionLocked?:true;modifiers?:Partial<Record<number,number>>};
+export type Item = {id:string;definition:string;name:string;slot:EquipmentSlot;level:number;class?:Class;stat?:number;bonus:number;rarity:string;origin:string;price:number;twoHanded?:boolean;upgrade?:number;forgeBase?:number;socket?:SocketGem;description?:string;acquiredAt?:number;artifact?:ArtifactSnapshot;legacyEquipment?:EquipmentLegacyOrigin;fusionLocked?:true;modifiers?:Partial<Record<number,number>>};
 type Periodic={turns:number;damage:number};
 type TimedModifier={turns:number;ratio:number};
 export type BattleEnemy={spawn:number;teamSize?:number;hp:number;poison:number;legacyDepth?:number;burn?:Periodic;bleed?:Periodic;mustRespond?:boolean;rank?:RegionalRank;actions?:number;hardened?:number;enraged?:boolean;recovering?:number;skillStep?:number;skillReady?:number;pendingSkill?:number;restorations?:number;furyTechnique?:boolean};

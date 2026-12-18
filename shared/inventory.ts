@@ -9,7 +9,6 @@ import {landmarks,materials} from './adventure.js';
 import {distance,type Item,type Player} from './game.js';
 import {regionAt,regions,spot,type RegionId} from './regions.js';
 import {supplies,usesBoostStock,type Supply} from './consumables.js';
-import {weaponDefinition} from './weapons.js';
 import {gemKeys,gems,ironFragment,type Gem,type UpgradeMaterial} from './gems.js';
 import {books,type BookId,type SkillBook} from './books.js';
 
@@ -23,8 +22,6 @@ export const backpackTiers=[
 export const backpackCategories={
   all:'Todos',
   weapons:'Armas',
-  armor:'Armaduras e vestimentas',
-  accessories:'Acessórios',
   artifacts:'Artefatos',
   consumables:'Poções e consumíveis',
   books:'Livros de habilidades',
@@ -64,11 +61,7 @@ export const stacks:readonly StackDefinition[]=[
 ];
 export const stackDefinition=(id:unknown)=>stacks.find(entry=>entry.id===id);
 export const equipmentKey=(item:Pick<Item,'id'>)=>'equipment:'+item.id;
-export const equipmentCategory=(item:Item):BackpackCategory=>{
-  if(isArtifactSlot(item.slot)) return 'artifacts';
-  if(item.slot==='Arma principal'||weaponDefinition(item.definition)?.type==='grimoire') return 'weapons';
-  return item.slot==='Anel 1'||item.slot==='Anel 2'||item.slot==='Amuleto'?'accessories':'armor';
-};
+export const equipmentCategory=(item:Item):BackpackCategory=>isArtifactSlot(item.slot)?'artifacts':'weapons';
 
 export type RecoveryEntry=
   | {kind:'equipment'; item:Item}

@@ -1,3 +1,4 @@
+import {equivalentArtifact,equivalentDefinition} from '../shared/equipment-cutover.js';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -14,7 +15,7 @@ import {shopGear} from '../shared/shop.js';
 
 const accessory=(id:string)=>catalogDefinition('acessorios05-'+id)!;
 const material=(id:string)=>stackDefinition(id)!;
-function equip(p:Player,id:string,slot?:'Anel 1'|'Anel 2'|'Amuleto'){
+function equip(p:Player,id:string,slot?:'Anel'|'Colar'){
   apply(p,{action:'equip',id,slot});
 }
 
@@ -33,9 +34,9 @@ test('30 acessórios, dez materiais e cinco insígnias apontam aos arquivos ofic
   for(const entry of accessoryCatalog){
     const {gear}=entry;
     assert.equal(catalogDefinition(gear.definition),entry);
-    assert.equal(equipmentCategory({...gear,id:'X',origin:'Teste'}),'accessories');
+    assert.equal(equipmentCategory(equivalentArtifact({...gear,id:'X',origin:'Teste'})),'artifacts');
     assert.ok(!gear.class&&itemStats(gear).length<=2);
-    assert.equal(shopGear.some(item=>item.gear.definition===gear.definition),entry.source==='merchant');
+    assert.equal(shopGear.some(item=>item.gear.definition===equivalentDefinition(gear.definition)),entry.source==='merchant');
   }
   const files=[
     ...accessoryCatalog.map(({image})=>image),
@@ -50,7 +51,7 @@ test('30 acessórios, dez materiais e cinco insígnias apontam aos arquivos ofic
   }
 });
 
-test('dois anéis distintos e um colar se somam em todas as classes e respeitam nível e propriedade',()=>{
+test('anel e colar convertidos somam atributos e respeitam nível, propriedade e troca',()=>{
   for(const job of ['guerreiro','mago','arqueiro'] as const){
     const p=newPlayer('Nilo',job,false);
     p.gold=150;
@@ -62,22 +63,21 @@ test('dois anéis distintos e um colar se somam em todas as classes e respeitam 
     for(const key of ['aneis-ferro','aneis-ferro','amuletos-colar-osso']) apply(p,{action:'purchase',id:accessory(key).gear.definition});
     const [first,second,necklace]=p.items.slice(-3);
     assert.notEqual(first.id,second.id);
-    equip(p,first.id,'Anel 1');
-    assert.throws(()=>equip(p,first.id,'Anel 2'),/já está equipado/);
-    assert.throws(()=>equip(p,necklace.id,'Anel 2'),/espaço/);
-    equip(p,second.id,'Anel 2');
-    equip(p,necklace.id,'Amuleto');
-    assert.equal(stats(p)[4],before[4]+6);
+    equip(p,first.id,'Anel');
+    assert.throws(()=>equip(p,first.id,'Anel'),/já está equipado/);
+    assert.throws(()=>equip(p,necklace.id,'Anel'),/espaço/);
+    equip(p,second.id,'Anel');
+    equip(p,necklace.id,'Colar');
+    assert.equal(stats(p)[4],before[4]+3);
     assert.equal(stats(p)[0],before[0]+7);
-    assert.throws(()=>apply(p,{action:'sell',id:first.id}),/mochila/);
-    apply(p,{action:'unequip',id:first.id});
+    assert.throws(()=>apply(p,{action:'sell',id:second.id}),/mochila/);
     apply(p,{action:'favoriteItem',id:equipmentKey(first),favorite:true});
     assert.throws(()=>apply(p,{action:'sell',id:first.id}),/favorito/);
     apply(p,{action:'favoriteItem',id:equipmentKey(first),favorite:false});
     apply(p,{action:'sell',id:first.id});
     const cost=(definition:string)=>shopGear.find(product=>product.gear.definition===definition)!.cost;
     assert.equal(p.gold,150-cost(first.definition)*2-cost(necklace.definition)+first.price);
-    assert.equal(p.equipped['Anel 2'],second.id);
+    assert.equal(p.equipped.Anel,second.id);
   }
 });
 
@@ -106,9 +106,9 @@ test('as fontes existentes cobrem todos os drops de acessórios e pedras sem tro
       for(const [index,entry] of pool.entries()){
         const rolls=[0,(index+.5)/pool.length];
         const drop=accessoryLoot(spawn,()=>rolls.shift()!,done);
-        assert.equal(drop?.definition,entry.gear.definition);
+        assert.equal(drop?.definition,equivalentDefinition(entry.gear.definition));
         assert.ok(drop.level<=enemy.level);
-        accessories.add(drop.definition);
+        accessories.add(drop.legacyEquipment!.definition);
       }
     }
     for(let index=0;index<100;index++){
@@ -131,7 +131,7 @@ test('as fontes existentes cobrem todos os drops de acessórios e pedras sem tro
   assert.equal(battle.reward?.materialId,'material:goblin');
   assert.equal(p.gems?.rubi,1);
   assert.equal(p.materials?.goblin,1);
-  assert.ok(battle.reward?.items?.some(item=>item.definition==='goblin-armor'));
+  assert.ok(battle.reward?.items?.some(item=>item.definition===equivalentDefinition('goblin-armor')));
 });
 
 test('a mochila agrupa pedras e ferro no formato de save existente e guarda excedentes',()=>{

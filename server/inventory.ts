@@ -1,3 +1,4 @@
+import {equivalentArtifact} from '../shared/equipment-cutover.js';
 import type {Player} from '../shared/game.js';
 import {usesBoostStock} from '../shared/consumables.js';
 import {canAddToBag,recoveryKey,stackDefinition,stackQuantity,type Backpack,type RecoveryEntry,type StackDefinition} from '../shared/inventory.js';
@@ -8,7 +9,7 @@ export const inventoryState=(p:Player):Backpack=>p.backpack??={
 
 export function creditItem(p:Player,entry:RecoveryEntry,now:number){
   if(entry.kind==='equipment'){
-    p.items.push({...entry.item,acquiredAt:now});
+    p.items.push({...equivalentArtifact(entry.item),acquiredAt:now});
     return;
   }
   const stack=stackDefinition(entry.id)!;
@@ -43,6 +44,7 @@ export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
 }
 
 export function deliverReward(p:Player,entry:RecoveryEntry,now:number){
+  if(entry.kind==='equipment') entry={kind:'equipment',item:equivalentArtifact(entry.item)};
   if(canAddToBag(p,entry.kind==='stack'?stackDefinition(entry.id):undefined)){
     creditItem(p,entry,now);
     return true;

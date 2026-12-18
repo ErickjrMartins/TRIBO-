@@ -1,3 +1,4 @@
+import {equivalentArtifact,equivalentDefinition} from '../shared/equipment-cutover.js';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -18,7 +19,7 @@ function armor(id:string){
   return entry;
 }
 function grant(p:Player,entry:ArmorDefinition,id=entry.gear.definition):Item{
-  const item={...entry.gear,id,origin:'Teste'};
+  const item=equivalentArtifact({...entry.gear,id,origin:'Teste'});
   p.items.push(item);
   return item;
 }
@@ -46,8 +47,8 @@ test('catálogo compartilhado associa os 80 PNGs aos 15 conjuntos e preserva as 
     assert.equal(itemStats(gear).length,2);
     assert.equal(gear.price,Math.floor(cost/2));
     assert.equal(gear.twoHanded,undefined);
-    assert.equal(backpackCategories[equipmentCategory({...gear,id:'test',origin:'Teste'})],'Armaduras e vestimentas');
-    assert.equal(shopGear.some(stock=>stock.gear.definition===gear.definition),source==='merchant');
+    assert.equal(backpackCategories[equipmentCategory(equivalentArtifact({...gear,id:'test',origin:'Teste'}))],'Artefatos');
+    assert.equal(shopGear.some(stock=>stock.gear.definition===equivalentDefinition(gear.definition)),source==='merchant');
   }
 });
 
@@ -73,10 +74,10 @@ test('peças de conjuntos diferentes somam seus atributos e a contagem acompanha
   assert.ok(p.items.includes(hood));
   apply(p,{action:'unequip',id:ornament.id});
   assert.equal(equippedSetCount(p,'arqueiro-patrulheiro'),0);
-  assert.equal(p.equipped['Cabeça'],undefined);
+  assert.equal(p.equipped['Tiara'],undefined);
 });
 
-test('mercador, propriedade, classe, nível e slot são revisados antes de alterar o inventário',()=>{
+test('mercador, propriedade, nível e slot validam o artefato equivalente universal',()=>{
   const player=newPlayer('Ada','mago',true);
   const merchandise=armor('mago-fogo-tunica');
   const id=merchandise.gear.definition;
@@ -84,19 +85,19 @@ test('mercador, propriedade, classe, nível e slot são revisados antes de alter
   assert.throws(()=>apply(player,{action:'purchase',id}),/Aproxime/);
   player.pos={...landmarks.merchant};
   assert.throws(()=>apply(player,{action:'purchase',id}),/nível 10/);
-  assert.throws(()=>apply(player,{action:'purchase',id:armor('guerreiro-couro-calcas').gear.definition}),/classe/);
   assert.throws(()=>apply(player,{action:'purchase',id:armor('mago-arcano-tunica').gear.definition}),/Produto inválido/);
   assert.equal(player.gold,1000);
   player.level=10;
   apply(player,{action:'purchase',id});
   const owned=player.items.at(-1)!;
-  assert.equal(owned.definition,id);
+  assert.equal(owned.definition,equivalentDefinition(id));
   assert.equal(player.gold,1000-merchandise.cost);
   assert.throws(()=>apply(player,{action:'equip',id:'item-alheio'}),/incompatível/);
-  assert.throws(()=>apply(player,{action:'equip',id:owned.id,slot:'Cabeça'}),/espaço/);
+  assert.throws(()=>apply(player,{action:'equip',id:owned.id,slot:'Tiara'}),/espaço/);
   const foreign=grant(player,armor('arqueiro-sombras-colete'));
-  player.level=20;
-  assert.throws(()=>apply(player,{action:'equip',id:foreign.id}),/classe/);
+  player.level=foreign.level;
+  apply(player,{action:'equip',id:foreign.id});
+  assert.equal(player.equipped[foreign.slot],foreign.id);
   player.level=9;
   assert.throws(()=>apply(player,{action:'equip',id:owned.id}),/Nível 10/);
   player.level=10;
@@ -126,7 +127,7 @@ test('mochila cheia bloqueia compra e desequipar, mas permite troca que libera a
   assert.deepEqual(p,before);
   apply(p,{action:'equip',id:replacement.id});
   assert.equal(bagUsed(p),40);
-  assert.equal(p.equipped['Botas'],replacement.id);
+  assert.equal(p.equipped['Pedra'],replacement.id);
   assert.equal(p.items.filter(item=>item.id===first.id).length,1);
   assert.equal(p.items.length,before.items.length);
 });
@@ -147,10 +148,10 @@ test('cada armadura tem uma fonte ativa e recompensas de masmorra vão para a re
         for(const [index,entry] of entries.entries()){
           const rolls=[0,(index+.5)/entries.length];
           const drop=armorLoot(job,spawn,()=>rolls.shift()!,completed);
-          assert.equal(drop?.definition,entry.gear.definition);
+          assert.equal(drop?.definition,equivalentDefinition(entry.gear.definition));
           assert.ok(drop.level<=enemy.level);
           assert.equal(drop.origin,completed&&source==='dungeon'?'Masmorra · '+enemy.name:enemy.name);
-          armorObtained.add(drop.definition);
+          armorObtained.add(drop.legacyEquipment!.definition);
         }
       }
     }
@@ -169,7 +170,7 @@ test('cada armadura tem uma fonte ativa e recompensas de masmorra vão para a re
   assert.equal(result.reward?.dungeonComplete,true);
   const recovered=result.reward?.recovery?.find(entry=>entry.kind==='equipment'&&entry.item.origin.startsWith('Masmorra'));
   assert.ok(recovered&&recovered.kind==='equipment');
-  assert.equal(recovered.item.definition,'armaduras04-mago-arcano-tunica');
+  assert.equal(recovered.item.definition,equivalentDefinition('armaduras04-mago-arcano-tunica'));
   assert.ok(p.backpack?.recovery.some(entry=>entry.kind==='equipment'&&entry.item.id===recovered.item.id));
   assert.equal(p.items.some(item=>item.id===recovered.item.id),false);
   p.items.pop();

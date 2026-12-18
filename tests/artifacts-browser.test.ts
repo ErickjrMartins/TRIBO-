@@ -56,7 +56,7 @@ test('artefatos no navegador com mouse, toque, comparação, troca e recarga',{s
         await tap('Campeão');
         const slots=page.getByRole('group',{name:'Espaços de artefatos'});
         assert.equal(await slots.getByRole('button').count(),8);
-        assert.equal(await page.getByRole('group',{name:'Espaços de equipamento'}).getByRole('button').count(),12);
+        assert.equal(await page.getByRole('group',{name:'Espaços de equipamento'}).getByRole('button').count(),2);
         await slots.getByRole('button',{name:'Pedra · Vazio'}).scrollIntoViewIfNeeded();
         const fits=await slots.evaluate(grid=>grid.scrollWidth<=grid.clientWidth);
         assert.ok(fits);
