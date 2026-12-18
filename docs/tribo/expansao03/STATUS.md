@@ -140,7 +140,7 @@ No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39
 
 | Área | Decisão e situação |
 |---|---|
-| Base | `main` em `cd42c49`, com o PR #75 integrado. Branch `feat/expansao-03-equipamento-unificado` e commit técnico `a03d5c7`. |
+| Base | `main` em `cd42c49`, com o PR #75 integrado. Branch `feat/expansao-03-equipamento-unificado` e commit técnico `a03d5c7`. [PR #76](https://github.com/ErickjrMartins/TRIBO-/pull/76) |
 | Equipamento ativo | Oito encaixes de artefatos e duas mãos. Substituição permanente dos 95 registros de roupas e 34 acessórios antigos em inventário, vínculos, loja, saques e recuperação. As fontes antigas mantêm o valor e os atributos de cada peça convertida. |
 | Migração | `exp03-vestuario-v1`. O ID de cada instância, seu nível, raridade, valor, gema e forja são preservados. Colisões seguem para mochila ou caixa de recuperação. Pré-imagens por dono e revisão na tabela privada `tribo_equipment_backups`. SQLite cria arquivo externo de backup. PostgreSQL exige backup prévio e `TRIBO_EQUIPMENT_CUTOVER=1` durante manutenção. |
 | Loja | Armas, Artefatos, Poções, Materiais, Skins, Kits e Moedas Rúnicas em abas. Cada aba contém somente os produtos daquela categoria. Livros de habilidades continuam em seção própria. |
