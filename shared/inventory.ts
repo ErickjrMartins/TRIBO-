@@ -1,3 +1,5 @@
+import {artifactMaterials,type ArtifactMaterialId} from './artifacts.js';
+import {isArtifactSlot} from './artifact-slots.js';
 import {naturalMaterials,type NaturalMaterial} from './natural-materials.js';
 import {npcIds,npcDefinition,type TradeStock} from './npcs.js';
 import {dungeonKeys,type DungeonKey} from './dungeons.js';
@@ -23,6 +25,7 @@ export const backpackCategories={
   weapons:'Armas',
   armor:'Armaduras e vestimentas',
   accessories:'Acessórios',
+  artifacts:'Artefatos',
   consumables:'Poções e consumíveis',
   books:'Livros de habilidades',
   materials:'Materiais',
@@ -30,8 +33,9 @@ export const backpackCategories={
 } as const;
 export type BackpackCategory=keyof typeof backpackCategories;
 type Material=keyof typeof materials;
-export type StackId=`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|`boss:${BossMaterial}`|`key:${DungeonKey}`|BookId|`gather:${NaturalMaterial}`;
+export type StackId=`artifact-material:${ArtifactMaterialId}`|`supply:${Supply}`|`material:${Material}`|`region:${RegionId}`|`gem:${Gem}`|`boss:${BossMaterial}`|`key:${DungeonKey}`|BookId|`gather:${NaturalMaterial}`;
 type StackSource=
+  | { kind:'artifactMaterial'; key:ArtifactMaterialId }
   | { kind:'supply'; key:Supply }
   | { kind:'material'; key:Material }
   | { kind:'gem'; key:Gem }
@@ -43,6 +47,8 @@ type StackSource=
 export type StackDefinition=StackSource & { id:StackId; name:string; description:string; upgrade?:UpgradeMaterial };
 
 export const stacks:readonly StackDefinition[]=[
+  ...(Object.keys(artifactMaterials) as ArtifactMaterialId[]).map(key=>({kind:'artifactMaterial' as const,key,
+    id:`artifact-material:${key}` as const,...artifactMaterials[key]})),
   ...(Object.keys(naturalMaterials) as NaturalMaterial[]).map(key=>({kind:'gather' as const,key,id:`gather:${key}` as const,...naturalMaterials[key]})),
   ...(Object.keys(dungeonKeys) as DungeonKey[]).map(key=>({kind:'dungeonKey' as const,key,id:`key:${key}` as const,...dungeonKeys[key]})),
   ...(Object.keys(bossMaterials) as BossMaterial[]).map(key=>({kind:'boss' as const,key,id:`boss:${key}` as const,...bossMaterials[key],
@@ -59,6 +65,7 @@ export const stacks:readonly StackDefinition[]=[
 export const stackDefinition=(id:unknown)=>stacks.find(entry=>entry.id===id);
 export const equipmentKey=(item:Pick<Item,'id'>)=>'equipment:'+item.id;
 export const equipmentCategory=(item:Item):BackpackCategory=>{
+  if(isArtifactSlot(item.slot)) return 'artifacts';
   if(item.slot==='Arma principal'||weaponDefinition(item.definition)?.type==='grimoire') return 'weapons';
   return item.slot==='Anel 1'||item.slot==='Anel 2'||item.slot==='Amuleto'?'accessories':'armor';
 };
@@ -84,6 +91,7 @@ export const atMerchant=(p:Player,stock:TradeStock='gear')=>{
   }));
 };
 export function stackQuantity(p:Player,entry:StackDefinition){
+  if(entry.kind==='artifactMaterial') return p.artifactMaterials?.[entry.key]??0;
   if(entry.kind==='gather') return p.exploration?.stock?.[entry.key]??0;
   if(entry.kind==='material') return p.materials?.[entry.key]??0;
   if(entry.kind==='gem') return p.gems?.[entry.key]??0;

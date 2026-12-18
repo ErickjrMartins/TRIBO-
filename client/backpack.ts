@@ -1,6 +1,9 @@
+import {isArtifactSlot} from '../shared/artifact-slots.js';
+import {artifactMaterials} from '../shared/artifacts.js';
+import artifacts from './artifact-art/reliquia_dourada.png';
 import {itemName} from '../shared/enhancements.js';
-import {equippedSlot,equipRestriction,type EquipmentSlot} from '../shared/equipment.js';
-import {rarityRank} from '../shared/rarity.js';
+import {equippedSlot,equipRestriction,fitsSlot,type EquipmentSlot} from '../shared/equipment.js';
+import {artifactRarity,displayRarityRank} from '../shared/rarity.js';
 import type {Item,Player} from '../shared/game.js';
 import {backpackCategories,bagCapacity,bagUsed,equipmentCategory,equipmentKey,isFavorite,nextBagTier,stacks,stackQuantity,type BackpackCategory,type StackDefinition} from '../shared/inventory.js';
 import {equipmentIcon} from './item-icon.js';
@@ -17,7 +20,7 @@ import all from './inventory-art/mochila.png';
 import gold from './exploration-art/icones_atualizados/ouro.png';
 import consumables from './inventory-art/pocoes.png';
 
-const icons={all,weapons,armor,accessories,consumables,books,materials,favorites,gold};
+const icons={all,weapons,armor,accessories,artifacts,consumables,books,materials,favorites,gold};
 const orderLabels={name:'Nome',rarity:'Raridade',level:'Nível',recent:'Mais recentes'} as const;
 let category:BackpackCategory='all';
 let sort:keyof typeof orderLabels='name';
@@ -93,15 +96,16 @@ export function backpackView(p:Player,actions:BackpackActions){
 
   const slot=actions.slot;
   const entries=[
-    ...p.items.flatMap((item,index)=>equippedSlot(p.equipped,item)||slot&&equipRestriction(p,item,slot)?[]:[{
-      key:equipmentKey(item),category:equipmentCategory(item),name:itemName(item),rarity:item.rarity,level:item.level,
+    ...p.items.flatMap((item,index)=>equippedSlot(p.equipped,item)||slot&&(isArtifactSlot(slot)?!fitsSlot(item,slot):equipRestriction(p,item,slot))?[]:[{
+      key:equipmentKey(item),category:equipmentCategory(item),name:itemName(item),rarity:item.rarity,rarityId:item.artifact?.rarityId,level:item.level,
       recent:item.acquiredAt??0,index,quantity:1,icon:()=>equipmentIcon(item),open:()=>actions.equipment(item),
     }]),
     ...(slot?[]:stacks).flatMap((stack,index)=>{
       const quantity=stackQuantity(p,stack);
+      const rarityId=stack.kind==='artifactMaterial'?artifactMaterials[stack.key].rarityId:undefined;
       return quantity<=0?[]:[{
         key:stack.id,category:stack.kind==='book'?'books':stack.kind==='supply'?'consumables':'materials',name:stack.name,
-        rarity:stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.upgrade?.rarity??'Comum',
+        rarityId,rarity:rarityId?artifactRarity(rarityId).name:stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.upgrade?.rarity??'Comum',
         level:stack.kind==='book'?bookSkill(stack.book).level:stack.kind==='supply'?supplies[stack.key].level:1,
         recent:p.backpack?.stackDates[stack.id]??0,index:p.items.length+index,quantity,
         icon:()=>actions.stackIcon(stack),open:()=>actions.stack(stack),
@@ -115,16 +119,16 @@ export function backpackView(p:Player,actions:BackpackActions){
     const visible=entries.filter(entry=>slot||category==='all'||entry.category===category||
       category==='favorites'&&isFavorite(p,entry.key));
     visible.sort((a,b)=>{
-      if(sort==='rarity') return rarityRank(b.rarity)-rarityRank(a.rarity)||a.name.localeCompare(b.name,'pt-BR');
+      if(sort==='rarity') return displayRarityRank(b.rarity)-displayRarityRank(a.rarity)||a.name.localeCompare(b.name,'pt-BR');
       if(sort==='level') return b.level-a.level||a.name.localeCompare(b.name,'pt-BR');
       if(sort==='recent') return b.recent-a.recent||b.index-a.index;
       return a.name.localeCompare(b.name,'pt-BR');
     });
     grid.replaceChildren(...visible.map(entry=>{
       const item=control('',entry.open,'inventory-item bag-card');
-      applyRarity(item,entry.rarity);
+      applyRarity(item,entry.rarity,entry.rarityId);
       item.setAttribute('aria-label',entry.name+(entry.quantity>1?' ×'+entry.quantity:''));
-      item.append(entry.icon(),label(entry.name,'bag-name'),rarityBadge(entry.rarity,false));
+      item.append(entry.icon(),label(entry.name,'bag-name'),rarityBadge(entry.rarity,false,entry.rarityId));
       if(entry.quantity>1) item.append(label('×'+entry.quantity,'bag-count'));
       if(isFavorite(p,entry.key)){
         const star=label('★','bag-star');

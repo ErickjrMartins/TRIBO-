@@ -813,13 +813,29 @@ Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topáz
 
 Os símbolos fornecidos acompanham as cores de raridade na mochila, no Campeão, na loja, na comparação e nas recompensas. O sorteio padrão continua com 60% Comum, 25% Incomum, 10% Raro, 4% Épico e 1% Lendário, condicionado à obtenção de equipamento. As tabelas regionais, chances dos chefões e recompensas anteriores mantêm suas regras. Acessórios, pedras e cristais têm sorteios adicionais e vão para a caixa de recuperação quando falta espaço.
 
+### Expansão 03 · Etapa 02 · Artefatos equipáveis
+
+Pedra, Colar, Anel, Runa, Orbe, Tesseracto, Talismã e Tiara têm posições próprias na ficha do campeão. Qualquer classe pode usar os artefatos a partir do nível da peça. Cristais ocupam Pedra, relíquias ocupam Orbe e amuletos arcanos ocupam Colar. Essência de Fogo e Fragmento Celestial são materiais empilháveis. O filtro Artefatos da mochila reúne as peças e a ficha compara os valores do campeão antes e depois da troca.
+
+Força física aumenta o ataque físico de guerreiros e arqueiros, poder mágico aumenta o ataque dos magos e agilidade entra no cálculo de precisão e esquiva. Os demais bônus ativos usam o vetor de atributos existente. A progressão das peças respeita o nível máximo 50. Cada artefato usa um encaixe próprio com uma instância resgatável na caixa de recuperação.
+
+Ao configurar `TRIBO_ARTIFACT_DROP_RATE`, parte dos novos saques de vestimentas passa a conceder um artefato correspondente. O percentual se aplica depois do sorteio que concedeu uma peça, mantendo a quantidade de itens, o XP e o ouro da recompensa. O padrão é 0. Inventários e equipamentos anteriores continuam sendo lidos pelo mesmo salvamento. Consulte o [relatório da Etapa 02](docs/tribo/expansao03/ETAPA_02.md).
+
+### Expansão 03 · Etapa 03 · Fusão de artefatos
+
+A Alquimista Elara, no Vale do Freixo, oferece Evolução, Receitas especiais e Histórico. Cada fusão comum consome três instâncias distintas da mesma família e grau para produzir uma do próximo grau, de I a VI. Tesseracto do Guardião e Orbe do Alvorecer combinam famílias diferentes e concedem três atributos. A ficha informa os ingredientes, as moedas, os requisitos e os valores previstos. O jogador confirma o consumo. A entrega é garantida.
+
+Peças equipadas, favoritas, protegidas contra fusão ou na caixa de recuperação ficam indisponíveis como ingredientes. Ouro e Moedas Rúnicas têm saldos distintos. Durante a distribuição ativa de artefatos, chefões do mundo de nível 20 ou mais concedem Essência de Luz e os de nível 35 ou mais também concedem uma Moeda Rúnica.
+
+O servidor grava o consumo, o débito, a entrega e o histórico juntos. Reenviar a mesma confirmação retorna o mesmo comprovante. Os dados ficam no salvamento do personagem, com a versão da receita e as instâncias consumidas e produzidas. Consulte o [relatório da Etapa 03](docs/tribo/expansao03/ETAPA_03.md).
+
 ## 22. INVENTÁRIO
 
 A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.
 
 Cada equipamento na mochila ocupa um espaço. Equipamentos em uso ficam no painel Campeão. Cada tipo de consumível ou material ocupa um espaço, independentemente da quantidade empilhada. O contador exibe os espaços ocupados e disponíveis.
 
-A grade oferece filtros Todos, Armas, Armaduras e vestimentas, Acessórios, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
+A grade oferece filtros Todos, Armas, Armaduras e vestimentas, Acessórios, Artefatos, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
 
 Recompensas que excedem a capacidade vão para uma caixa de recuperação persistente, acessível pela mochila e pela tela de vitória quando aplicável. A caixa não expira. O jogador recolhe uma entrada quando há espaço ou uma pilha compatível. Saves anteriores mantêm equipamentos, vínculos de equipagem, poções, materiais e progresso.
 

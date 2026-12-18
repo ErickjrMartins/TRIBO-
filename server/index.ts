@@ -1,3 +1,5 @@
+import {fusionEnabled,fusionReplay,parseFusionRequest} from './artifact-fusion.js';
+import type {FusionRequest} from '../shared/artifact-fusion.js';
 import {advanceWalking,applyTimedAction} from './walking.js';
 import {syncPortals} from '../shared/portals.js';
 import {tutorialProgress} from '../shared/tutorial.js';
@@ -79,7 +81,7 @@ api.use((_req,res,next)=>{
   next();
 });
 api.use(express.json({limit:'8kb'}));
-api.get('/api/config',(_req,res)=>{res.json({online,multiplayer,festival,game:'tribo',version:application.version,windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
+api.get('/api/config',(_req,res)=>{res.json({online,multiplayer,festival,artifactFusion:fusionEnabled(),game:'tribo',version:application.version,windows:process.env.TRIBO_WINDOWS==='1',windowsBuild:process.env.TRIBO_WINDOWS_BUILD});});
 const attempts=new Map<string,{count:number;until:number}>();
 const cleanup=setInterval(()=>{
   for(const [ip,entry] of attempts) if(entry.until<Date.now()) attempts.delete(ip);
@@ -196,6 +198,20 @@ api.post('/api/player',async(req,res)=>{
 api.post('/api/player/action',async(req,res)=>{
   const owner=res.locals.owner;
   const save=await load(owner);
+  let fusionRequest:FusionRequest|undefined;
+  if(req.body?.action==='fuseArtifacts'){
+    try{fusionRequest=parseFusionRequest(req.body);}
+    catch(error){res.status(400).json({error:(error as Error).message});return;}
+  }
+  const replay=(current:Save|null)=>{
+    const previous=fusionRequest&&current&&fusionReplay(current.state,fusionRequest);
+    if(!previous) return false;
+    if(previous.same){
+      res.json({save:current,result:{path:[],events:[],outcome:'',feedback:[],fusion:previous.receipt},serverNow:Date.now()});
+    }else res.status(409).json({error:'Identificador já utilizado em outra fusão.',save:current});
+    return true;
+  };
+  if(replay(save)) return;
   if(!save||!req.body||req.body.revision!==save.revision){res.status(409).json({error:'O progresso mudou. Atualizando personagem.',save});return;}
   let result;
   try{
@@ -210,7 +226,11 @@ api.post('/api/player/action',async(req,res)=>{
   const updated=postgres?
     (await postgres.query('UPDATE characters SET state=$1,revision=revision+1 WHERE owner=$2 AND revision=$3',[raw,owner,save.revision])).rowCount:
     sqlite!.prepare('UPDATE characters SET state=?,revision=revision+1 WHERE owner=? AND revision=?').run(raw,owner,save.revision).changes;
-  if(!updated){res.status(409).json({error:'O progresso mudou. Atualizando personagem.',save:await load(owner)});return;}
+  if(!updated){
+    const current=await load(owner);
+    if(!replay(current)) res.status(409).json({error:'O progresso mudou. Atualizando personagem.',save:current});
+    return;
+  }
   res.json({save:{revision:save.revision+1,state:save.state},result,serverNow:Date.now()});
 });
 api.use('/api',(_req,res)=>{res.status(404).json({error:'Rota inexistente.'});});

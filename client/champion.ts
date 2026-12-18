@@ -1,7 +1,8 @@
+import {artifactSlotNames,isArtifactSlot} from '../shared/artifact-slots.js';
 import {itemName} from '../shared/enhancements.js';
-import {equippedItem,equipmentAfterSwap,type EquipmentSlot} from '../shared/equipment.js';
-import {championStats,classes,equipmentStats,playerCombat,type Item,type Player} from '../shared/game.js';
-import {equipmentIcon} from './item-icon.js';
+import {equippedItem,equipmentAfterSwap,type EquipmentSlot,type LegacyEquipmentSlot} from '../shared/equipment.js';
+import {championStats,classes,equipmentStats,itemStats,playerCombat,type Item,type Player} from '../shared/game.js';
+import {artifactSlotIcon,equipmentIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {figure} from './world-art.js';
 import {inspectPaperDoll,observePaperDoll} from './paper-doll-inspector.js';
@@ -23,7 +24,7 @@ const slotArt={
   'Braços':{area:'arms',src:arms},'Capa':{area:'cape',src:cape},'Luvas':{area:'gloves',src:gloves},
   'Arma principal':{area:'weapon',src:weapon},'Peitoral':{area:'chest',src:chest},'Mão secundária':{area:'offhand',src:offhand},
   'Pernas':{area:'legs',src:legs},'Botas':{area:'boots',src:boots},'Amuleto':{area:'amulet',src:amulet},
-} satisfies Record<EquipmentSlot,{area:string;src:string}>;
+} satisfies Record<LegacyEquipmentSlot,{area:string;src:string}>;
 
 const attributeNames=['Vida máxima','Mana máxima','Força física','Poder mágico','Defesa física',
   'Resistência mágica','Agilidade','Chance de crítico','Bônus de precisão','Bônus de esquiva','Dano de habilidade mágica'];
@@ -49,28 +50,41 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
   portrait.className='paper-doll-art';
   portrait.alt=p.name;
   panel.append(portrait);
-  for(const [slot,{area,src}] of Object.entries(slotArt) as [EquipmentSlot,{area:string;src:string}][]){
+  const slotButton=(slot:EquipmentSlot,placeholder:()=>HTMLImageElement)=>{
     const item=equippedItem(p,slot);
     const cell=element('button','','equipment-slot');
     cell.type='button';
     cell.dataset.slot=slot;
-    cell.style.gridArea=area;
     cell.setAttribute('aria-label',slot+' · '+(item?itemName(item):'Vazio'));
+    cell.title=item?itemName(item)+' · Nível '+item.level:slot+' · Vazio';
     cell.onclick=()=>select(slot,item);
     if(item){
-      applyRarity(cell,item.rarity);
-      cell.append(equipmentIcon(item),rarityBadge(item.rarity,false));
-    }
-    else{
-      const placeholder=new Image();
-      placeholder.src=src;
-      placeholder.alt='';
-      placeholder.className='item-icon slot-placeholder';
-      cell.append(placeholder);
+      applyRarity(cell,item.rarity,item.artifact?.rarityId);
+      cell.append(equipmentIcon(item),rarityBadge(item.rarity,false,item.artifact?.rarityId));
+    }else{
+      const image=placeholder();
+      image.classList.add('item-icon','slot-placeholder');
+      cell.append(image);
     }
     cell.append(element('span',item?.upgrade?slot+' +'+item.upgrade:slot));
+    return cell;
+  };
+  for(const [slot,{area,src}] of Object.entries(slotArt) as [LegacyEquipmentSlot,{area:string;src:string}][]){
+    const cell=slotButton(slot,()=>{
+      const image=new Image();
+      image.src=src;
+      image.alt='';
+      return image;
+    });
+    cell.style.gridArea=area;
     panel.append(cell);
   }
+  const artifacts=element('section','','champion-artifacts');
+  const artifactGrid=element('div','','champion-artifact-grid');
+  artifactGrid.setAttribute('role','group');
+  artifactGrid.setAttribute('aria-label','Espaços de artefatos');
+  for(const slot of artifactSlotNames) artifactGrid.append(slotButton(slot,()=>artifactSlotIcon(slot)));
+  artifacts.append(element('h3','Artefatos'),artifactGrid);
   const values=championStats(p);
   const attributes=element('dl','','champion-attributes');
   for(const [index,natural] of values.slice(0,8).entries()){
@@ -85,7 +99,7 @@ export function championView(p:Player,xp:HTMLElement,skills:HTMLElement,select:(
   more.append(element('summary','Outros atributos'),
     element('p','Precisão '+Math.round(combat.accuracy)+' · Esquiva '+Math.round(combat.evasion)+'% · Habilidade mágica +'+values[10]+'%'));
   const side=element('div','','champion-summary');
-  side.append(attributes,more,skills);
+  side.append(artifacts,attributes,more,skills);
   const equipment=element('div','','champion-body');
   equipment.append(panel,side);
   view.append(identity,equipment);
@@ -99,8 +113,25 @@ export function equipmentComparison(p:Player,item:Item,slot:EquipmentSlot){
   const before=championStats(p);
   const candidate=p.items.some(entry=>entry.id===item.id)?p:{...p,items:[...p.items,item]};
   const after=championStats(candidate,proposed);
+  const artifact=isArtifactSlot(slot);
+  const comparedStats=new Set<number>();
+  if(artifact){
+    for(const [index] of [...itemStats(item),...(equipped?itemStats(equipped):[])]){
+      comparedStats.add(index);
+    }
+    if(comparedStats.has(6)){
+      comparedStats.add(8);
+      comparedStats.add(9);
+    }
+    const currentCombat=playerCombat(p,equipmentStats(p));
+    const nextCombat=playerCombat(candidate,equipmentStats(candidate,proposed));
+    before[8]=currentCombat.accuracy;
+    after[8]=nextCombat.accuracy;
+    before[9]=currentCombat.evasion;
+    after[9]=nextCombat.evasion;
+  }
   const current=element('p','Em uso: '+(equipped?itemName(equipped):'espaço vazio'));
-  if(equipped) current.prepend(equipmentIcon(equipped),rarityBadge(equipped.rarity,false),' ');
+  if(equipped) current.prepend(equipmentIcon(equipped),rarityBadge(equipped.rarity,false,equipped.artifact?.rarityId),' ');
   section.append(element('h3','Comparar · '+slot),current);
   if(p.equipped['Mão secundária']&&!proposed['Mão secundária']){
     section.append(element('p','A peça da mão secundária volta para a mochila.'));
@@ -110,19 +141,21 @@ export function equipmentComparison(p:Player,item:Item,slot:EquipmentSlot){
   for(const name of ['Atributo','Atual','Novo','Diferença']){
     const heading=element('th',name);
     heading.scope='col';
-    if(name==='Novo') heading.prepend(rarityBadge(item.rarity,false),' ');
+    if(name==='Novo') heading.prepend(rarityBadge(item.rarity,false,item.artifact?.rarityId),' ');
     top.append(heading);
   }
   const body=table.createTBody();
   for(const [index,current] of before.entries()){
     const next=after[index];
     const diff=Number((next-current).toFixed(2));
-    if(index>=8&&diff===0) continue;
+    if(artifact?!comparedStats.has(index):index>=8&&diff===0) continue;
     const row=body.insertRow();
-    const stat=element('th',attributeNames[index]);
+    const name=artifact&&index===8?'Precisão':artifact&&index===9?'Esquiva':attributeNames[index];
+    const stat=element('th',name);
     stat.scope='row';
     const delta=(diff>0?'+':'')+numeric(diff)+(index===7||index===10?' p.p.':unit(index));
-    row.append(stat,element('td',numeric(current)+unit(index)),element('td',numeric(next)+unit(index)),
+    const totalUnit=artifact&&index===8?'':artifact&&index===9?'%':unit(index);
+    row.append(stat,element('td',numeric(current)+totalUnit),element('td',numeric(next)+totalUnit),
       element('td',delta,diff>0?'gain':diff<0?'loss':'comparison-neutral'));
   }
   section.append(table);

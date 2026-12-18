@@ -21,6 +21,9 @@ import {challengeBalance,challengeEffects,legacyBossKey} from '../shared/challen
 import {relocateEncounter} from '../shared/spawn-locations.js';
 import {challengeMove,enrageBoss,restoreBoss} from './challenge-combat.js';
 import {challengeEquipment} from './challenge-loot.js';
+import {artifactDropRate,replaceClothingDrop} from './artifact-drops.js';
+import {fuseArtifacts,fusionEnabled,parseFusionRequest} from './artifact-fusion.js';
+import {fusionBossRewards,fusionLight,type FusionReceipt} from '../shared/artifact-fusion.js';
 import {regionalRankRules,regionalStatus,regionalSkills,type RegionalRank} from '../shared/regional-monsters.js';
 import {isSocketGem,itemName,socketPrice,upgradeLevel,upgradeNumbers} from '../shared/enhancements.js';
 import {forgePlan,socketRestriction,upgradeRestriction} from '../shared/forge.js';
@@ -203,9 +206,23 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
 }
 
 function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number,walked?:Player['pos'][],shared?:SharedCombat) {
-  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;bossEnraged?:true;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
+  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;fusion?:FusionReceipt;bossEnraged?:true;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
   if(tutorialAction(p,input,now,result)||journeyAction(p,input,now,result.events)) return result;
   if(p.missions) syncMissionDay(p,now);
+  if(input.action==='fuseArtifacts'){
+    result.fusion=fuseArtifacts(p,parseFusionRequest(input),now);
+    result.events.push(result.fusion.output.name+' criado pela Alquimista Elara.');
+    return result;
+  }
+  if(input.action==='protectArtifact'){
+    insist(!p.battle&&!p.multiplayerMatch,'Termine a batalha primeiro.');
+    const item=p.items.find(entry=>entry.id===input.id);
+    insist(item?.artifact&&typeof input.protect==='boolean','Artefato inválido.');
+    if(input.protect) item.fusionLocked=true;
+    else delete item.fusionLocked;
+    result.events.push(input.protect?'Artefato protegido contra fusão.':'Proteção contra fusão removida.');
+    return result;
+  }
   const region=regionAt(p.pos);
   const near=(point:Player['pos'])=>distance(p.pos,point)<=1;
   if(input.action==='travel'){
@@ -935,11 +952,14 @@ const levels=gainXp(p,quest.xp);
       expedition.xp+=xp;
       expedition.gold+=gold;
     }
-const levels=gainXp(p,xp+(finish?.bonusXp??0));
-
+    const levels=gainXp(p,xp+(finish?.bonusXp??0));
+    const artifactDrop=(item:Item,unit:BattleEnemy)=>{
+      const enemy=battleEncounter(unit);
+      return replaceClothingDrop(item,enemy.level,enemy.category==='boss');
+    };
     const drops=units.flatMap(unit=>{
       const item=loot(p.class,unit.spawn,random,unit.rank,!inDungeon||Boolean(expedition));
-      return item?[item]:[];
+      return item?[artifactDrop(item,unit)]:[];
     });
     const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<smallHealthDropChance?1:0;
@@ -950,8 +970,9 @@ const levels=gainXp(p,xp+(finish?.bonusXp??0));
     ];
     for(const roll of extraRolls){
       for(const unit of units){
-        const item=roll(unit);
-        if(!item) continue;
+        const rolled=roll(unit);
+        if(!rolled) continue;
+        const item=artifactDrop(rolled,unit);
         if(award({kind:'equipment',item})) received.push(item);
         break;
       }
@@ -981,7 +1002,16 @@ const levels=gainXp(p,xp+(finish?.bonusXp??0));
       const kills=units.filter(unit=>!spawns[unit.spawn].challenge&&!spawns[unit.spawn].regional&&spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
-    result.reward={monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
+    let fusionMaterial:StackId|undefined;
+    let runeCoins:number|undefined;
+    if(worldBoss&&fusionEnabled()&&artifactDropRate()>0){
+      if(m.level>=fusionBossRewards.lightLevel&&award({kind:'stack',id:fusionLight,quantity:1})) fusionMaterial=fusionLight;
+      if(m.level>=fusionBossRewards.runeLevel&&Number.isSafeInteger((p.runeCoins??0)+1)){
+        p.runeCoins=(p.runeCoins??0)+1;
+        runeCoins=1;
+      }
+    }
+    result.reward={fusionMaterial,runeCoins,monster:units.length===1?m.name:`Grupo de ${units.length} inimigos`,xp,gold,materialCount:units.length,
       material:battleRegion?.material??materials[kind],materialId,bossMaterial,firstBossVictory,gem,book,consumable,item:received[0],items:received,recovery:overflow,
       potions,levels,questProgress,dungeonStage,dungeonComplete,dungeonKey,
       expedition:finish&&expedition?expeditionSummary(expedition,finish):undefined};

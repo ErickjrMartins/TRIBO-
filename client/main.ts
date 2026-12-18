@@ -1,3 +1,7 @@
+import {artifactGrade,type FusionReceipt} from '../shared/artifact-fusion.js';
+import {openArtifactFusion,showFusionReceipt} from './artifact-fusion.js';
+import {artifactMaterials,artifactUtility} from '../shared/artifacts.js';
+import {artifactRarity,type ArtifactRarityId} from '../shared/rarity.js';
 import {SocialPanel,socialIcon} from './social.js';
 import {multiplayer,type CombatView,type Presence,type SocialView} from '../shared/social.js';
 import {approachEncounter,cardinal,encounterAvailable,inRange,nearEncounter} from '../shared/movement.js';
@@ -59,7 +63,7 @@ import {animateFury,preloadFury} from './fury-effects.js';
 import {battlePose} from './champion-animation.js';
 import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regionalBossBattleArt} from './battle-art.js';
 import {inspectPaperDoll,observePaperDoll} from './paper-doll-inspector.js';
-import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon} from './item-icon.js';
+import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon,fusionIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
@@ -75,7 +79,7 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;festival?:Festival;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;festival?:Festival;artifactFusion?:boolean;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;fusion?:FusionReceipt;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
 let save:Save|null=null;
 let stopLogin:(()=>void)|undefined;
 const coach=tutorialUI(document.querySelector<HTMLElement>('#game')!,text,button,sendTutorial);
@@ -83,6 +87,7 @@ let token=sessionStorage.getItem('tribo.session')??'';
 let working=false;
 let online=false;
 let festival:Festival|undefined;
+let artifactFusion=false;
 let noticeTimer:number|undefined;
 let scene:World|undefined;
 let mapEngine:typeof import('./world.js')|undefined;
@@ -415,7 +420,8 @@ async function act(action:string,data:object={},after?:()=>void){
     if(action==='openChest'||result.treasure) gameAudio.play('bau_aberto');
     if(starting&&result.feedback.length&&!arena.hidden) void animateTurn(action,result.feedback);
     if(result.events.length) inform(result.events.join(' '));
-    if(result.reward) showVictory(result.reward,result.events);
+    if(result.fusion) showFusionReceipt(fusionUI(),result.fusion);
+    else if(result.reward) showVictory(result.reward,result.events);
     else if(result.treasure) showTreasure(result.treasure);
     else if(result.tutorial||result.context==='dungeon') showDungeonTutorial();
     else if(result.outcome) show(result.outcome,result.events.map(event=>text('p',event)));
@@ -605,9 +611,10 @@ function stackDetails(stack:StackDefinition,exit=inventory,shopView=false){
       if(quantity>1) actions.push(sell(quantity,'Vender pilha'));
     }
   }
-  const rarity=supply?.rarity??stack.upgrade?.rarity??'Comum';
+  const rarityId=stack.kind==='artifactMaterial'?artifactMaterials[stack.key].rarityId:undefined;
+  const rarity=rarityId?artifactRarity(rarityId).name:supply?.rarity??stack.upgrade?.rarity??'Comum';
   const details=text('p',' · Quantidade '+quantity);
-  details.prepend(rarityBadge(rarity));
+  details.prepend(rarityBadge(rarity,true,rarityId));
   show(stack.name,[icon,text('p',stack.description),details,...notes,...actions,
     favoriteButton(stack.id,back),button(shopView?'Voltar à loja':'Voltar à mochila',exit,'secondary')],'Fechar',shopView?p.gold:undefined);
 }
@@ -652,10 +659,12 @@ function recoveryBox(){
     const name=entry.kind==='equipment'?entry.item.name:stack!.name;
     const claim=button('Recolher '+name,()=>void act('claimRecovery',{id:recoveryKey(entry)},recoveryBox),'inventory-item');
     claim.prepend(entry.kind==='equipment'?equipmentIcon(entry.item):inventoryStackIcon(stack!));
-    const rarity=entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.kind==='supply'?supplies[stack.key].rarity:stack?.upgrade?.rarity;
+    const rarityId=entry.kind==='equipment'?entry.item.artifact?.rarityId:
+      stack?.kind==='artifactMaterial'?artifactMaterials[stack.key].rarityId:undefined;
+    const rarity=rarityId?artifactRarity(rarityId).name:entry.kind==='equipment'?entry.item.rarity:stack?.kind==='book'?stack.book.rarity:stack?.kind==='supply'?supplies[stack.key].rarity:stack?.upgrade?.rarity;
     if(rarity){
-      applyRarity(claim,rarity);
-      claim.append(rarityBadge(rarity));
+      applyRarity(claim,rarity,rarityId);
+      claim.append(rarityBadge(rarity,true,rarityId));
     }
     if(entry.kind==='stack') claim.append(text('small','Quantidade '+entry.quantity));
     claim.disabled=!canAddToBag(p,stack);
@@ -705,10 +714,10 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
       notes.push(equipmentComparison(p,item,slot));
       const restriction=equipRestriction(p,item,slot);
       if(restriction) notes.push(text('small',restriction));
-      else{
+      if(!restriction||item.artifact){
         const equip=button('Equipar',()=>void act('equip',{id:item.id,slot},onEquip));
-        equip.disabled=!canSwapEquipment(p,equipmentAfterSwap(p,item,slot));
-        if(equip.disabled) notes.push(text('small','Libere espaço na mochila para a troca.'));
+        equip.disabled=!!restriction||!canSwapEquipment(p,equipmentAfterSwap(p,item,slot));
+        if(equip.disabled&&!restriction) notes.push(text('small','Libere espaço na mochila para a troca.'));
         actions.push(equip);
       }
     }
@@ -716,12 +725,23 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
   if(!worn&&!favorite&&gearResale(item)>0&&atEquipmentTrader(p)){
     actions.push(button('Confirmar venda · '+gearResale(item)+' ouro',()=>void act('sell',{id:item.id},back)));
   }
+  if(!shop&&item.artifact&&artifactFusion){
+    actions.push(button(item.fusionLocked?'Remover proteção de fusão':'Proteger da fusão',()=>{
+      void act('protectArtifact',{id:item.id,protect:!item.fusionLocked},()=>{
+        const current=save!.state.items.find(entry=>entry.id===item.id);
+        if(current) itemDetails(current,options);
+      });
+    },'secondary'));
+  }
   const icon=equipmentIcon(item);
   icon.classList.add('bag-preview');
   const itemLevel=text('p',' · Nível necessário '+item.level+(worn?' · Equipado em '+worn:''));
-  itemLevel.prepend(rarityBadge(item.rarity));
+  itemLevel.prepend(rarityBadge(item.rarity,true,item.artifact?.rarityId));
+  const utility=item.artifact?artifactUtility(item,p.class):'';
   show(itemName(item),[icon,text('p',item.description??'Equipamento para '+slot.toLowerCase()+'. Seus bônus são aplicados enquanto estiver equipado.'),
     itemLevel,
+    ...(item.artifact?[text('p','Artefato · '+slot+' · Grau '+artifactGrade(item.artifact.tier))]:[]),
+    ...(utility?[text('small',utility)]:[]),
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
     ...(weaponDefinition(item.definition)||armorDefinition(item.definition)?[text('p',equipmentType(item))]:[]),
     ...armorSetDetails(p,item),
@@ -862,8 +882,8 @@ function forgeList(mode:'upgrade'|'socket',back:()=>void){
   for(const item of p.items.filter(mode==='upgrade'?canUpgrade:canSocket)){
     const card=button(itemName(item),()=>mode==='upgrade'?upgradeDetails(item.id,reopen):socketDetails(item.id,reopen),'inventory-item');
     card.prepend(equipmentIcon(item));
-    applyRarity(card,item.rarity);
-    card.append(rarityBadge(item.rarity),text('small',equippedSlot(p.equipped,item)?'Equipado':'Na mochila'));
+    applyRarity(card,item.rarity,item.artifact?.rarityId);
+    card.append(rarityBadge(item.rarity,true,item.artifact?.rarityId),text('small',equippedSlot(p.equipped,item)?'Equipado':'Na mochila'));
     list.append(card);
   }
   show(mode==='upgrade'?'Aprimorar equipamentos':'Inserir pedras preciosas',[
@@ -1228,12 +1248,12 @@ function regionalService(id:Service,destination?:Region){
   }
 }
 
-function rewardTile(label:string,amount:number,icon:HTMLElement,rarity?:string){
+function rewardTile(label:string,amount:number,icon:HTMLElement,rarity?:string,rarityId?:ArtifactRarityId){
   const tile=text('div','','reward-tile');
   tile.append(icon,text('span',label),text('strong','+'+amount));
   if(rarity){
-    applyRarity(tile,rarity);
-    tile.append(rarityBadge(rarity));
+    applyRarity(tile,rarity,rarityId);
+    tile.append(rarityBadge(rarity,true,rarityId));
   }
   return tile;
 }
@@ -1247,6 +1267,9 @@ function rewardGrid(reward:Reward,p:Player){
   if(key) rewards.append(rewardTile(key.name,1,inventoryStackIcon(key),'Incomum'));
   const bossMaterial=stackDefinition(reward.bossMaterial);
   if(bossMaterial) rewards.append(rewardTile(bossMaterial.name,1,inventoryStackIcon(bossMaterial),'Épico'));
+  const fusionMaterial=stackDefinition(reward.fusionMaterial);
+  if(fusionMaterial) rewards.append(rewardTile(fusionMaterial.name,1,inventoryStackIcon(fusionMaterial),'Raro','rare'));
+  if(reward.runeCoins) rewards.append(rewardTile('Moeda Rúnica',reward.runeCoins,fusionIcon('moedas_runicas')));
   const gem=stackDefinition(reward.gem);
   if(gem?.upgrade) rewards.append(rewardTile(gem.name,1,inventoryStackIcon(gem),gem.upgrade.rarity));
   const book=stackDefinition(reward.book);
@@ -1254,14 +1277,16 @@ function rewardGrid(reward:Reward,p:Player){
   const addEquipment=(item:Item,inRecovery=false)=>{
     const requirements=p.level<item.level?' · Requer nível '+item.level:
       item.class&&item.class!==p.class?' · Para '+classes[item.class].name:'';
-    rewards.append(rewardTile(item.name+requirements+(inRecovery?' · Na caixa':''),1,equipmentIcon(item),item.rarity));
+    rewards.append(rewardTile(item.name+requirements+(inRecovery?' · Na caixa':''),1,equipmentIcon(item),item.rarity,item.artifact?.rarityId));
   };
   for(const item of reward.items??(reward.item?[reward.item]:[])) addEquipment(item);
   for(const entry of reward.recovery??[]){
     if(entry.kind==='equipment') addEquipment(entry.item,true);
     else{
       const stack=stackDefinition(entry.id);
-      if(stack?.kind==='book'||stack?.kind==='gem'||stack?.kind==='supply'||stack?.kind==='boss'||stack?.kind==='dungeonKey') rewards.append(rewardTile(stack.name+' · Na caixa',
+      if(stack?.kind==='artifactMaterial') rewards.append(rewardTile(stack.name+' · Na caixa',
+        entry.quantity,inventoryStackIcon(stack),artifactRarity(artifactMaterials[stack.key].rarityId).name,artifactMaterials[stack.key].rarityId));
+      else if(stack?.kind==='book'||stack?.kind==='gem'||stack?.kind==='supply'||stack?.kind==='boss'||stack?.kind==='dungeonKey') rewards.append(rewardTile(stack.name+' · Na caixa',
         entry.quantity,inventoryStackIcon(stack),stack.kind==='book'?stack.book.rarity:stack.kind==='supply'?supplies[stack.key].rarity:stack.kind==='boss'?'Épico':stack.upgrade?.rarity));
     }
   }
@@ -1598,6 +1623,11 @@ function alchemyDetails(key:Supply,back:()=>void){
     ...recipe.ingredients.map(([id,count])=>ingredientLine(id,count)),brew,button('Voltar às receitas',back,'secondary')]);
 }
 
+function fusionUI(){
+  return {player:()=>save!.state,show,back:()=>npcDialogue('elara'),
+    submit:(request:import('../shared/artifact-fusion.js').FusionRequest)=>act('fuseArtifacts',request)};
+}
+
 function speakToNpc(id:NpcId){
   const npc=npcDefinition(id);
   walkToService(npc.position,()=>{
@@ -1634,7 +1664,10 @@ function npcDialogue(id:NpcId,intro=false){
     choices.append(button('Comprar e vender'+(npc.trade==='supplies'?' consumíveis':npc.trade==='books'?' livros':''),
       ()=>shop(title+' · '+npc.name,undefined,{stock:npc.trade!,back}),'secondary'));
   }
-  if(id==='elara') choices.append(button('Preparar poções',()=>alchemyMenu(back),'secondary'));
+  if(id==='elara'){
+    choices.append(button('Preparar poções',()=>alchemyMenu(back),'secondary'));
+    if(artifactFusion) choices.append(button('Fusão de artefatos',()=>openArtifactFusion(fusionUI()),'secondary'));
+  }
   if(npc.skills) choices.append(button('Aprender habilidades',()=>npcBooks(id),'secondary'));
   if(npc.chapter!==undefined) choices.append(button('História de Eldrath',()=>openStory(back),'secondary'));
   if(npc.dungeon){
@@ -1760,7 +1793,7 @@ function showTreasure(treasure:DungeonTreasure){
   for(const entry of treasure.items){
     const stack=stackDefinition(entry.id);
     const icon=stack?inventoryStackIcon(stack):entry.item?equipmentIcon(entry.item):itemIcon('material');
-    grid.append(rewardTile(entry.name+(entry.stored?'':' · Na caixa'),entry.quantity,icon));
+    grid.append(rewardTile(entry.name+(entry.stored?'':' · Na caixa'),entry.quantity,icon,entry.item?.rarity,entry.item?.artifact?.rarityId));
   }
   show(treasure.title,[grid]);
 }
@@ -2500,6 +2533,7 @@ function openMapMenu(){
     button('Tutorial e Ajuda',openHelp,'secondary'),
     button('Inventário',inventory,'secondary'),
     button('Campeão',championPanel,'secondary'),
+    ...(!inExpedition&&artifactFusion?[button('Ir à Alquimista Elara',()=>speakToNpc('elara'),'secondary')]:[]),
     button('Multiplayer',()=>socialPanel.menu(),'secondary'),
     ...(inExpedition?[]:[button('Hospedaria',()=>{
       const position=save!.state.pos;
@@ -2713,6 +2747,7 @@ function render(path:Point[]=[]){
 void run(async()=>{
   const cfg=await api('/config');
   festival=cfg.festival;
+  artifactFusion=Boolean(cfg.artifactFusion);
   online=Boolean(cfg.online);
   socialPanel.enabled=Boolean(cfg.multiplayer??cfg.online);
   mode.textContent=online?'Online':'Modo de teste';

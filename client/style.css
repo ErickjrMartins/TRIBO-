@@ -330,6 +330,10 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 .champion-attributes dt{font-size:.69rem}
 .champion-attributes dd{margin:0;font-weight:750;color:#ffe0a0;white-space:nowrap}
 .champion-more{font-size:.75rem}
+.champion-artifacts h3{font-size:.9rem;color:#ffe0a0;margin:0 0 5px}
+.champion-artifact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#modal .champion-artifact-grid .equipment-slot{background:#272632;overflow-wrap:anywhere}
+#modal .champion-artifact-grid .slot-placeholder{filter:grayscale(1);opacity:.46}
 .equipment-comparison{margin:9px 0}
 .equipment-comparison h3,.equipment-comparison p{margin:.45em 0}
 .equipment-comparison table{width:100%;border-collapse:collapse;font-size:.78rem}
@@ -751,3 +755,42 @@ body.in-login .orientation-toggle{display:none}
 #modal.battle-items .dialog-header{padding:5px 7px}
 #modal.battle-items .dialog-body{padding:5px 7px 7px}
 #modal.battle-items .dialog-body>button{min-height:38px;margin:3px 0;padding:4px;font-size:.81rem}
+
+/* Elara's fusion workshop */
+.fusion-content,.fusion-columns,.fusion-filters{display:grid;gap:10px;min-width:0}
+.fusion-tabs,.fusion-wallet{display:flex;gap:6px;flex-wrap:wrap}
+#modal .fusion-tabs button{width:auto;flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:4px;font-size:.85rem}
+#modal .fusion-tabs [aria-pressed=true]{border-color:#deb76f;background:#514534;color:#ffedc3}
+.fusion-wallet span,.fusion-costs li,.fusion-choice{display:flex;align-items:center;gap:6px}
+.fusion-wallet span{padding:3px 8px;border:1px solid #655242;border-radius:5px}
+.fusion-filters{grid-template-columns:minmax(0,6.5rem) minmax(0,1fr)}
+.fusion-filters select{width:100%;min-height:44px}
+.fusion-filters select:only-child{grid-column:1/-1}
+[data-layout=landscape] .fusion-columns{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.fusion-columns section{min-width:0}
+.fusion-columns h3{font-size:1rem;color:#ffe0a0;margin:.35em 0}
+.fusion-columns>section:nth-child(2){display:grid;justify-items:start;gap:5px;padding:9px;border:1px solid #665044;border-radius:6px}
+#modal .fusion-columns>section:nth-child(2)>.artifact-icon{width:56px;height:56px}
+.fusion-columns details{width:100%;min-width:0;font-size:.82rem}
+.fusion-columns .equipment-comparison table{font-size:.68rem}
+.fusion-input{min-width:0;margin:0 0 6px;padding:5px 8px;border:1px solid #665044;border-radius:6px}
+.fusion-input legend{padding:0 4px;font-size:.8rem}
+#modal .fusion-choice{min-height:44px;margin:0;padding:3px 0}
+.fusion-choice:has(input:disabled:not(:checked)){opacity:.63}
+.fusion-choice input{width:20px;height:20px;flex:none}
+.fusion-choice .item-icon,.fusion-costs .item-icon,.fusion-wallet .item-icon{width:24px;height:24px}
+.fusion-costs{list-style:none;padding:0;margin:4px 0;font-size:.88rem}
+.fusion-actions .fusion-restriction{margin:0;color:#e8cea2;font-size:.82rem}
+.fusion-history-entry{display:flex;gap:9px;padding:8px;border-bottom:1px solid #695743}
+.fusion-history-entry small{display:block;margin-top:2px}
+.fusion-success{text-align:center;padding:8px}
+.fusion-success-art{display:grid;place-items:center;width:120px;height:120px;margin:auto;border:1px solid #b7925d;border-radius:50%;background:#383136}
+#modal .fusion-success-art .item-icon{width:88px;height:88px}
+@media(prefers-reduced-motion:no-preference){
+  body:not([data-reduced-effects=true]) .fusion-success-art{animation:fusion-reveal .64s ease-out}
+  @keyframes fusion-reveal{
+    0%{transform:scale(.7);box-shadow:0 0 0 0 #f0c16ba0}
+    55%{transform:scale(1.06);box-shadow:0 0 18px 9px #f0c16b55}
+    100%{transform:scale(1);box-shadow:0 0 10px 0 #f0c16b33}
+  }
+}

@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {apply,newPlayer} from '../server/rules.js';
 import {landmarks} from '../shared/adventure.js';
-import {equippedSlot,equipmentAfterSwap,slots} from '../shared/equipment.js';
+import {equippedSlot,equipmentAfterSwap,legacySlots,slots} from '../shared/equipment.js';
 import {championStats,stats,type Item} from '../shared/game.js';
 import {bagUsed} from '../shared/inventory.js';
 
 test('os doze espaços aceitam peças compatíveis e dois anéis distintos ocupam encaixes independentes',()=>{
-  assert.equal(new Set(slots).size,12);
+  assert.equal(new Set(legacySlots).size,12);
+  assert.equal(new Set(slots).size,20);
   assert.ok(slots.includes('Braços'));
   const p=newPlayer('Iara','mago',true);
   p.pos={...landmarks.merchant};

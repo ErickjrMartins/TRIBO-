@@ -55,7 +55,7 @@ export function applyTimedAction(p:Player,input:Record<string,unknown>,now=Date.
     if(p.exploration?.pending) delete p.exploration.pending;
     return {path,events,outcome:'',feedback:[]};
   }
-  if(input.action==='fight'||input.action==='expeditionFight'||input.action==='travel'||input.action==='dungeon'){
+  if(input.action==='fight'||input.action==='expeditionFight'||input.action==='travel'||input.action==='dungeon'||input.action==='fuseArtifacts'){
     insist(!p.walking,'Aguarde a chegada do campeão antes de interagir.');
   }
   delete p.walking;

@@ -17,7 +17,9 @@ export function creditItem(p:Player,entry:RecoveryEntry,now:number){
 }
 
 export function writeStackQuantity(p:Player,stack:StackDefinition,total:number){
-  if(stack.kind==='dungeonKey'){
+  if(stack.kind==='artifactMaterial'){
+    (p.artifactMaterials??={})[stack.key]=total;
+  }else if(stack.kind==='dungeonKey'){
     (p.dungeonKeys??={})[stack.key]=total;
   }else if(stack.kind==='boss'){
     (p.bossMaterials??={})[stack.key]=total;
