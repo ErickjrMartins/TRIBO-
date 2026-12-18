@@ -25,13 +25,13 @@ function artifact(key:string,tier:number,id=key):Item{
   return {...gear,id,origin:'Teste'};
 }
 
-test('catálogo de artefatos tem oito slots, oito raridades e 16 PNGs com transparência',()=>{
+test('catálogo de artefatos tem oito slots, oito raridades e ícones com transparência',()=>{
   assert.equal(new Set(artifactCatalog.map(entry=>entry.gear.definition)).size,112);
   assert.equal(new Set(artifactCatalog.map(entry=>entry.gear.slot)).size,8);
   assert.equal(artifactRarityRules.length,8);
   assert.ok(artifactCatalog.every(({gear})=>!('class' in gear)&&gear.level<=50&&!canSocket(gear)&&!canUpgrade(gear)));
   const images=new Set([...artifactCatalog,...Object.values(artifactMaterials)].map(entry=>entry.image));
-  assert.equal(images.size,16);
+  assert.equal(images.size,18);
   for(const image of images){
     const png=readFileSync(new URL('../client/artifact-art/'+image,import.meta.url));
     assert.equal(png.readUInt32BE(16),264);

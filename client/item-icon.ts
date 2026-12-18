@@ -63,6 +63,7 @@ function oldDropArt(definition:string){
 function artifactIcon(image?:string){
   return icon((image&&images['./artifact-art/'+image])||local('inventory-art/acessorios.png'),'item-icon artifact-icon');
 }
+export const fusionIcon=(name:'ouro'|'moedas_runicas'|'cristal_dourado')=>artifactIcon(name+'.png');
 export const artifactSlotIcon=(slot:ArtifactSlot)=>artifactIcon(artifactCatalog.find(entry=>entry.gear.slot===slot)?.image);
 
 export function equipmentIcon(item:Pick<Item,'slot'|'definition'>){

@@ -821,6 +821,14 @@ Força física aumenta o ataque físico de guerreiros e arqueiros, poder mágico
 
 Ao configurar `TRIBO_ARTIFACT_DROP_RATE`, parte dos novos saques de vestimentas passa a conceder um artefato correspondente. O percentual se aplica depois do sorteio que concedeu uma peça, mantendo a quantidade de itens, o XP e o ouro da recompensa. O padrão é 0. Inventários e equipamentos anteriores continuam sendo lidos pelo mesmo salvamento. Consulte o [relatório da Etapa 02](docs/tribo/expansao03/ETAPA_02.md).
 
+### Expansão 03 · Etapa 03 · Fusão de artefatos
+
+A Alquimista Elara, no Vale do Freixo, oferece Evolução, Receitas especiais e Histórico. Cada fusão comum consome três instâncias distintas da mesma família e grau para produzir uma do próximo grau, de I a VI. Tesseracto do Guardião e Orbe do Alvorecer combinam famílias diferentes e concedem três atributos. A ficha informa os ingredientes, as moedas, os requisitos e os valores previstos. O jogador confirma o consumo. A entrega é garantida.
+
+Peças equipadas, favoritas, protegidas contra fusão ou na caixa de recuperação ficam indisponíveis como ingredientes. Ouro e Moedas Rúnicas têm saldos distintos. Durante a distribuição ativa de artefatos, chefões do mundo de nível 20 ou mais concedem Essência de Luz e os de nível 35 ou mais também concedem uma Moeda Rúnica.
+
+O servidor grava o consumo, o débito, a entrega e o histórico juntos. Reenviar a mesma confirmação retorna o mesmo comprovante. Os dados ficam no salvamento do personagem, com a versão da receita e as instâncias consumidas e produzidas. Consulte o [relatório da Etapa 03](docs/tribo/expansao03/ETAPA_03.md).
+
 ## 22. INVENTÁRIO
 
 A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respectivamente, 500, 1.000 e 2.000 moedas de ouro. O servidor valida a próxima etapa e desconta o valor na mesma gravação do progresso.

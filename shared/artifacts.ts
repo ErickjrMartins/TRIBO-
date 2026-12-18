@@ -30,6 +30,7 @@ type Attribute={[Key in keyof typeof artifactAttributes]:
 type Bonus={attribute:Attribute;scale:number};
 
 export const artifactMaterials={
+  'essencia-luz':{name:'Essência de Luz',image:'essencia_luz.png',description:'Material de fusão obtido ao vencer chefões no mundo a partir do nível 20.',rarityId:'rare'},
   'essencia-fogo':{name:'Essência de Fogo',image:'essencia_fogo.png',description:'Material arcano empilhável.',rarityId:'rare'},
   'fragmento-celestial':{name:'Fragmento Celestial',image:'fragmento_celestial.png',description:'Material celestial empilhável.',rarityId:'epic'},
 } as const satisfies Record<string,{name:string;image:string;description:string;rarityId:ArtifactRarityId}>;
@@ -68,7 +69,7 @@ function bonusValue(bonus:Bonus,value:number){
 }
 
 export const artifactCatalog=bases.flatMap(base=>tiers.map(tier=>{
-  const {slotId,image,main,secondary}=base;
+  const {slotId,main,secondary}=base;
   const slot=artifactSlots[slotId];
   const gear={
     definition:'exp03-artefato-'+base.key+'-'+tier.tier,
@@ -79,9 +80,29 @@ export const artifactCatalog=bases.flatMap(base=>tiers.map(tier=>{
     description:base.name+' ocupa o espaço '+slot+'. Seus bônus ficam ativos enquanto estiver equipado.',
     artifact:{version:artifactVersion,tier:tier.tier,rarityId:tier.rarityId},
   } satisfies Omit<Item,'id'|'origin'>;
-  return {gear,slotId,image};
+  const image=base.key==='rubi-forca'&&tier.tier===2?'rubi_forca_ii.png':base.image;
+  return {gear,slotId,image,family:base.key,label:base.name};
 }));
-const definitions=new Map(artifactCatalog.map(entry=>[entry.gear.definition,entry]));
+type ArtifactDefinition={gear:Omit<Item,'id'|'origin'> & {artifact:ArtifactSnapshot};slotId:ArtifactSlotId;image:string};
+const hybridArtifacts=[
+  {slotId:'tesseract',image:'tesseracto_guardiao.png',gear:{
+    definition:'exp03-artefato-tesseracto-guardiao',name:'Tesseracto do Guardião',slot:artifactSlots.tesseract,
+    level:25,stat:artifactAttributes.physical_resistance.index,bonus:18,
+    modifiers:{[artifactAttributes.strength.index]:12,[artifactAttributes.vitality.index]:60},
+    rarity:artifactRarity('very_rare').name,price:115,
+    description:'Um núcleo rúnico que reforça vida, força e defesa física.',
+    artifact:{version:artifactVersion,tier:3,rarityId:'very_rare'},
+  }},
+  {slotId:'orb',image:'orbe_violeta.png',gear:{
+    definition:'exp03-artefato-orbe-alvorecer',name:'Orbe do Alvorecer',slot:artifactSlots.orb,
+    level:35,stat:artifactAttributes.intelligence.index,bonus:21,
+    modifiers:{[artifactAttributes.magic_resistance.index]:14,[artifactAttributes.mana.index]:35},
+    rarity:artifactRarity('epic').name,price:175,
+    description:'Essência luminosa concentrada para ampliar poder mágico, mana e resistência mágica.',
+    artifact:{version:artifactVersion,tier:4,rarityId:'epic'},
+  }},
+] as const satisfies readonly ArtifactDefinition[];
+const definitions=new Map<string,ArtifactDefinition>([...artifactCatalog,...hybridArtifacts].map(entry=>[entry.gear.definition,entry]));
 export const artifactDefinition=(id:string)=>definitions.get(id);
 export function artifactUtility(item:Pick<Item,'stat'|'modifiers'>,role:Class){
   if(role==='mago'&&(item.stat===2||item.modifiers?.[2])){
