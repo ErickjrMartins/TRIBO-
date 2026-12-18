@@ -110,7 +110,7 @@ No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39
 | Referência | Registro |
 |---|---|
 | Base | `main` em `50d8d39` com a Etapa 02 do [PR #74](https://github.com/ErickjrMartins/TRIBO-/pull/74) até `0adeb37`. |
-| Revisão | `feat/expansao-03-etapa-03` · commit técnico `4101fbf`. |
+| Revisão | `feat/expansao-03-etapa-03` · commit técnico `4101fbf` · [PR #75](https://github.com/ErickjrMartins/TRIBO-/pull/75). |
 | Entrega | Elara, 70 evoluções de I a VI, dois híbridos, prévia, comparação, proteções, confirmação, animação e histórico. [Relatório da etapa](ETAPA_03.md) |
 | Dados e versão | `fusionHistory`, `runeCoins` e `Item.fusionLocked` opcionais no estado autenticado. Receita v1, chave por operação e gravação condicional por dono e revisão. Zero alterações de schema. |
 | Saques | Com a distribuição ativa, chefões de nível 20+ concedem Essência de Luz e os de nível 35+ também concedem Moeda Rúnica. |
