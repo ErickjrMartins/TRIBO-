@@ -1,6 +1,6 @@
 # TRIBO · acompanhamento permanente da Expansão 03
 
-**18/12/2026 · Etapa 03 implementada para revisão.** Etapas 04–09 aguardam autorização. O [PR da Etapa 02](https://github.com/ErickjrMartins/TRIBO-/pull/74) é a base funcional desta etapa. A distribuição de artefatos permanece em 0 por padrão e a conversão de vestuário segue pendente.
+**18/12/2026 · Design revisado pelo proprietário e equipamento unificado implementado para revisão.** A substituição permanente e a navegação da loja estão nesta atualização. A galeria, a fabricação de skins e o catálogo comercial seguem as etapas previstas. A Etapa 04 aguarda autorização.
 
 [Relatório completo](AUDITORIA.md) · [Mapa dos 95 IDs](MAPA.csv) · [Simulação e retorno](MIGRACAO.md) · [Contratos v1](CONTRATOS.md) · [Capturas](BASELINE.jpg) · [Design recebido](GAME_DESIGN_EXPANSAO03.md) · [Continuidade](CONTRATO_CONTINUIDADE.md)
 
@@ -135,6 +135,32 @@ No teste sintético separado, o primeiro jogador tinha 1 peça rara equipada, 39
 - [x] Proteção de instâncias e validação de saldo, nível, posse, quantidade e capacidade.
 - [x] Consumo, entrega e histórico na mesma gravação. Concorrência, repetição e falha SQL verificadas em SQLite.
 - [ ] Aceite do proprietário e homologação externa antes da distribuição em produção.
+
+## Atualização obrigatória · equipamento unificado e Forja das Lendas
+
+| Área | Decisão e situação |
+|---|---|
+| Base | `main` em `cd42c49`, com o PR #75 integrado. Branch `feat/expansao-03-equipamento-unificado` e commit técnico `a03d5c7`. [PR #76](https://github.com/ErickjrMartins/TRIBO-/pull/76) |
+| Equipamento ativo | Oito encaixes de artefatos e duas mãos. Substituição permanente dos 95 registros de roupas e 34 acessórios antigos em inventário, vínculos, loja, saques e recuperação. As fontes antigas mantêm o valor e os atributos de cada peça convertida. |
+| Migração | `exp03-vestuario-v1`. O ID de cada instância, seu nível, raridade, valor, gema e forja são preservados. Colisões seguem para mochila ou caixa de recuperação. Pré-imagens por dono e revisão na tabela privada `tribo_equipment_backups`. SQLite cria arquivo externo de backup. PostgreSQL exige backup prévio e `TRIBO_EQUIPMENT_CUTOVER=1` durante manutenção. |
+| Loja | Armas, Artefatos, Poções, Materiais, Skins, Kits e Moedas Rúnicas em abas. Cada aba contém somente os produtos daquela categoria. Livros de habilidades continuam em seção própria. |
+| Forja das Lendas | Etapa 04 prevê galeria com skins bloqueadas visíveis e componentes virtuais por classe e coleção. A Etapa 05 cuida da renderização. A Etapa 06 usa reservas progressivas, ingredientes e custos por componente e desbloqueio ao concluir todos. |
+| Aquisição | A fabricação prioriza drops de materiais. A Etapa 07 prepara ofertas com conteúdo conhecido, compra direta da skin e compra opcional de materiais. A política de compra direta devolve somente as reservas ainda abertas. Integração de pagamentos permanece na Etapa 08, em testes. |
+| Comportamento de saques | `TRIBO_ARTIFACT_DROP_RATE` controla apenas um bônus adicional. Os equivalentes do Acervo substituem o resultado antigo em qualquer configuração. |
+| Estado do ambiente | Migração ensaiada somente em SQLite descartável. Homologação de PostgreSQL/Supabase, Android físico e aplicação em produção estão pendentes. |
+
+O [relatório de equipamento unificado](EQUIPAMENTO_UNIFICADO.md) registra o mapa de encaixes, a política de colisão, a continuidade da forja, o roteiro de backup e o planejamento das próximas etapas. As decisões desta seção prevalecem sobre as propostas históricas de convivência de equipamento e de drops completos de skins.
+
+### Verificação desta atualização
+
+| Verificação | Resultado |
+|---|---|
+| `npm run check` | Passou. |
+| `npm run build` | Passou com o aviso conhecido de tamanho do chunk `world`. |
+| `npm test` | 217 cenários. 172 passaram, 45 opcionais foram pulados e zero falharam. |
+| `node --import tsx --test tests/equipment-cutover.test.ts` | 6 passaram. Inclui equivalência, inventário cheio, colisões, backup externo restaurável, repetição e reversão da escrita. |
+| Chromium | 11 cenários passaram em execuções separadas. Oficina de fusão, mochila, loja e save antigo em PC e Android emulado. Regressões de consumíveis, comparação e recuperação, mais o piloto visual e a presença multiplayer. A loja também foi conferida na horizontal em 844 × 390. |
+| Ferramentas de migração | O mapa histórico foi reproduzido sem diferenças e a simulação identificou a conversão de um save sintético. |
 
 ## Regra de continuidade
 

@@ -10,8 +10,6 @@ import {equipmentIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
 import {bookSkill} from '../shared/books.js';
 import {supplies} from '../shared/consumables.js';
-import accessories from './inventory-art/acessorios.png';
-import armor from './inventory-art/armaduras.png';
 import weapons from './inventory-art/armas.png';
 import favorites from './inventory-art/favoritos.png';
 import books from './inventory-art/livros.png';
@@ -20,7 +18,7 @@ import all from './inventory-art/mochila.png';
 import gold from './exploration-art/icones_atualizados/ouro.png';
 import consumables from './inventory-art/pocoes.png';
 
-const icons={all,weapons,armor,accessories,artifacts,consumables,books,materials,favorites,gold};
+const icons={all,weapons,artifacts,consumables,books,materials,favorites,gold};
 const orderLabels={name:'Nome',rarity:'Raridade',level:'Nível',recent:'Mais recentes'} as const;
 let category:BackpackCategory='all';
 let sort:keyof typeof orderLabels='name';

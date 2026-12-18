@@ -1,3 +1,4 @@
+import {planEquipmentCutover} from '../server/equipment-cutover.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {movementFrame} from '../client/champion-frame.js';
@@ -25,24 +26,21 @@ test('uma peça muda sua camada e qualquer camada ausente invalida o quadro inte
   assert.equal(paperDollLayers(frame,{head:'unknown'}),undefined);
 });
 
-test('a aparência é derivada dos itens equipados e respeita saves anteriores',()=>{
+test('a aparência histórica é legível e a conversão deixa o visual a cargo do campeão',()=>{
   const player=newPlayer('Ardan','guerreiro',false);
   const before=equipmentAppearance(player);
   assert.ok(before?.['Arma principal']);
+  player.level=20;
   const definition='armaduras04-guerreiro-aco-luvas';
   const item:Item={...armorDefinition(definition)!.gear,id:'luvas-instancia',origin:'Teste'};
   player.items.push(item);
-  assert.throws(()=>apply(player,{action:'equip',id:item.id}),/Nível 20/);
-  assert.deepEqual(equipmentAppearance(player),before);
-  player.level=20;
-  assert.throws(()=>apply(player,{action:'equip',id:'luvas-fora-do-save'}),/incompatível/);
-  apply(player,{action:'equip',id:item.id});
-  const withGloves={...before,Luvas:definition};
-  assert.deepEqual(equipmentAppearance(player),withGloves);
-  assert.deepEqual(equipmentAppearance(JSON.parse(JSON.stringify(player))),withGloves);
-  apply(player,{action:'unequip',id:item.id});
-  assert.deepEqual(equipmentAppearance(player),before);
-  assert.equal(equipmentAppearance({...player,female:true}),undefined);
+  assert.throws(()=>apply(player,{action:'equip',id:item.id}),/Espaço de equipamento inválido/);
+  player.equipped.Luvas=item.id;
+  assert.deepEqual(equipmentAppearance(JSON.parse(JSON.stringify(player))),{...before,Luvas:definition});
+  const migrated=planEquipmentCutover(player)!.state;
+  assert.equal(migrated.equipped.Orbe,item.id);
+  assert.deepEqual(equipmentAppearance(migrated),before);
+  assert.equal(equipmentAppearance({...migrated,female:true}),undefined);
 });
 
 test('mapa segue o relógio, o pivô e a escala originais nos quatro sentidos',()=>{

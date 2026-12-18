@@ -715,20 +715,9 @@ Todo sorteio deverá acontecer no servidor.
 
 O painel **Campeão** mostra nome, classe, nível, experiência, sprite original de corpo inteiro e atributos com equipamento.
 
-Espaços:
+Os encaixes ativos são Arma principal, Mão secundária, Pedra, Colar, Anel, Runa, Orbe, Tesseracto, Talismã e Tiara. A mão secundária continua acomodando escudos e grimórios nos casos já previstos pelo combate.
 
-- Cabeça.
-- Peitoral.
-- Braços.
-- Pernas.
-- Luvas.
-- Botas.
-- Arma principal.
-- Mão secundária.
-- Capa.
-- Anel 1.
-- Anel 2.
-- Amuleto.
+O vestuário individual e os acessórios do inventário antigo dão lugar a artefatos do Acervo. A conversão preserva uma instância por peça, com mesmo ID de instância, nível, raridade, atributos efetivos, valor de revenda, aprimoramento e gema. Os artefatos existentes têm prioridade nos encaixes em caso de conflito. A outra instância convertida permanece na mochila ou vai para a recuperação quando estiver cheia. O servidor bloqueia o uso dos espaços aposentados e preserva os extras da mão secundária e as armas.
 
 Tipos de armas:
 
@@ -742,17 +731,6 @@ Tipos de armas:
 - Cajados.
 - Varinhas.
 - Grimórios.
-
-Tipos de proteção:
-
-- Armaduras de tecido.
-- Armaduras de couro.
-- Armaduras metálicas.
-- Escudos.
-- Capuzes.
-- Elmos.
-- Robes.
-- Mantos.
 
 Cada item deverá possuir:
 
@@ -775,7 +753,9 @@ Armas de duas mãos deverão ocupar os espaços correspondentes.
 
 Os bônus dos equipamentos são somados aos atributos naturais do personagem. Cada peça pode combinar o bônus principal com modificadores adicionais. O painel compara os valores totais antes e depois da troca, destacando ganhos, perdas e valores iguais.
 
-Um anel pode ocupar qualquer um dos dois espaços. Cada instância de equipamento tem um único vínculo de equipagem. A seleção de um espaço vazio ou a opção Trocar equipamento abre a mochila filtrada por espaço, classe, nível e restrições de mão secundária. O servidor valida a troca completa antes de gravar, inclusive quando uma arma de duas mãos devolve o item secundário à mochila. Durante a batalha, a equipagem fica travada.
+Cada instância de equipamento tem um único vínculo de equipagem. A seleção de um espaço abre a mochila filtrada. O servidor valida nível, compatibilidade, capacidade e arma de duas mãos. Durante a batalha, a equipagem fica travada.
+
+As entregas e ofertas que antes concediam vestuário ou acessórios usam os equivalentes do Acervo. Os personagens iniciais já recebem arma e, conforme a classe, escudo. O fluxo de migração cria cópias anteriores das revisões e só grava a conversão depois de reconciliar a posse. O catálogo de referência dos prompts anteriores serve para auditoria, testes e arte do laboratório existente.
 
 ### Prompt 03/24 · Armas das três classes
 
@@ -793,6 +773,8 @@ As fichas de compra mostram preço, nível, atributos e comparação com a peça
 
 ### Prompt 04/24 · Armaduras e vestimentas
 
+Registro histórico. Para os encaixes e saques ativos, vale a revisão de equipamento unificado acima.
+
 O catálogo compartilhado inclui 80 peças de vestimenta em 15 conjuntos. Os níveis mínimos são 1, 5, 10, 20 e 40. Cada peça concede dois atributos e ocupa Cabeça, Peitoral, Braços, Luvas, Pernas, Botas ou Capa. Os ornamentos de cabeça usam o mesmo espaço do capacete, chapéu ou capuz.
 
 | Classe | Conjuntos | Atributos |
@@ -807,6 +789,8 @@ O mercador vende todas as peças de nível 1 e 5 e parte das de nível 10 e 20. 
 
 ### Prompt 05/24 · Acessórios, pedras preciosas e raridades
 
+Registro histórico. Para os encaixes e saques ativos, vale a revisão de equipamento unificado acima.
+
 O catálogo acrescenta 15 anéis, 15 colares e amuletos e seus níveis mínimos de 1 a 50. Todas as classes podem usar essas peças. Dois anéis de instâncias distintas podem ocupar Anel 1 e Anel 2, e os acessórios de pescoço ocupam Amuleto. Os bônus individuais usam o cálculo de atributos do campeão. O mercador vende as opções básicas e parte das intermediárias. As outras peças vêm dos encontros comuns, elites, chefões e masmorras existentes.
 
 Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topázio, Diamante, Ônix, Fragmento de ferro, Cristal de aprimoramento e Cristal dourado. As pedras e os cristais são recompensas de batalha associadas ao nível e à categoria do inimigo. O fragmento conserva o registro anterior dos goblins. Cada material ocupa uma pilha. O mercador compra uma unidade ou a pilha inteira e protege os favoritos. O ferreiro usa cristais em aprimoramentos e as sete pedras nos encaixes.
@@ -814,6 +798,8 @@ Os dez materiais de aprimoramento são Rubi, Safira, Esmeralda, Ametista, Topáz
 Os símbolos fornecidos acompanham as cores de raridade na mochila, no Campeão, na loja, na comparação e nas recompensas. O sorteio padrão continua com 60% Comum, 25% Incomum, 10% Raro, 4% Épico e 1% Lendário, condicionado à obtenção de equipamento. As tabelas regionais, chances dos chefões e recompensas anteriores mantêm suas regras. Acessórios, pedras e cristais têm sorteios adicionais e vão para a caixa de recuperação quando falta espaço.
 
 ### Expansão 03 · Etapa 02 · Artefatos equipáveis
+
+Registro histórico. Para os encaixes e saques ativos, vale a revisão de equipamento unificado acima.
 
 Pedra, Colar, Anel, Runa, Orbe, Tesseracto, Talismã e Tiara têm posições próprias na ficha do campeão. Qualquer classe pode usar os artefatos a partir do nível da peça. Cristais ocupam Pedra, relíquias ocupam Orbe e amuletos arcanos ocupam Colar. Essência de Fogo e Fragmento Celestial são materiais empilháveis. O filtro Artefatos da mochila reúne as peças e a ficha compara os valores do campeão antes e depois da troca.
 
@@ -825,7 +811,7 @@ Ao configurar `TRIBO_ARTIFACT_DROP_RATE`, parte dos novos saques de vestimentas 
 
 A Alquimista Elara, no Vale do Freixo, oferece Evolução, Receitas especiais e Histórico. Cada fusão comum consome três instâncias distintas da mesma família e grau para produzir uma do próximo grau, de I a VI. Tesseracto do Guardião e Orbe do Alvorecer combinam famílias diferentes e concedem três atributos. A ficha informa os ingredientes, as moedas, os requisitos e os valores previstos. O jogador confirma o consumo. A entrega é garantida.
 
-Peças equipadas, favoritas, protegidas contra fusão ou na caixa de recuperação ficam indisponíveis como ingredientes. Ouro e Moedas Rúnicas têm saldos distintos. Durante a distribuição ativa de artefatos, chefões do mundo de nível 20 ou mais concedem Essência de Luz e os de nível 35 ou mais também concedem uma Moeda Rúnica.
+Peças equipadas, favoritas, protegidas contra fusão ou na caixa de recuperação ficam indisponíveis como ingredientes. Ouro e Moedas Rúnicas têm saldos distintos. Com a oficina de fusão ativa, chefões do mundo de nível 20 ou mais concedem Essência de Luz e os de nível 35 ou mais também concedem uma Moeda Rúnica.
 
 O servidor grava o consumo, o débito, a entrega e o histórico juntos. Reenviar a mesma confirmação retorna o mesmo comprovante. Os dados ficam no salvamento do personagem, com a versão da receita e as instâncias consumidas e produzidas. Consulte o [relatório da Etapa 03](docs/tribo/expansao03/ETAPA_03.md).
 
@@ -835,7 +821,7 @@ A mochila começa com 40 espaços. As expansões para 60, 80 e 100 custam, respe
 
 Cada equipamento na mochila ocupa um espaço. Equipamentos em uso ficam no painel Campeão. Cada tipo de consumível ou material ocupa um espaço, independentemente da quantidade empilhada. O contador exibe os espaços ocupados e disponíveis.
 
-A grade oferece filtros Todos, Armas, Armaduras e vestimentas, Acessórios, Artefatos, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
+A grade oferece filtros Todos, Armas, Artefatos, Poções e consumíveis, Livros de habilidades, Materiais e Favoritos. A ordenação aceita nome, raridade, nível e data de aquisição. A ficha do item mostra atributos e comparação com o equipamento em uso. A venda requer proximidade do mercador e bloqueia peças equipadas e favoritas.
 
 Recompensas que excedem a capacidade vão para uma caixa de recuperação persistente, acessível pela mochila e pela tela de vitória quando aplicável. A caixa não expira. O jogador recolhe uma entrada quando há espaço ou uma pilha compatível. Saves anteriores mantêm equipamentos, vínculos de equipagem, poções, materiais e progresso.
 
@@ -849,26 +835,29 @@ Armas principais, peitorais, anéis e amuletos aceitam uma pedra cada. O encaixe
 
 As melhorias têm sucesso garantido. O servidor grava os custos e o resultado em uma única revisão do personagem. A forja usa os fragmentos dos goblins e os cristais já encontrados em batalha.
 
-## 24. SISTEMA DE SKINS
+## 24. FORJA DAS LENDAS E SISTEMA DE SKINS
 
-Criar sistema independente para aparência visual.
+### Galeria e componentes
 
-As skins poderão modificar:
+A Forja das Lendas será a galeria de exposição e fabricação de skins. A galeria apresentará todas as skins publicadas do catálogo, inclusive as bloqueadas, com prévia do visual completo e detalhes de fabricação. Cada coleção definirá, por classe, as variantes, o conjunto obrigatório de componentes e uma receita versionada por componente. Capacete, peitoral, luvas, braçadeiras, calça e botas são a configuração inicial. Coleções podem usar combinações diferentes.
 
-- Personagem.
-- Vestimentas.
-- Armaduras visuais.
-- Capas.
-- Armas visuais.
-- Efeitos de ataque.
+Cada componente é um registro virtual da fabricação. Ele fica escurecido enquanto incompleto e iluminado, com indicação de conclusão, após ser fabricado. Componentes virtuais só existem na galeria. A skin completa, ao ser equipada no futuro guarda-roupa, substitui a aparência do campeão e aplica seu pacote de atributos uma vez.
 
-Skins não deverão conceder atributos exclusivos ou vantagens competitivas.
+### Receitas e reservas
 
-Separar equipamento funcional de aparência cosmética.
+Cada receita pode pedir artefatos individuais de determinados tipos e graus, materiais empilháveis e um custo do jogo. Exemplo de referência para as luvas da Guardião Celestial. A receita usa 15 Pedras da Luz, 18 Colares de Safira, 25 Olhos do Dragão e 15 Diamantes.
 
-Como os sprites anexados possuem roupas e armaduras integradas, utilizar inicialmente skins completas.
+A ficha mostra exigência, quantidade livre, quantidade depositada, quantidade faltante e eventual custo para cada componente. O jogador pode depositar em várias sessões. O servidor reserva tanto os IDs de artefatos quanto as quantidades de materiais. O estoque livre exclui tudo que estiver reservado para venda, fusão, outras receitas ou gasto. Equipamentos em uso e itens protegidos continuam indisponíveis. A fabricação consome a reserva e o custo, marca o componente como concluído e grava o histórico em uma transação com chave de operação.
 
-Preparar suporte futuro para equipamentos visuais em camadas, quando os assets necessários estiverem disponíveis.
+A skin completa é desbloqueada quando todos os componentes obrigatórios foram concluídos ou quando uma compra direta é confirmada. Atributos e alteração visual se aplicam apenas à skin completa equipada. Seu pacote de atributos é o mesmo quando obtida por fabricação ou compra direta.
+
+### Aquisição, compras e devolução
+
+As skins especiais terão três caminhos compatíveis. A pessoa pode fabricar todos os componentes com coleta e fusão, comprar diretamente a skin completa ou comprar lotes fixos e opcionais de materiais. A aquisição jogando prioriza os drops dos materiais necessários. Cada oferta tem preço fixo, conteúdo e quantidade conhecidos antes de confirmar. O projeto pode entregar materiais por monstros, chefões, masmorras, missões e eventos quando o catálogo indicar a fonte.
+
+Se a compra direta concluir uma skin com fabricação iniciada, a mesma transação que desbloqueia a skin libera as instâncias e quantidades ainda reservadas para ela. Valores e itens já consumidos em componentes concluídos permanecem no histórico. A entrega devolvida vai à mochila ou à caixa de recuperação conforme a capacidade. Se compra e fabricação disputarem a mesma skin, o servidor resolve uma operação por vez pela revisão do personagem e devolve o resultado persistido em repetição da mesma chave.
+
+O servidor será a fonte de verdade para catálogos, quantidades livres e depositadas, reservas, fusões, custos, compras, desbloqueios e inventário. A galeria e o guarda-roupa entram na Etapa 04, a renderização na 05, o processo de materiais e fabricação na 06, as ofertas na 07 e a integração de pagamentos em ambiente de testes na 08.
 
 ## 25. SISTEMA DE MISSÕES
 
@@ -1477,6 +1466,9 @@ Os novos encontros concedem XP, ouro e itens pela mesma operação de vitória d
 
 
 ## Equipamentos e consumíveis na loja
+
+A loja principal separa Armas, Artefatos, Poções, Materiais, Skins, Kits e Moedas Rúnicas em abas. Cada aba mostra somente seu catálogo e inventário de venda. Livros de habilidades seguem em uma seção acessível da loja, com seu atendimento especializado nos NPCs. No Android e no PC as abas e o botão de fechar permanecem acessíveis durante a rolagem. Os produtos de skins, kits e Moedas Rúnicas serão controlados pelo catálogo futuro de ofertas.
+
 
 É possível comprar equipamentos de várias categorias e conferir cada encaixe pelo painel **Campeão**. Itens vazios podem listar equipamentos compatíveis do inventário. O Elixir de Experiência acrescenta 25% ao XP de cada uma das próximas cinco vitórias e só pode ser consumido fora de batalha. Outro elixir fica indisponível até o efeito terminar. Para a classe Mago, a arma principal muda de aparência conforme o cajado equipado. O Cajado da Aurora Glacial (branco-azulado) tem o maior bônus entre os cinco novos cajados.
 

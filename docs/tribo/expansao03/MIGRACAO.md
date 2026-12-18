@@ -2,7 +2,9 @@
 
 [Auditoria](AUDITORIA.md) · [Mapa por ID](MAPA.csv) · [Contratos](CONTRATOS.md) · [Registro](STATUS.md)
 
-**Somente simulação.** Identificador reservado `exp03-vestuario-v1`. Nenhum executor de conversão, SQL de alteração ou crédito existe nesta etapa. O único comportamento aprovado para o save atual é preservar todas as peças. Nem a existência de um ID no CSV nem um relatório sem alertas autoriza migração.
+**Registro histórico da Etapa 01.** O proprietário autorizou a substituição definitiva na atualização de design. Para as regras, execução e testes vigentes, consulte [Equipamento unificado](EQUIPAMENTO_UNIFICADO.md). O restante deste documento registra o plano anterior.
+
+**Na Etapa 01, somente simulação.** Identificador reservado `exp03-vestuario-v1`. Nenhum executor de conversão, SQL de alteração ou crédito existe nesta etapa. O único comportamento aprovado para o save atual é preservar todas as peças. Nem a existência de um ID no CSV nem um relatório sem alertas autoriza migração.
 
 ## Regra proposta para decisão
 

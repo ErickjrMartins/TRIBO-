@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {artifactCatalog} from '../shared/artifacts.js';
 import type {ArtifactSlotId} from '../shared/artifact-slots.js';
 import type {Item} from '../shared/game.js';
@@ -34,18 +34,19 @@ function rarityCeiling(rank:number,level:number,boss:boolean,roll:number){
 }
 
 // Derive independent rolls from the UUID of the existing loot. Other rewards keep their rolls.
-export function replaceClothingDrop(item:Item,level:number,boss:boolean,rate=artifactDropRate()):Item{
-  const slots=clothingSlots[item.slot];
-  if(!slots||rate<=0) return item;
+export function standardArtifactBonus(item:Item,level:number,boss:boolean,rate=artifactDropRate()):Item|undefined{
+  const legacySlot=item.legacyEquipment?.slot;
+  const slots=legacySlot&&clothingSlots[legacySlot];
+  if(!slots||rate<=0) return;
   const hash=createHash('sha256').update(item.id).digest();
   const scale=2**32;
-  if(hash.readUInt32BE(0)/scale*100>=rate) return item;
+  if(hash.readUInt32BE(0)/scale*100>=rate) return;
   const rank=Math.max(0,displayRarityRank(item.rarity));
   const ceiling=rarityCeiling(rank,level,boss,hash.readUInt32BE(4)/scale);
   const eligible=artifactCatalog.filter(({slotId,gear})=>slots.includes(slotId)&&gear.level<=level&&gear.artifact.tier<=ceiling);
   const tier=Math.max(...eligible.map(({gear})=>gear.artifact.tier));
   const choices=eligible.filter(({gear})=>gear.artifact.tier===tier);
   const definition=choices[Math.floor(hash.readUInt32BE(8)/scale*choices.length)];
-  if(!definition) return item;
-  return {...definition.gear,id:item.id,origin:item.origin};
+  if(!definition) return;
+  return {...definition.gear,id:randomUUID(),origin:item.origin};
 }

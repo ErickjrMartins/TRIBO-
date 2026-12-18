@@ -116,28 +116,19 @@ test('valida proteção, saldo, materiais, posse, nível e entradas no servidor 
   assert.deepEqual(receipt.costs,recipe.costs);
 });
 
-test('chefões elegíveis entregam moedas e material com a distribuição habilitada',t=>{
-  t.mock.method(Date,'now',()=>500_000);
+test('chefões elegíveis entregam moeda e material junto ao equipamento equivalente',()=>{
   const boss=spawns.findIndex((_,index)=>encounter(index).name==='Dragão de Magma');
   assert.ok(boss>=0);
-  const player=()=>{const p=newPlayer('Artur','guerreiro',false);p.level=50;p.battle={spawn:boss,hp:0,poison:0};return p;};
-  const previous=process.env.TRIBO_ARTIFACT_DROP_RATE;
-  try{
-    process.env.TRIBO_ARTIFACT_DROP_RATE='100';
-    const p=player();
-    const victory=apply(p,{action:'defend'},()=>.9,500_000,undefined,{settle:true});
-    assert.equal(victory.reward?.runeCoins,1);
-    assert.equal(victory.reward?.fusionMaterial,fusionLight);
-    assert.equal(p.runeCoins,1);
-    assert.equal(p.artifactMaterials?.['essencia-luz'],1);
-    assert.throws(()=>apply(p,{action:'defend'}));
-    assert.equal(p.runeCoins,1);
-    process.env.TRIBO_ARTIFACT_DROP_RATE='0';
-    assert.equal(apply(player(),{action:'defend'},()=>.9,500_000,undefined,{settle:true}).reward?.runeCoins,undefined);
-  }finally{
-    if(previous===undefined) delete process.env.TRIBO_ARTIFACT_DROP_RATE;
-    else process.env.TRIBO_ARTIFACT_DROP_RATE=previous;
-  }
+  const p=newPlayer('Artur','guerreiro',false);
+  p.level=50;
+  p.battle={spawn:boss,hp:0,poison:0};
+  const victory=apply(p,{action:'defend'},()=>.9,500_000,undefined,{settle:true});
+  assert.equal(victory.reward?.runeCoins,1);
+  assert.equal(victory.reward?.fusionMaterial,fusionLight);
+  assert.equal(p.runeCoins,1);
+  assert.equal(p.artifactMaterials?.['essencia-luz'],1);
+  assert.throws(()=>apply(p,{action:'defend'}));
+  assert.equal(p.runeCoins,1);
 });
 
 test('seis PNGs de fusão têm 264 × 264 e canal alfa',async()=>{

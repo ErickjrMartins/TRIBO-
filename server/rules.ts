@@ -21,7 +21,8 @@ import {challengeBalance,challengeEffects,legacyBossKey} from '../shared/challen
 import {relocateEncounter} from '../shared/spawn-locations.js';
 import {challengeMove,enrageBoss,restoreBoss} from './challenge-combat.js';
 import {challengeEquipment} from './challenge-loot.js';
-import {artifactDropRate,replaceClothingDrop} from './artifact-drops.js';
+import {standardArtifactBonus} from './artifact-drops.js';
+import {equivalentArtifact} from '../shared/equipment-cutover.js';
 import {fuseArtifacts,fusionEnabled,parseFusionRequest} from './artifact-fusion.js';
 import {fusionBossRewards,fusionLight,type FusionReceipt} from '../shared/artifact-fusion.js';
 import {regionalRankRules,regionalStatus,regionalSkills,type RegionalRank} from '../shared/regional-monsters.js';
@@ -31,10 +32,10 @@ import {atEquipmentTrader,atForge,innAt,innCost} from '../shared/services.js';
 import {useSupply} from './consumables.js';
 import {creatures} from '../shared/creatures.js';
 import {poisonBite,purchaseSupplyRestriction,smallHealthDropChance,supplyDrop,supplyId,supplyKey,type Supply} from '../shared/consumables.js';
-import {equippedSlot,equipmentAfterSwap,equipRestriction,isEquipmentSlot} from '../shared/equipment.js';
+import {equippedSlot,equipmentAfterSwap,equipRestriction,isActiveEquipmentSlot} from '../shared/equipment.js';
 import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stackQuantity,type RecoveryEntry,type StackId} from '../shared/inventory.js';
 import {creditItem,debitStack,deliverReward,inventoryState} from './inventory.js';
-import {gearResale,legendaryStaffs,purchaseGearRestriction,shopGear,supplies} from '../shared/shop.js';
+import {gearResale,legendaryStaffs,purchaseGearRestriction,shopGearProduct,supplies} from '../shared/shop.js';
 import {weaponCatalog,weaponDrops} from '../shared/weapons.js';
 import {armorDropChance,armorDrops} from '../shared/armors.js';
 import {accessoryDropChance,accessoryDrops} from '../shared/accessories.js';
@@ -107,7 +108,12 @@ export function gainXp(p:Player,amount:number) {
   return p.level-previous;
 }
 
-export function loot(c:Class,spawn:number,random:()=>number,rank?:RegionalRank,world=false):Item|undefined {
+export function loot(c:Class,spawn:number,random:()=>number,rank?:RegionalRank,world=false):Item|undefined{
+  const item=rollEquipment(c,spawn,random,rank,world);
+  return item&&equivalentArtifact(item);
+}
+
+function rollEquipment(c:Class,spawn:number,random:()=>number,rank?:RegionalRank,world=false):Item|undefined {
   const definition=spawns[spawn];
   const source=definition.kind;
   const region=regions.find(r=>r.id===definition.region);
@@ -175,7 +181,7 @@ function bonusEquipmentLoot(
   const bonus=rank==='rare'?1.12:rank==='elite'?1.28:1;
   if(!candidates.length||random()>=chances[source]*bonus) return;
   const {gear}=candidates[Math.floor(random()*candidates.length)];
-  return {...gear,id:randomUUID(),origin:dungeonPool.length?'Masmorra · '+monster.name:monster.name};
+  return equivalentArtifact({...gear,id:randomUUID(),origin:dungeonPool.length?'Masmorra · '+monster.name:monster.name});
 }
 
 export const armorLoot=(c:Class,spawn:number,random:()=>number,dungeonComplete=false,rank?:RegionalRank)=>
@@ -430,7 +436,7 @@ const levels=gainXp(p,quest.xp);
     return result;
   }
   if(input.action==='buyPotion'||input.action==='purchase'||input.action==='sell'||input.action==='sellMaterial'||input.action==='sellBook'||input.action==='sellSupply'){
-    const gearPurchase=input.action==='purchase'&&shopGear.some(entry=>entry.gear.definition===input.id);
+    const gearPurchase=input.action==='purchase'&&Boolean(shopGearProduct(input.id));
     const equipmentTrade=gearPurchase||input.action==='sell';
     const stock:TradeStock=input.action==='sellBook'?'books':input.action==='sellMaterial'?'materials':
       input.action==='sellSupply'||input.action==='buyPotion'?'supplies':bookDefinition(input.id)?'books':
@@ -464,7 +470,7 @@ const levels=gainXp(p,quest.xp);
         creditItem(p,{kind:'stack',id:stack.id,quantity},now);
         result.events.push('Compra concluída · '+product.name+' ×'+quantity+'.');
       }else{
-        const product=shopGear.find(entry=>entry.gear.definition===id);
+        const product=shopGearProduct(id);
         insist(product,'Produto inválido.');
         const restriction=purchaseGearRestriction(p,product.gear);
         insist(!restriction,restriction);
@@ -530,7 +536,7 @@ const levels=gainXp(p,quest.xp);
     const item=p.items.find(i=>i.id===input.id);
     insist(item,'Equipamento incompatível.');
     const slot=input.slot===undefined?item.slot:input.slot;
-    insist(isEquipmentSlot(slot),'Espaço de equipamento inválido.');
+    insist(isActiveEquipmentSlot(slot),'Espaço de equipamento inválido.');
     const restriction=equipRestriction(p,item,slot);
     insist(!restriction,restriction);
     const equipped=equipmentAfterSwap(p,item,slot);
@@ -953,13 +959,16 @@ const levels=gainXp(p,quest.xp);
       expedition.gold+=gold;
     }
     const levels=gainXp(p,xp+(finish?.bonusXp??0));
-    const artifactDrop=(item:Item,unit:BattleEnemy)=>{
+    const artifactBonuses:Item[]=[];
+    const collectArtifactBonus=(item:Item,unit:BattleEnemy)=>{
       const enemy=battleEncounter(unit);
-      return replaceClothingDrop(item,enemy.level,enemy.category==='boss');
+      const extra=standardArtifactBonus(item,enemy.level,enemy.category==='boss');
+      if(extra) artifactBonuses.push(extra);
     };
     const drops=units.flatMap(unit=>{
       const item=loot(p.class,unit.spawn,random,unit.rank,!inDungeon||Boolean(expedition));
-      return item?[artifactDrop(item,unit)]:[];
+      if(item) collectArtifactBonus(item,unit);
+      return item?[item]:[];
     });
     const received=drops.filter(item=>award({kind:'equipment',item}));
     const potions=random()<smallHealthDropChance?1:0;
@@ -970,9 +979,9 @@ const levels=gainXp(p,quest.xp);
     ];
     for(const roll of extraRolls){
       for(const unit of units){
-        const rolled=roll(unit);
-        if(!rolled) continue;
-        const item=artifactDrop(rolled,unit);
+        const item=roll(unit);
+        if(!item) continue;
+        collectArtifactBonus(item,unit);
         if(award({kind:'equipment',item})) received.push(item);
         break;
       }
@@ -1002,9 +1011,10 @@ const levels=gainXp(p,quest.xp);
       const kills=units.filter(unit=>!spawns[unit.spawn].challenge&&!spawns[unit.spawn].regional&&spawns[unit.spawn].kind===quest.target).length;
       if(kills) questProgress=p.quest.kills=Math.min(quest.count,p.quest.kills+kills);
     }
+    for(const item of artifactBonuses) if(award({kind:'equipment',item})) received.push(item);
     let fusionMaterial:StackId|undefined;
     let runeCoins:number|undefined;
-    if(worldBoss&&fusionEnabled()&&artifactDropRate()>0){
+    if(worldBoss&&fusionEnabled()){
       if(m.level>=fusionBossRewards.lightLevel&&award({kind:'stack',id:fusionLight,quantity:1})) fusionMaterial=fusionLight;
       if(m.level>=fusionBossRewards.runeLevel&&Number.isSafeInteger((p.runeCoins??0)+1)){
         p.runeCoins=(p.runeCoins??0)+1;

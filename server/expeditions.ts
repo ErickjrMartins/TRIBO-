@@ -8,7 +8,7 @@ import {
 import {distance,stats,type Player,type Point} from '../shared/game.js';
 import {stackDefinition,stackQuantity,type RecoveryEntry,type StackId} from '../shared/inventory.js';
 import {challengeEquipment} from './challenge-loot.js';
-import {replaceClothingDrop} from './artifact-drops.js';
+import {standardArtifactBonus} from './artifact-drops.js';
 import {debitStack} from './inventory.js';
 import {insist} from './rules.js';
 
@@ -66,7 +66,11 @@ function openChest(p:Player,run:DungeonRun,random:()=>number,award:Award){
     const roll=random();
     if(roll<expeditionBalance.specialEquipment){
       const item=challengeEquipment(p.class,info.level,'miniboss',info.name,random,.30);
-      if(item) drops.push({kind:'equipment',item:replaceClothingDrop(item,info.level,false)});
+      if(item){
+        drops.push({kind:'equipment',item});
+        const bonus=standardArtifactBonus(item,info.level,false);
+        if(bonus) drops.push({kind:'equipment',item:bonus});
+      }
     }else if(roll<.82){
       const book=bookDrop(p.class,'elite',info.level,true,random);
       if(book) drops.push({kind:'stack',id:book.id,quantity:1});

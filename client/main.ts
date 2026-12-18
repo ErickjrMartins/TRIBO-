@@ -1,3 +1,4 @@
+import {isArtifactSlot} from '../shared/artifact-slots.js';
 import {artifactGrade,type FusionReceipt} from '../shared/artifact-fusion.js';
 import {openArtifactFusion,showFusionReceipt} from './artifact-fusion.js';
 import {artifactMaterials,artifactUtility} from '../shared/artifacts.js';
@@ -44,7 +45,7 @@ import {gems} from '../shared/gems.js';
 import {forgeImage} from './forge-images.js';
 import {purchaseSupplyRestriction,returnPoints,supplies,supplyId,supplyKeys,supplyRestriction,type Supply} from '../shared/consumables.js';
 import {supplyIcon} from './consumable-images.js';
-import {equippedSlot,equipmentAfterSwap,equipRestriction,isRingSlot,preferredSlot,ringSlots,type EquipmentSlot} from '../shared/equipment.js';
+import {equippedSlot,equipmentAfterSwap,equipRestriction,preferredSlot,type EquipmentSlot} from '../shared/equipment.js';
 import {championView,equipmentComparison} from './champion.js';
 import {atMerchant,canAddToBag,canSwapEquipment,equipmentKey,isFavorite,nextBagTier,recoveryKey,stackDefinition,stacks,stackQuantity,type StackId,type StackDefinition} from '../shared/inventory.js';
 import {backpackView} from './backpack.js';
@@ -553,7 +554,7 @@ function openBackpack(slot?:EquipmentSlot){
   if(p.xpVictories) active.push(text('small','Bônus de XP · '+p.xpVictories+' vitórias restantes'));
   const view=backpackView(p,{
     slot,
-    equipment:item=>itemDetails(item,slot?{slot,lockedSlot:true,back:()=>openBackpack(slot),onEquip:championPanel}:undefined),
+    equipment:item=>itemDetails(item,slot?{slot,back:()=>openBackpack(slot),onEquip:championPanel}:undefined),
     stack:stackDetails,stackIcon:inventoryStackIcon,
     recovery:recoveryBox,equipped:championPanel,expand:confirmBagExpansion,
   });
@@ -676,15 +677,15 @@ function recoveryBox(){
     'As recompensas ficam guardadas aqui até você ter espaço para recolher.':'Todas as recompensas foram recolhidas.'),
     grid,button('Voltar à mochila',inventory,'secondary')]);
 }
-type EquipmentDetailsOptions={slot?:EquipmentSlot;lockedSlot?:boolean;back?:()=>void;onEquip?:()=>void;shop?:()=>void};
+type EquipmentDetailsOptions={slot?:EquipmentSlot;back?:()=>void;onEquip?:()=>void;shop?:()=>void};
 function equipmentType(item:Pick<Item,'definition'|'slot'|'twoHanded'>){
   const definition=weaponDefinition(item.definition);
   if(!definition) return item.slot;
   const hands=item.slot==='Arma principal'?(item.twoHanded?' · Duas mãos':' · Uma mão'):'';
   return weaponTypes[definition.type]+' · '+item.slot+hands;
 }
-function armorSetDetails(p:Player,item:Pick<Item,'definition'>){
-  const definition=armorDefinition(item.definition);
+function armorSetDetails(p:Player,item:Pick<Item,'definition'|'legacyEquipment'>){
+  const definition=armorDefinition(item.legacyEquipment?.definition??item.definition);
   if(!definition) return [];
   const count=equippedSetCount(p,definition.setId);
   return [text('p','Conjunto '+definition.setName+' · '+count+(count===1?' peça equipada':' peças equipadas'),'equipment-set')];
@@ -704,13 +705,6 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
       if(action.disabled) notes.push(text('small','Libere um espaço na mochila para desequipar.'));
       actions.push(action,button('Trocar equipamento',()=>openBackpack(worn),'secondary'));
     }else{
-      if(!options.lockedSlot&&isRingSlot(item.slot)){
-        const choose=document.createElement('select');
-        choose.setAttribute('aria-label','Espaço do anel');
-        for(const ring of ringSlots) choose.add(new Option(ring,ring,ring===slot,ring===slot));
-        choose.onchange=()=>itemDetails(item,{...options,slot:choose.value as EquipmentSlot});
-        notes.push(choose);
-      }
       notes.push(equipmentComparison(p,item,slot));
       const restriction=equipRestriction(p,item,slot);
       if(restriction) notes.push(text('small',restriction));
@@ -740,7 +734,7 @@ function itemDetails(item:Item,options:EquipmentDetailsOptions={}){
   const utility=item.artifact?artifactUtility(item,p.class):'';
   show(itemName(item),[icon,text('p',item.description??'Equipamento para '+slot.toLowerCase()+'. Seus bônus são aplicados enquanto estiver equipado.'),
     itemLevel,
-    ...(item.artifact?[text('p','Artefato · '+slot+' · Grau '+artifactGrade(item.artifact.tier))]:[]),
+    ...(item.artifact?[text('p','Artefato · '+slot+(item.legacyEquipment?' · Acervo':' · Grau '+artifactGrade(item.artifact.tier)))]:[]),
     ...(utility?[text('small',utility)]:[]),
     text('p','Classe: '+(item.class?classes[item.class].name:'Todas')+' · Quantidade: 1'),
     ...(weaponDefinition(item.definition)||armorDefinition(item.definition)?[text('p',equipmentType(item))]:[]),
@@ -896,7 +890,7 @@ function forgeItemHeader(item:Item){
   const image=equipmentIcon(item);
   image.classList.add('bag-preview');
   const level=text('p',' · Aprimoramento atual +'+upgradeLevel(item));
-  level.prepend(rarityBadge(item.rarity));
+  level.prepend(rarityBadge(item.rarity,true,item.artifact?.rarityId));
   return [image,level];
 }
 
@@ -974,14 +968,37 @@ function socketDetails(id:string,back:()=>void,key?:SocketGem){
   button('Voltar às pedras',reopen,'secondary')]);
 }
 
-function shop(title:string,backToForge?:()=>void,npc?:{stock:'all'|'supplies'|'books';back:()=>void}){
+const shopSections=['Armas','Artefatos','Poções','Materiais','Skins','Kits','Moedas Rúnicas'] as const;
+type ShopSection=typeof shopSections[number]|'Livros de habilidades';
+type ShopNpc={stock:'all'|'supplies'|'books';back:()=>void};
+
+function shop(title:string,backToForge?:()=>void,npc?:ShopNpc,
+  section:ShopSection=npc?.stock==='books'?'Livros de habilidades':npc?.stock==='supplies'?'Poções':'Armas'){
   const p=save!.state;
-  const reopen=()=>shop(title,backToForge,npc);
-  const sellsGear=!npc||npc.stock==='all';
-  const sellsSupplies=!npc||npc.stock!=='books';
-  const sellsBooks=!npc||npc.stock!=='supplies';
+  const select=(destination:ShopSection)=>shop(title,backToForge,npc,destination);
+  const reopen=()=>select(section);
+  const sellsGear=section==='Armas'||section==='Artefatos';
+  const sellsSupplies=section==='Poções';
+  const sellsBooks=section==='Livros de habilidades';
+  const sellsMaterials=section==='Materiais';
+  const currentGear=(item:Pick<Item,'slot'>)=>isArtifactSlot(item.slot)===(section==='Artefatos');
+  const content=text('div','','shop-section');
+  content.dataset.shopSection=section;
+  const general=!npc||npc.stock==='all';
+  if(general){
+    const tabs=text('nav','','shop-tabs');
+    tabs.setAttribute('aria-label','Categorias da loja');
+    const visible=backToForge?shopSections.slice(0,2):shopSections;
+    for(const label of visible){
+      const tab=button(label,()=>select(label),'secondary');
+      tab.setAttribute('aria-pressed',String(section===label));
+      tabs.append(tab);
+    }
+    content.append(tabs);
+  }
+  if(sellsBooks) content.append(text('h3','Livros de habilidades'));
   const products=text('div','','inventory-grid');
-  for(const key of backToForge||!sellsSupplies?[]:supplyKeys){
+  if(sellsSupplies) for(const key of supplyKeys){
     if(key==='arcane'&&p.class!=='mago') continue;
     const {name,cost,level,rarity}=supplies[key];
     const card=button(name,()=>purchaseSupplyDetails(key,reopen),'inventory-item');
@@ -991,21 +1008,22 @@ function shop(title:string,backToForge?:()=>void,npc?:{stock:'all'|'supplies'|'b
     if(p.level<level) card.append(text('small','Libera no Nv. '+level));
     products.append(card);
   }
-  for(const {gear,cost} of (sellsGear?shopGear:[]).filter(entry=>!entry.gear.class||entry.gear.class===p.class)){
+  if(sellsGear) for(const {gear,cost} of shopGear){
+    if(!currentGear(gear)||gear.class&&gear.class!==p.class) continue;
     const equipped=p.items.some(item=>item.definition===gear.definition&&equippedSlot(p.equipped,item));
     const restriction=purchaseGearRestriction(p,gear);
     const card=button(gear.name,()=>purchaseDetails(gear,cost,equipped,reopen),'inventory-item');
-    applyRarity(card,gear.rarity);
+    applyRarity(card,gear.rarity,gear.artifact?.rarityId);
     card.prepend(equipmentIcon(gear));
     const level=text('small',' · Nv. '+gear.level);
-    level.prepend(rarityBadge(gear.rarity));
+    level.prepend(rarityBadge(gear.rarity,true,gear.artifact?.rarityId));
     card.append(level,text('small',cost+' ouro'));
     if(equipped) card.append(text('small','Equipado','equipped-badge'));
     if(restriction) card.append(text('small','Libera no Nv. '+gear.level));
     products.append(card);
   }
-  const booksForPurchase=text('div','','inventory-grid');
-  for(const book of (sellsBooks?books:[]).filter(item=>item.sources.includes('merchant')&&bookSkill(item).role===p.class)){
+  if(sellsBooks) for(const book of books){
+    if(!book.sources.includes('merchant')||bookSkill(book).role!==p.class) continue;
     const details=button(book.name,()=>{
       const current=save!.state;
       const buy=button('Comprar · '+book.cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
@@ -1015,32 +1033,26 @@ function shop(title:string,backToForge?:()=>void,npc?:{stock:'all'|'supplies'|'b
     applyRarity(details,book.rarity);
     details.prepend(bookIcon(book.image));
     details.append(rarityBadge(book.rarity),text('small','Nv. '+bookSkill(book).level+' · '+book.cost+' ouro'));
-    booksForPurchase.append(details);
+    products.append(details);
   }
-  const grid=text('div','','inventory-grid');
-  for(const item of (sellsGear?p.items:[]).filter(item=>gearResale(item)>0||equippedSlot(p.equipped,item))){
+  if(products.childElementCount) content.append(text('h3','Comprar'),products);
+
+  const sales=text('div','','inventory-grid');
+  if(sellsGear) for(const item of p.items){
     const equipped=equippedSlot(p.equipped,item);
+    if(!currentGear(item)||!equipped&&gearResale(item)<=0) continue;
     const details=button(itemName(item),()=>itemDetails(item,{shop:reopen,back:reopen}),'inventory-item');
-    applyRarity(details,item.rarity);
+    applyRarity(details,item.rarity,item.artifact?.rarityId);
     details.prepend(equipmentIcon(item));
     const level=text('small',' · Nv. '+item.level);
-    level.prepend(rarityBadge(item.rarity));
+    level.prepend(rarityBadge(item.rarity,true,item.artifact?.rarityId));
     details.append(level);
     details.append(equipped?text('small','Equipado','equipped-badge'):text('small',gearResale(item)+' ouro'));
     if(isFavorite(p,equipmentKey(item))) details.append(text('small','Favorito','equipped-badge'));
-    grid.append(details);
+    sales.append(details);
   }
-  if(backToForge){
-    show(title,[text('h3','Comprar'),products,
-      text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.'),
-      button('Voltar ao ferreiro',backToForge,'secondary')],'Fechar',p.gold);
-    return;
-  }
-  const materialsForSale=text('div','','inventory-grid');
-  const booksForSale=text('div','','inventory-grid');
-  const suppliesForSale=text('div','','inventory-grid');
   for(const stack of stacks){
-    if(!(stack.kind==='supply'?sellsSupplies:stack.kind==='book'?sellsBooks:sellsGear)) continue;
+    if(!(stack.kind==='supply'?sellsSupplies:stack.kind==='book'?sellsBooks:sellsMaterials)) continue;
     const quantity=stackQuantity(p,stack);
     const product=stack.kind==='book'?stack.book:stack.kind==='supply'?supplies[stack.key]:stack.upgrade;
     if(!product||quantity<=0) continue;
@@ -1049,14 +1061,15 @@ function shop(title:string,backToForge?:()=>void,npc?:{stock:'all'|'supplies'|'b
     details.prepend(inventoryStackIcon(stack));
     details.append(rarityBadge(product.rarity),text('small',product.price+' ouro por unidade'));
     if(isFavorite(p,stack.id)) details.append(text('small','Favorito','equipped-badge'));
-    (stack.kind==='book'?booksForSale:stack.kind==='supply'?suppliesForSale:materialsForSale).append(details);
+    sales.append(details);
   }
-  show(title,[...(products.childElementCount?[text('h3','Comprar'),products]:[]),
-    ...(sellsBooks?[text('h3','Comprar livros'),booksForPurchase]:[]),
-    ...(sellsGear?[text('h3','Vender equipamento'),grid.childElementCount?grid:text('p','Nenhum equipamento disponível para venda.')]:[]),
-    ...(suppliesForSale.childElementCount?[text('h3','Vender consumíveis'),suppliesForSale]:[]),
-    ...(booksForSale.childElementCount?[text('h3','Vender livros'),booksForSale]:[]),
-    ...(materialsForSale.childElementCount?[text('h3','Vender materiais'),materialsForSale]:[]),
+  if(sales.childElementCount) content.append(text('h3','Vender'),sales);
+  if(!products.childElementCount&&!sales.childElementCount) content.append(text('p','Nenhum produto disponível em '+section+'.'));
+  if(general&&!backToForge&&!sellsBooks){
+    content.append(button('Livros de habilidades',()=>select('Livros de habilidades'),'secondary'));
+  }
+  show(title,[content,
+    ...(backToForge?[button('Voltar ao ferreiro',backToForge,'secondary')]:[]),
     ...(npc?[button('Voltar à conversa',npc.back,'secondary')]:[])],'Fechar',p.gold,p.potions);
 }
 
@@ -1116,7 +1129,7 @@ function purchaseDetails(gear:Omit<Item,'id'|'origin'>,cost:number,equipped:bool
   const icon=equipmentIcon(gear);
   icon.classList.add('bag-preview');
   const level=text('p',' · '+[equipmentType(gear),'Nv. '+gear.level,...(equipped?['Equipado']:[])].join(' · '));
-  level.prepend(rarityBadge(gear.rarity));
+  level.prepend(rarityBadge(gear.rarity,true,gear.artifact?.rarityId));
   const notes:HTMLElement[]=[
     ...(gear.description?[text('p',gear.description)]:[]),level,
     text('p','Classe: '+(gear.class?classes[gear.class].name:'Todas')+' · Venda: '+gear.price+' ouro'),
@@ -1138,7 +1151,7 @@ function championPanel(){
   const xp=p.level<50?meter('XP',p.xp,xpRequired(p.level),'xp'):text('small','Nível máximo');
   const skills=button('Habilidades',openSkillTree,'secondary');
   const view=championView(p,xp,skills,(slot,item)=>{
-    if(item) itemDetails(item,{slot,lockedSlot:true,back:championPanel});
+    if(item) itemDetails(item,{slot,back:championPanel});
     else openBackpack(slot);
   });
   show('Campeão',[view]);

@@ -1,3 +1,5 @@
+import {artifactCatalog,artifactDefinition} from './artifacts.js';
+import {equivalentArtifact,equivalentDefinition,isRetiredEquipmentSlot} from './equipment-cutover.js';
 import {economy,merchantCost} from './economy.js';
 import {accuracyStat,evasionStat,magicSkillStat,type Item,type Player} from './game.js';
 import {catalogDefinition,equipmentCatalog} from './catalog.js';
@@ -30,7 +32,7 @@ export {supplies,type Supply} from './consumables.js';
 const equipment=(definition:string,name:string,slot:Item['slot'],level:number,stat:number,bonus:number,cost:number,rarity:string,modifiers?:Item['modifiers'])=>({
   cost,gear:{definition,name,slot,level,stat,bonus,rarity,modifiers,price:Math.floor(cost/2)} as Gear,
 });
-export const shopGear=[
+export const legacyShopGear=[
   ...staffs,
   ...legendaryStaffs,
   equipment('robe-traveler','Veste do Viajante','Capa',1,5,5,28,'Incomum'),
@@ -51,13 +53,24 @@ export const shopGear=[
   const price=Math.min(product.gear.price,Math.floor(cost*economy.merchant.gearResale));
   return {...product,cost,gear:{...product.gear,price}};
 });
-const marketValues=new Map(shopGear.map(product=>[product.gear.definition,product.gear.price]));
+export const shopGear: {gear:Gear;cost:number}[]=[
+  ...legacyShopGear.map(({gear,cost})=>({gear:equivalentArtifact(gear),cost})),
+  ...artifactCatalog.filter(({gear})=>gear.artifact.tier>=1&&gear.artifact.tier<=3)
+    .map(({gear})=>({gear,cost:gear.price*2})),
+];
+export function shopGearProduct(id:unknown){
+  const product=shopGear.find(entry=>entry.gear.definition===id);
+  if(product||typeof id!=='string') return product;
+  const archived=legacyShopGear.find(entry=>entry.gear.definition===id&&isRetiredEquipmentSlot(entry.gear.slot));
+  return archived&&shopGear.find(entry=>entry.gear.definition===equivalentDefinition(id));
+}
+const marketValues=new Map([...legacyShopGear,...shopGear].map(product=>[product.gear.definition,product.gear.price]));
 export function gearResale(item:Pick<Item,'definition'|'price'>){
   return Math.max(0,Math.min(item.price,marketValues.get(item.definition)??item.price));
 }
 
 export function purchaseGearRestriction(p:Player,gear:Gear){
   if(gear.class&&p.class!==gear.class) return 'Equipamento incompatível com a classe.';
-  if(catalogDefinition(gear.definition)&&p.level<gear.level) return 'Disponível para compra no nível '+gear.level+'.';
+  if((gear.artifact||artifactDefinition(gear.definition)||catalogDefinition(gear.definition))&&p.level<gear.level) return 'Disponível para compra no nível '+gear.level+'.';
   return '';
 }

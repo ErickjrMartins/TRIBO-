@@ -307,10 +307,8 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 .champion-identity strong{color:#ffe5ac}
 .champion-identity .meter{grid-column:1/-1}
 .paper-doll{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);
-  grid-template-rows:repeat(5,minmax(51px,auto));
-  grid-template-areas:"ring1 head ring2" "arms avatar cape" "gloves avatar weapon"
-    "chest avatar offhand" "legs boots amulet";
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(100px,auto) auto;
+  grid-template-areas:"avatar avatar" "weapon offhand";
   gap:4px;padding:6px;background:radial-gradient(ellipse at 50% 46%,#3b3930,#1c1c20 74%);
   border:1px solid #c09551;border-radius:7px;
 }
@@ -343,12 +341,6 @@ body.in-world header .orientation-toggle{width:44px;min-width:44px;padding:0}
 .comparison-neutral{color:#b5b7af}
 [data-layout=landscape] #game #modal:has(.champion-view){width:min(94vw,55rem);padding:0}
 [data-layout=landscape] .champion-body{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
-[data-layout=landscape] .paper-doll{
-  grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.35fr) repeat(2,minmax(0,1fr));
-  grid-template-rows:repeat(4,minmax(44px,auto));
-  grid-template-areas:"ring1 head avatar ring2 cape" "arms arms avatar weapon weapon"
-    "gloves chest avatar offhand offhand" "legs boots avatar amulet amulet";
-}
 @media(max-height:480px){
   [data-layout=landscape] .paper-doll-art{max-height:138px}
   [data-layout=landscape] #game #modal:has(.champion-view){max-height:min(97dvh,calc(100cqh - 8px))}
@@ -794,3 +786,11 @@ body.in-login .orientation-toggle{display:none}
     100%{transform:scale(1);box-shadow:0 0 10px 0 #f0c16b33}
   }
 }
+
+.shop-section{min-width:0}
+.shop-tabs{
+  position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));
+  gap:5px;padding:3px 0 7px;background:#202a23;
+}
+#modal .shop-tabs button{width:100%;min-width:0;min-height:44px;margin:0;padding:4px;font-size:.78rem}
+#modal .shop-tabs [aria-pressed=true]{background:#554630;border-color:#deb76f;color:#ffedc3}
