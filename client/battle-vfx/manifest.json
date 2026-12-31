@@ -1,0 +1,725 @@
+{
+  "schema": 1,
+  "studio": {
+    "repository": "ErickjrMartins/TRIBO-VFX-STUDIO",
+    "branch": "studio-effects",
+    "snapshot": "8469d5dab49ecfa78ac2f4b2144190cda62e5b5c",
+    "main": "dcc797344946513e48b0f70cf70ab779fdd734d5"
+  },
+  "versions": [
+    {
+      "effectId": "local-08d69d4c-425f-434e-a3a7-ecba11aa6a18",
+      "name": "Chuva de Meteoros · restaurado",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "unbound",
+      "originCommit": "091541e55e00f2521e6a1db34ddec123d5edbf0d",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/config.json",
+        "module": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/effect.ts",
+        "metadata": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "local-de13abb5-e8b1-4313-b635-91c481dbccdc",
+      "name": "Ira de Thor",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "unbound",
+      "originCommit": "3e5d59988ce90c5cfd5858e7667ca0b67374e7ba",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/config.json",
+        "module": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/effect.ts",
+        "metadata": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "local-def0747c-c205-4fe8-9f46-a44487ce81f0",
+      "name": "Experimento de sincronização 04.2",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 1,
+      "approved": false,
+      "status": "under-development",
+      "originCommit": "24104819f86b92beffdbc79a045618e50ab29d17",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-def0747c-c205-4fe8-9f46-a44487ce81f0/v001/config.json",
+        "module": "effects/mago/local-def0747c-c205-4fe8-9f46-a44487ce81f0/v001/effect.ts",
+        "metadata": "effects/mago/local-def0747c-c205-4fe8-9f46-a44487ce81f0/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "local-def0747c-c205-4fe8-9f46-a44487ce81f0",
+      "name": "Experimento de sincronização 04.2",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 2,
+      "approved": false,
+      "status": "under-development",
+      "originCommit": "b9e11148ed4c63d269c037a99f50abf06a9550aa",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-def0747c-c205-4fe8-9f46-a44487ce81f0/v002/config.json",
+        "module": "effects/mago/local-def0747c-c205-4fe8-9f46-a44487ce81f0/v002/effect.ts",
+        "metadata": "effects/mago/local-def0747c-c205-4fe8-9f46-a44487ce81f0/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "local-mago-nevasca",
+      "name": "Nevasca",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "unbound",
+      "originCommit": "12cea0efa7efa5192b6e9cb191a74b49eeba8016",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-mago-nevasca/v001/config.json",
+        "module": "effects/mago/local-mago-nevasca/v001/effect.ts",
+        "metadata": "effects/mago/local-mago-nevasca/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "local-mago-tempestade-eletrica",
+      "name": "Tempestade Elétrica",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "unbound",
+      "originCommit": "ba2fffba2cf81e8865fa2b1fe9df95c6098ac9cf",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-mago-tempestade-eletrica/v001/config.json",
+        "module": "effects/mago/local-mago-tempestade-eletrica/v001/effect.ts",
+        "metadata": "effects/mago/local-mago-tempestade-eletrica/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "local-mago-tempestade-gelo",
+      "name": "Tempestade de Gelo",
+      "champion": "mago",
+      "gameSkillId": null,
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "unbound",
+      "originCommit": "8238519e3a8f70321dc6290acc7c0b9f43ce3f4d",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/local-mago-tempestade-gelo/v001/config.json",
+        "module": "effects/mago/local-mago-tempestade-gelo/v001/effect.ts",
+        "metadata": "effects/mago/local-mago-tempestade-gelo/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "mago:bola_fogo",
+      "name": "Bola de Fogo",
+      "champion": "mago",
+      "gameSkillId": "mago:bola_fogo",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "4716021530f3fa3497fbe47f81816d56eb119ba4",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Abola_fogo/v001/config.json",
+        "module": "effects/mago/mago%3Abola_fogo/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Abola_fogo/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "mago:escudo_magico",
+      "name": "Escudo Mágico",
+      "champion": "mago",
+      "gameSkillId": "mago:escudo_magico",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "c3195db11377463a769a1bbecbb0a113fcf6b177",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Aescudo_magico/v001/config.json",
+        "module": "effects/mago/mago%3Aescudo_magico/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Aescudo_magico/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "mago:explosao_arcana",
+      "name": "Ira dos Deuses",
+      "champion": "mago",
+      "gameSkillId": "mago:explosao_arcana",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "66f503a3918285c8c420bcc38fc062900da4421c",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Aexplosao_arcana/v001/config.json",
+        "module": "effects/mago/mago%3Aexplosao_arcana/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Aexplosao_arcana/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "mago:explosao_arcana@activation",
+      "name": "Ativação da Fúria",
+      "champion": "mago",
+      "gameSkillId": "mago:explosao_arcana",
+      "phase": "activation",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "e52a548d4782f25f256992811141387b7ecaee6a",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Aexplosao_arcana%40activation/v001/config.json",
+        "module": "effects/mago/mago%3Aexplosao_arcana%40activation/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Aexplosao_arcana%40activation/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "mago:explosao_arcana@activation",
+      "name": "Ativação da Fúria",
+      "champion": "mago",
+      "gameSkillId": "mago:explosao_arcana",
+      "phase": "activation",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "64c5444cc0107cd519b0f99fd60e37bb7dcc44b6",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/config.json",
+        "module": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/effect.ts",
+        "metadata": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:ataque_sangrento",
+      "name": "Ataque Sangrento",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:ataque_sangrento",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "5cae8a732b367fb07c77de28dd667ba1b85544a7",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aataque_sangrento/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aataque_sangrento/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aataque_sangrento/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:ataque_sangrento",
+      "name": "Ataque Sangrento",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:ataque_sangrento",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "4dc62a7d9803ac9be1e4f0cccf9ace81a9ca7a7a",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:attack",
+      "name": "Ataque",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:attack",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "1b3a21608999daf908c484a29d50887c8d375dfd",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aattack/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aattack/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aattack/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:furia_guerreiro",
+      "name": "Fúria do Guerreiro",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:furia_guerreiro",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "e26b43c73e066d5f8804ff731f10bcf45347f711",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:golpe_devastador",
+      "name": "Golpe Devastador",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:golpe_devastador",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "562dd5f6e9b0f818d916bbab9f93934f16ec29c3",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Agolpe_devastador/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Agolpe_devastador/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Agolpe_devastador/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:golpe_devastador",
+      "name": "Golpe Devastador",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:golpe_devastador",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "fcf142ba07b978b8253dfb23c821cec6fee186d1",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/config.json",
+        "module": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:golpe_giratorio",
+      "name": "Golpe Giratório",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:golpe_giratorio",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "rules-conflict",
+      "originCommit": "1ae68e522005ca7c2af05752f43ded56307b4ee6",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/config.json",
+        "module": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:golpe_poderoso",
+      "name": "Golpe Poderoso",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:golpe_poderoso",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "9947fad72cd8c65ff88b37238ee6d84b2f81dabf",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Agolpe_poderoso/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Agolpe_poderoso/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Agolpe_poderoso/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:impacto_escudo",
+      "name": "Impacto de Escudo",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:impacto_escudo",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "2b50c0246944f525605dafc8d243f6632e9d19e7",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:impacto_escudo",
+      "name": "Impacto de Escudo",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:impacto_escudo",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "5be85bda0d872ba8433e667c2b34b52b93504dbc",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:postura_defensiva",
+      "name": "Postura Defensiva",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:postura_defensiva",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "c8056e236b604f6f10dd04b62aec77e52123039c",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:special",
+      "name": "Espada da Justiça",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:special",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "877fc2f555131fdfbd43def248cbc7b4a1b0c074",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aspecial/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aspecial/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aspecial/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:special",
+      "name": "Espada da Justiça",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:special",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "089eba7f3b0c38395f4f25ad28685d11f54878e5",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aspecial/v002/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aspecial/v002/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aspecial/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "guerreiro:special@activation",
+      "name": "Ativação da Fúria",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:special",
+      "phase": "activation",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "0b5dd8b8e14ecac9abbb9c2f7716044c657bb23b",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:attack",
+      "name": "Ataque",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:attack",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "354f9fd798b1c27b5df2cac133bccaf60184567c",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aattack/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aattack/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aattack/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:chuva_flechas",
+      "name": "Chuva de Flechas",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:chuva_flechas",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "aa634d83635eca5f68f1ca7186c5e2668c531584",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:disparo_fatal",
+      "name": "Disparo Fatal",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:disparo_fatal",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "1ceaa07b9e5692cca7a1863c7e5b27ebd9a0e2ac",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:flecha_congelante",
+      "name": "Flecha Congelante",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:flecha_congelante",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "073596ebd06b7e88110b960e4e70d15bc5d495da",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:flecha_flamejante",
+      "name": "Flecha Flamejante",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:flecha_flamejante",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "a9aae05bab2765ba0cfe847e2e10cd4411860d85",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:flecha_venenosa",
+      "name": "Flecha Venenosa",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:flecha_venenosa",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "308827debec0575051ced2f74849aea243998b76",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:flecha_venenosa",
+      "name": "Flecha Venenosa",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:flecha_venenosa",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "2928fb830c723313c13e6bd3977b36a1af164efc",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:special",
+      "name": "Chuva Mortal",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:special",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "0b60e0ba1f4672c9726c7c0897ae39f56ea03d2d",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aspecial/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aspecial/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aspecial/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:special",
+      "name": "Chuva Mortal",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:special",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "24f0c054bce6d5f04892a1c6685a88e14f0feedc",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aspecial/v002/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aspecial/v002/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aspecial/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:special@activation",
+      "name": "Ativação da Fúria",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:special",
+      "phase": "activation",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "8469d5dab49ecfa78ac2f4b2144190cda62e5b5c",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:tiro_duplo",
+      "name": "Tiro Duplo",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:tiro_duplo",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "676302c64cf7928c3fb3c7378664f1649c9ac232",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Atiro_duplo/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Atiro_duplo/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Atiro_duplo/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:tiro_duplo",
+      "name": "Tiro Duplo",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:tiro_duplo",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "9e2bed577ef9c15f2c6aad0a8bfb161071bf066b",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Atiro_duplo/v002/config.json",
+        "module": "effects/arqueiro/arqueiro%3Atiro_duplo/v002/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Atiro_duplo/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:tiro_perfurante",
+      "name": "Tiro Perfurante",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:tiro_perfurante",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "811646edb53f63fcbb62af5caec4967251d3fe28",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Atiro_perfurante/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Atiro_perfurante/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Atiro_perfurante/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:tiro_perfurante",
+      "name": "Tiro Perfurante",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:tiro_perfurante",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "f8f828d9077bf5e9db71e25d96ac3631bc6d002f",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/config.json",
+        "module": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:tiro_preciso",
+      "name": "Tiro Preciso",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:tiro_preciso",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "historical",
+      "originCommit": "b9f2cd81f78dc1f267780b47c219f912c018b66c",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Atiro_preciso/v001/config.json",
+        "module": "effects/arqueiro/arqueiro%3Atiro_preciso/v001/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Atiro_preciso/v001/metadata.json"
+      }
+    },
+    {
+      "effectId": "arqueiro:tiro_preciso",
+      "name": "Tiro Preciso",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:tiro_preciso",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "adapter-required",
+      "originCommit": "d8369e7858f8fe3d8a376770bd9f29b23b5e1437",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/config.json",
+        "module": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/metadata.json"
+      }
+    }
+  ]
+}
