@@ -8,11 +8,14 @@ import {skillsFor} from '../shared/skills.js';
 const url=process.env.TRIBO_MAGE_AREA_URL;
 const database=process.env.TRIBO_MAGE_AREA_DB;
 test('área do Mago e da Maga destaca apenas alvos vivos e resolve a mesma ação por toque e mouse',
-  {skip:!url||!database,timeout:60_000},async()=>{
+  {skip:!url||!database,timeout:90_000},async()=>{
     const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
     try{
-      for(const female of [false,true]){
-        const page=await browser.newPage(female?devices['Pixel 7']:devices['Desktop Chrome']);
+      for(const {profile,female} of [
+        {profile:'Desktop Chrome',female:false},{profile:'Pixel 7',female:true},
+        {profile:'Pixel 7 landscape',female:true},
+      ]){
+        const page=await browser.newPage(devices[profile]);
         try{
           const post=async(route:string,data:object,token?:string)=>{
             const response=await page.request.post(url+'/api/'+route,{data,headers:token?{Authorization:'Bearer '+token}:undefined});
@@ -60,6 +63,14 @@ test('área do Mago e da Maga destaca apenas alvos vivos e resolve a mesma açã
             await arena.getByText('Alvos: 3 · Efeito visual provisório').waitFor();
             assert.equal(await arena.locator('.foe.area-eligible:not(.defeated)').count(),3);
             assert.equal(await arena.locator('.foe.area-eligible.defeated').count(),0);
+            if(!female){
+              await arena.getByRole('button',{name:'Cancelar',exact:true}).click();
+              assert.equal(await arena.locator('.area-eligible').count(),0);
+              const saved=await page.request.get(url+'/api/player',{headers:{Authorization:'Bearer '+token}});
+              assert.equal((await saved.json()).save.state.mp,state.mp);
+              await open.click();
+              await select.click();
+            }
             const response=page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&
               response.request().postDataJSON().skill===ability.index);
             if(female) await cast.tap();

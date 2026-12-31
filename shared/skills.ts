@@ -19,7 +19,7 @@ export type SkillDefinition={
 };
 type Spec=readonly [file:string,name:string,description:string,cost:number,multiplier:number,hits?:number,effect?:TechniqueEffect,area?:MageArea];
 export const skillLevels=[1,5,10,15,20,25,35,45] as const;
-// Initial VFX-I.02.1 tuning for review. Existing skill indices and ranks stay stable.
+// Initial tuning approved for VFX-I.02.1. Existing skill indices and ranks stay stable.
 const mageAreaBalance={
   chuva_meteoros:{level:25,cost:48,multiplier:1.45,element:'fire',icon:'meteoro',effect:{kind:'burn',turns:3,chance:.35}},
   nevasca:{level:30,cost:42,multiplier:1.25,element:'ice',icon:'tempestade_gelo',effect:{kind:'freeze',chance:.20}},
