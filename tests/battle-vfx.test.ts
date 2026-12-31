@@ -31,7 +31,7 @@ test('o manifesto fixa versões aprovadas e associa somente IDs reais do combate
     selected.add(binding);
   }
   assert.equal(selected.size,30);
-  assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,24);
+  assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,29);
 });
 
 test('o carregador usa somente o adaptador local aprovado no modo de desenvolvimento',async()=>{

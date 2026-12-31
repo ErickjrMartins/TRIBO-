@@ -21,22 +21,24 @@ export const bookChances={common:.10,elite:.22,boss:.30,dungeon:.52} as const;
 
 const titles:Record<Class,readonly string[]>={
   guerreiro:['do Golpe Giratório','do Ataque Sangrento','da Fúria do Guerreiro','da Postura Defensiva','do Golpe Devastador'],
-  mago:['do Raio Elétrico','do Meteoro','do Escudo Mágico','da Drenagem de Vida','da Tempestade de Gelo'],
+  mago:['do Raio Elétrico','do Meteoro','do Escudo Mágico','da Drenagem de Vida','da Tempestade de Gelo',
+    'da Chuva de Meteoros','da Nevasca','da Tempestade Elétrica','da Ira de Thor'],
   arqueiro:['da Flecha Flamejante','da Flecha Congelante','da Chuva de Flechas','do Tiro Perfurante','do Disparo Fatal'],
 };
 export type SkillBook={
-  id:BookId;name:string;description:string;skillId:string;rarity:Rarity;cost:number;price:number;
+  id:BookId;name:string;description:string;skillId:string;rarity:Rarity;cost?:number;price?:number;
   sources:readonly (keyof typeof bookSources)[];questRegionLevel?:number;image:string;
   category:'books';
 };
 export const books:readonly SkillBook[]=Object.values(skillsFor).flatMap(classSkills=>
   classSkills.filter(skill=>skill.mode==='book').map((skill,index)=>{
-    const tier=tiers[index];
+    const tier=tiers[index] as typeof tiers[number]|undefined;
     return {
       id:`book:${skill.id}`,name:'Livro '+titles[skill.role][index],skillId:skill.id,category:'books',
       description:'Ensina uma habilidade permanentemente e consome uma unidade.',
-      rarity:tier.rarity,cost:tier.cost,price:Math.floor(tier.cost/2),sources:[...tier.sources,'master'],
-      questRegionLevel:'quest' in tier?tier.quest:undefined,
+      rarity:tier?.rarity??'Raro',
+      ...(tier?{cost:tier.cost,price:Math.floor(tier.cost/2),sources:[...tier.sources,'master'] as const,
+        questRegionLevel:'quest' in tier?tier.quest:undefined}:{sources:[]}),
       image:skill.icon.replace('/','/livro_'),
     };
   }),

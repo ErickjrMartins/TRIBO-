@@ -12,7 +12,7 @@ import {activeSkills,knowsSkill,migrateLearnedSkills,skillsFor} from '../shared/
 
 function verifyImages(folder:string,expected:string[]){
   const root=new URL('../client/'+folder+'/',import.meta.url);
-  assert.deepEqual(readdirSync(root,{recursive:true,encoding:'utf8'}).filter(name=>name.endsWith('.png')).sort(),expected.sort());
+  assert.deepEqual(readdirSync(root,{recursive:true,encoding:'utf8'}).filter(name=>name.endsWith('.png')).sort(),[...new Set(expected)].sort());
   for(const src of expected){
     const png=readFileSync(new URL(src,root));
     assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a',src);
@@ -20,16 +20,16 @@ function verifyImages(folder:string,expected:string[]){
   }
 }
 
-test('catálogo registra 15 livros, 24 habilidades e todos os PNGs nos caminhos originais',()=>{
-  assert.equal(books.length,15);
-  assert.equal(new Set(books.map(book=>book.id)).size,15);
+test('catálogo registra os 15 livros originais e quatro novos sem alterar os índices antigos',()=>{
+  assert.equal(books.length,19);
+  assert.equal(new Set(books.map(book=>book.id)).size,19);
   verifyImages('book-art',books.map(book=>book.image));
   const techniques=Object.values(skillsFor).flat();
-  assert.equal(techniques.length,24);
-  assert.equal(new Set(techniques.map(skill=>skill.id)).size,24);
+  assert.equal(techniques.length,28);
+  assert.equal(new Set(techniques.map(skill=>skill.id)).size,28);
   verifyImages('skill-art',techniques.map(skill=>skill.icon));
   for(const skills of Object.values(skillsFor)){
-    assert.deepEqual(skills.map(skill=>skill.level),[1,5,10,15,20,25,35,45]);
+    assert.deepEqual(skills.slice(0,8).map(skill=>skill.level),[1,5,10,15,20,25,35,45]);
     assert.ok(skills.slice(0,3).every(skill=>!bookForSkill(skill.id)));
     for(const skill of skills.slice(3)){
       const book=bookForSkill(skill.id)!;
@@ -84,6 +84,7 @@ test('mercador vende livros da classe, recompra repetidos e protege favoritos',(
   apply(p,{action:'favoriteItem',id:book.id,favorite:false});
   apply(p,{action:'sellBook',id:book.id,quantity:1});
   assert.equal(stackQuantity(p,stackDefinition(book.id)!),0);
+  assert(book.cost!==undefined&&book.price!==undefined);
   assert.equal(p.gold,1000-2*book.cost+book.price);
 });
 
@@ -138,7 +139,7 @@ test('limite de quatro, combate restrito à seleção, graus anteriores e migra�
   assert.equal(oldMana-p.mp,25);
 });
 
-test('as 15 habilidades ensinadas executam seus efeitos de combate',()=>{
+test('as habilidades ensinadas executam seus efeitos de combate',()=>{
   for(const role of ['guerreiro','mago','arqueiro'] as const){
     for(const definition of skillsFor[role].slice(3)){
       const p=newPlayer('Rhea',role as Class,false);

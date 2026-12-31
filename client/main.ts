@@ -53,10 +53,11 @@ import {gearResale,purchaseGearRestriction,shopGear,staffStyle} from '../shared/
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook} from '../shared/books.js';
-import {activeSkills,guardDuration,knowsSkill,maxActiveSkills,skillsFor} from '../shared/skills.js';
+import {activeSkills,guardDuration,knowsSkill,magicElements,maxActiveSkills,skillsFor,type SkillDefinition} from '../shared/skills.js';
+import {visualImpacts,vfxActionId} from './battle-vfx/contracts.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
-import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
+import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
 import {creatureArt,figure} from './world-art.js';
 import type {World,mountWorld} from './world.js';
 import {animateSpell} from './spell-effects.js';
@@ -66,7 +67,7 @@ import {challengeBattleArt,foeBattleArt,heroBattleArt,preloadHeroBattleArt,regio
 import {inspectPaperDoll,observePaperDoll} from './paper-doll-inspector.js';
 import {accessoryImage,equipmentIcon,inventoryStackIcon,itemIcon,fusionIcon} from './item-icon.js';
 import {applyRarity,rarityBadge} from './rarity-badge.js';
-import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type Landmark,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,quest,questStatus,type AreaCast,type Landmark,type Reward,type TurnFeedback} from '../shared/adventure.js';
 import {regionBossArt,regionMiniMap} from './region-scene.js';
 import {isExpansion,mapEntrance,mapRegions,recommendedRange,regionAt,regionalDungeon,regions,services,spot,worldPortal,type Region,type Service} from '../shared/regions.js';
 import {areaAt} from '../shared/world-map.js';
@@ -80,7 +81,7 @@ const notice=document.querySelector<HTMLElement>('#notice')!;
 const modal=document.querySelector<HTMLDialogElement>('#modal')!;
 const mode=document.querySelector<HTMLElement>('#mode')!;
 type Save={revision:number;state:Player};
-type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;festival?:Festival;artifactFusion?:boolean;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;fusion?:FusionReceipt;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[]}};
+type Reply={serverNow?:number;save?:Save|null;token?:string;message?:string;online?:boolean;multiplayer?:boolean;festival?:Festival;artifactFusion?:boolean;players?:Presence[];social?:unknown;result?:{path:Point[];events:string[];outcome:string;bossEnraged?:true;reward?:Reward;fusion?:FusionReceipt;tutorial?:true;context?:'dungeon';treasure?:DungeonTreasure;feedback:TurnFeedback[];areaCast?:AreaCast}};
 let save:Save|null=null;
 let stopLogin:(()=>void)|undefined;
 const coach=tutorialUI(document.querySelector<HTMLElement>('#game')!,text,button,sendTutorial);
@@ -331,13 +332,14 @@ const socialPanel=new SocialPanel({
     const animate=previous&&last&&(next?.turn??result?.turns)!==previous.turn;
     if(animate&&last.actor===view.self&&potionAction(last.action)) gameAudio.play('pocao');
     if(animate&&!arena.hidden&&last.feedback.length){
-      if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged);
+      if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged,{areaCast:last.areaCast});
       else{
         const foe=arena.querySelector<HTMLElement>(previous.enemy?'.foe .fighter-body':'.fighter-ally[data-id="'+last.actor+'"]');
-        if(foe&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
+        if(foe&&!last.areaCast&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
         const actor=previous.fighters.find(member=>member.id===last.actor);
         await animateTurn(last.action,previous.enemy?last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})):last.feedback,
-          last.skill,last.bossEnraged,actor?.class,foe??undefined,Boolean(previous.enemy));
+          last.skill,last.bossEnraged,{remoteRole:actor?.class,remoteBody:foe??undefined,
+            versusChampion:Boolean(previous.enemy),areaCast:last.areaCast});
       }
     }
     if(boundary!==token||save&&fresh.revision<save.revision) return;
@@ -405,7 +407,7 @@ async function act(action:string,data:object={},after?:()=>void){
       if(caster&&skillsFor[role][skillIndex]?.effect?.kind==='guard') burst(caster,'bloqueio_escudo');
     }
     if(!arena.hidden&&result.feedback.length){
-      await animateTurn(action,result.feedback,skillIndex,result.bossEnraged);
+      await animateTurn(action,result.feedback,skillIndex,result.bossEnraged,{areaCast:result.areaCast});
       const stage=arena.querySelector('.battle-stage');
       if(stage&&(result.outcome==='Vitória'||result.outcome==='Derrota')) battlePose(stage,result.outcome==='Vitória'?'victory':'defeat');
     }
@@ -626,7 +628,8 @@ function bookInfo(book:SkillBook){
   const sources=book.sources.filter(source=>bookSources[source].available).map(source=>bookSources[source].name);
   return [icon,rarityBadge(book.rarity),text('p',book.description),
     text('p',classes[skill.role].name+' / '+classes[skill.role].feminine+' · Nível '+skill.level+' · '+skill.cost+' MP'),
-    text('strong',skill.name),text('p',skill.description),text('small','Onde encontrar · '+sources.join(', '))];
+    text('strong',skill.name),text('p',skill.description),
+    text('small',sources.length?'Onde encontrar · '+sources.join(', '):'Obtenção a definir')];
 }
 function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
   const p=save!.state;
@@ -641,11 +644,13 @@ function showBook(book:SkillBook,exit:()=>void,shopView:boolean){
     button('Voltar ao livro',back,'secondary'),
   ],'Cancelar'));
   learn.disabled=!!requirement||quantity<1;
-  const notes=[...bookInfo(book),text('p','Quantidade '+quantity),text('p','Venda · '+book.price+' ouro por unidade')];
+  const notes=[...bookInfo(book),text('p','Quantidade '+quantity)];
+  const price=book.price;
+  if(price!==undefined) notes.push(text('p','Venda · '+price+' ouro por unidade'));
   if(requirement) notes.push(text('p',requirement));
   if(isFavorite(p,book.id)) notes.push(text('small','Favorito · Protegido contra venda','gain'));
-  else if(atMerchant(p,'books')&&quantity>0){
-    const sell=(amount:number,label:string)=>button(label+' · '+amount*book.price+' ouro',
+  else if(price!==undefined&&atMerchant(p,'books')&&quantity>0){
+    const sell=(amount:number,label:string)=>button(label+' · '+amount*price+' ouro',
       ()=>void act('sellBook',{id:book.id,quantity:amount},back));
     notes.push(sell(1,'Vender 1'));
     if(quantity>1) notes.push(sell(quantity,'Vender pilha'));
@@ -1023,16 +1028,17 @@ function shop(title:string,backToForge?:()=>void,npc?:ShopNpc,
     products.append(card);
   }
   if(sellsBooks) for(const book of books){
-    if(!book.sources.includes('merchant')||bookSkill(book).role!==p.class) continue;
+    const cost=book.cost;
+    if(cost===undefined||!book.sources.includes('merchant')||bookSkill(book).role!==p.class) continue;
     const details=button(book.name,()=>{
       const current=save!.state;
-      const buy=button('Comprar · '+book.cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
-      buy.disabled=current.gold<book.cost||!canAddToBag(current,stackDefinition(book.id));
+      const buy=button('Comprar · '+cost+' ouro',()=>void act('purchase',{id:book.id},reopen));
+      buy.disabled=current.gold<cost||!canAddToBag(current,stackDefinition(book.id));
       show(book.name,[...bookInfo(book),buy,button('Voltar à loja',reopen,'secondary')],'Fechar',current.gold);
     },'inventory-item');
     applyRarity(details,book.rarity);
     details.prepend(bookIcon(book.image));
-    details.append(rarityBadge(book.rarity),text('small','Nv. '+bookSkill(book).level+' · '+book.cost+' ouro'));
+    details.append(rarityBadge(book.rarity),text('small','Nv. '+bookSkill(book).level+' · '+cost+' ouro'));
     products.append(details);
   }
   if(products.childElementCount) content.append(text('h3','Comprar'),products);
@@ -1889,6 +1895,16 @@ function dungeonDialog(title:string,stages:readonly number[],level:number){
   }
   show(title,notes);
 }
+function areaSkillDetails(definition:SkillDefinition,rank:number){
+  const area=definition.area!;
+  const multiplier=skill(definition.role,definition.index,rank).multiplier.toLocaleString('pt-BR',{maximumFractionDigits:2});
+  const effect=definition.effect;
+  const chance=effect&&'chance' in effect&&effect.chance!==undefined?Math.round(effect.chance*100):0;
+  const status=effect?.kind==='burn'?'queimadura por '+effect.turns+' turnos':
+    effect?.kind==='freeze'?'congelamento por uma ação (PvE)':'atordoamento por uma ação (PvE)';
+  return 'Área · '+magicElements[area.element]+' · Nv. '+definition.level+' · '+multiplier+'× MAG por alvo'+
+    (chance?' · '+chance+'% de '+status:'');
+}
 function openSkillTree(){
   const p=save!.state;
   const branch=text('div','','skill-tree');
@@ -1907,6 +1923,7 @@ function openSkillTree(){
       text('p',definition.description),
       text('small',learned?'Aprendida':p.level<definition.level?'Bloqueada por nível':'Necessita de livro',learned?'gain':''),
     );
+    if(definition.area) node.append(text('small',areaSkillDetails(definition,rank)));
     const book=bookForSkill(definition.id);
     if(book&&!learned) node.append(text('small',book.name));
     if(rank&&definition.hits) node.append(text('p','Bônus de dano: +'+rank*10+'%'));
@@ -2096,7 +2113,9 @@ function animateDamageNumber(target:Element,event:TurnFeedback,delay:number,redu
   return {number,finished:number.finished.catch(()=>{}).finally(()=>floating.remove())};
 }
 async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true,
-  remoteRole?:Class,remoteBody?:Element,versusChampion=false){
+  {remoteRole,remoteBody,versusChampion=false,areaCast}:{
+    remoteRole?:Class;remoteBody?:Element;versusChampion?:boolean;areaCast?:AreaCast;
+  }={}){
   const stage=arena.querySelector('.battle-stage');
   if(!stage) return;
   const reduced=reducedEffects();
@@ -2106,6 +2125,10 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
   const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
+  const area=areaCast&&role&&skillIndex!==undefined&&areaCast.skillId===vfxActionId(role,action,skillIndex)?
+    skillsFor[role][skillIndex]?.area:undefined;
+  const areaHits=new Set<TurnFeedback>(area&&areaCast?
+    visualImpacts(feedback,areaCast.impactIndices).map(impact=>feedback[impact.feedbackIndex]):[]);
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
   const heroSound=player&&role?championAttackSound({...player,class:role},action,skillIndex):undefined;
   const heroBody=stage.querySelector('.hero .fighter-body');
@@ -2168,6 +2191,8 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     };
     if(reduced){release();impact();progress(1);}
     else await animateFury(stage,role,[...targets],release,impact,progress);
+  }else if(area){
+    if(areaHits.size) release();
   }else if(!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
     const element=projectileFor(heroSound.impact);
     await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
@@ -2175,8 +2200,8 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       impact:()=>{heroImpact(event);heard.add(event);},
     })));
   }
-  const projectileInMotion=!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
-  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event));
+  const projectileInMotion=!area&&!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event)&&!areaHits.has(event));
   const strikes=feedback.length-retaliation.length;
   const enemyPause=!versusChampion&&(offensive||rage)?enemyResponseMs:0;
   const retaliationDelay=enemyPause+(rage?0:physical?physical.duration:Math.min(strikes,2)*125);
@@ -2208,12 +2233,25 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     if(!target) continue;
     const hitIndex=hitEvents.indexOf(event);
     const counterIndex=retaliation.indexOf(event);
-    const delay=physical&&hitIndex>=0?physical.impacts[hitIndex]:
+    const areaHit=areaHits.has(event);
+    const delay=areaHit?0:physical&&hitIndex>=0?physical.impacts[hitIndex]:
       counterIndex>=0?counterDelay(counterIndex)+(reduced?0:84):
       physical?physical.duration:
       rage&&event.target==='foe'?(event.effect?140:20):index*115;
     const {number,finished}=animateDamageNumber(target,event,delay,reduced);
-    if(event.kind==='heal'&&event.target==='hero'&&potionAction(action)){
+    if(areaHit&&area){
+      onAnimationCue(target,number,delay,()=>{
+        if(event.kind==='hit'){
+          const impact=text('span','','area-provisional-impact');
+          impact.dataset.element=area.element;
+          impact.setAttribute('aria-hidden','true');
+          target.append(impact);
+          const motion=impact.animate([{opacity:1},{opacity:0}],{duration:reduced?180:420});
+          void motion.finished.catch(()=>{}).finally(()=>impact.remove());
+        }
+        if(heroSound) playImpact(event,heroSound.impact,event===areaHits.values().next().value||event.kind==='miss'||Boolean(event.blocked));
+      });
+    }else if(event.kind==='heal'&&event.target==='hero'&&potionAction(action)){
       onAnimationCue(target,number,delay,()=>{
         const effect=feedbackEffect(event,'pocao');
         if(effect) burst(target,effect);
@@ -2386,11 +2424,39 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
   actions.className='battle-actions';
   actions.setAttribute('aria-label','Ações de batalha');
   const selected=activeSkills(p);
+  function useBattleSkill(definition:SkillDefinition){
+    if(!definition.area){
+      void act('skill',{skill:definition.index});
+      return;
+    }
+    const eligible=units.flatMap(unit=>{
+      const target=stage.querySelector('.foe[data-enemy="'+unit.spawn+'"]');
+      return unit.hp>0&&target?[target]:[];
+    });
+    for(const target of eligible) target.classList.add('area-eligible');
+    const previous=[...actions.childNodes];
+    const clear=()=>{
+      for(const target of eligible) target.classList.remove('area-eligible');
+      actions.replaceChildren(...previous);
+    };
+    const details=text('div','','area-skill-summary');
+    details.append(text('strong',definition.name+' · '+definition.cost+' MP'),
+      text('small',areaSkillDetails(definition,p.skillRanks?.[definition.index]??0)),
+      text('small','Alvos: '+eligible.length+' · Efeito visual provisório'));
+    const cast=battleButton('Conjurar','✦',async()=>{
+      cast.disabled=cancel.disabled=true;
+      try{await act('skill',{skill:definition.index});}
+      finally{if(actions.isConnected) clear();}
+    },true);
+    const cancel=battleButton('Cancelar','×',clear);
+    actions.replaceChildren(details,cast,cancel);
+    cast.focus({preventScroll:true});
+  }
   const first=selected[0];
-  const quick=battleButton(first?.name??'Habilidade rápida','✶',()=>void act('skill',{skill:first?.index}),true);
+  const quick=battleButton(first?.name??'Habilidade rápida','✶',()=>{if(first) useBattleSkill(first);},true);
   if(first){
     quick.querySelector('.battle-icon')?.replaceWith(skillIcon(first.icon));
-    quick.append(text('small',first.cost+' MP'));
+    quick.append(text('small',first.cost+' MP'+(first.area?' · Área':'')));
   }
   quick.disabled=!first||p.mp<first.cost;
   actions.append(
@@ -2399,8 +2465,9 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
     battleButton('Habilidades','✦',()=>{
       const abilities=selected.map(s=>{
         const rank=p.skillRanks?.[s.index]??0;
-        const b=button(s.name+(rank?' · Grau '+rank:'')+' · '+s.cost+' MP'+(p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();void act('skill',{skill:s.index});},'secondary');
+        const b=button(s.name+(rank?' · Grau '+rank:'')+' · '+s.cost+' MP'+(p.mp<s.cost?' · Mana insuficiente':''),()=>{modal.close();useBattleSkill(s);},'secondary');
         b.prepend(skillIcon(s.icon),' ');
+        if(s.area) b.append(text('small',areaSkillDetails(s,rank)),text('small',s.description));
         b.disabled=p.mp<s.cost;
         return b;
       });

@@ -33,7 +33,7 @@ const weapons={
 const mageSkills:Record<string,AttackSound>={
   'mago:bola_fogo':fire,'mago:lanca_gelo':ice,'mago:raio_eletrico':lightning,
   'mago:meteoro':fire,'mago:escudo_magico':pair('escudo_magico','escudo_magico'),
-  'mago:drenagem_vida':shadow,'mago:tempestade_gelo':ice,
+  'mago:drenagem_vida':shadow,
 };
 const arrowElements:Record<string,Sound>={
   'arqueiro:flecha_venenosa':'magia_veneno','arqueiro:flecha_flamejante':'magia_fogo','arqueiro:flecha_congelante':'magia_gelo',
@@ -45,7 +45,8 @@ export function championAttackSound(p:Pick<Player,'items'|'equipped'|'class'>,ac
     if(p.class==='arqueiro') return pair('furia_arqueiro_voo','furia_arqueiro_impacto');
     return pair('furia_guerreiro','pedra_impacto');
   }
-  if(p.class==='mago') return skill&&mageSkills[skill.id]||arcane;
+  if(p.class==='mago') return skill?.area?{fire,ice,lightning}[skill.area.element]:
+    skill&&mageSkills[skill.id]||arcane;
   if(skill?.id==='guerreiro:impacto_escudo'||skill?.effect?.kind==='guard') return weapons.shield;
   if(skill?.effect?.kind==='power') return pair('furia','furia');
   const gear=p.items.find(item=>item.id===p.equipped['Arma principal']);

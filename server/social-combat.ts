@@ -219,7 +219,7 @@ export async function playMatch(ctx:CombatAccess,match:Match,owner:string,input:
     match.turn++;
     match.last={actor:owner,action:choice,skill:typeof input.skill==='number'?input.skill:undefined,
       feedback:result.feedback,events:automatic?['Tempo encerrado. '+p.name+' assumiu posição defensiva.',...result.events]:result.events,
-      bossEnraged:result.bossEnraged};
+      bossEnraged:result.bossEnraged,areaCast:result.areaCast};
     if(rival&&rivalMember){
       rival.hp=changed[0].hp;
       if(rival.battle?.guard&&--rival.battle.guard.turns===0) delete rival.battle.guard;
