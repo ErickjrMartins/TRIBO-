@@ -11,7 +11,8 @@ import {battleEncounter,encounterParty,spawns,stats,type BattleEnemy,type Player
 import {legendaryStaffs,staffs} from '../shared/shop.js';
 import {skillsFor} from '../shared/skills.js';
 
-const port=Number(process.env.TRIBO_MAGE_PREVIEW_PORT??45323);
+const requestedPort=process.env.TRIBO_MAGE_PREVIEW_PORT;
+const port=Number(requestedPort??45323);
 if(!Number.isSafeInteger(port)||port<1024||port>65535) throw new Error('Porta de prévia inválida.');
 if(!existsSync('dist/index.html')) throw new Error('Gere a build com npm run build.');
 const reservation=reservePort().listen(0,'127.0.0.1');
@@ -21,7 +22,7 @@ await new Promise<void>(resolve=>reservation.close(()=>resolve()));
 mkdirSync('data',{recursive:true});
 const directory=mkdtempSync(resolve('data/mage-area-preview-'));
 const file=resolve(directory,'preview.sqlite');
-const base='http://127.0.0.1:'+port;
+let localOrigins:ReadonlySet<string>=new Set();
 const backend='http://127.0.0.1:'+gamePort;
 const server=spawn(process.execPath,['--import','tsx','server/index.ts'],{stdio:['ignore','pipe','inherit'],env:{
   ...process.env,PORT:String(gamePort),TRIBO_HOST:'127.0.0.1',TRIBO_DB:file,TRIBO_MULTIPLAYER:'0',
@@ -88,12 +89,14 @@ function reset(email:string,encounter:number,loadout:number,staff:string){
 
 const panel=readFileSync(new URL('./preview-mage-area.html',import.meta.url));
 const gateway=createServer(async(incoming,outgoing)=>{
-  if(incoming.url==='/laboratorio'&&incoming.method==='GET'){
+  const path=incoming.url?.split('?',1)[0];
+  if(path==='/laboratorio'&&incoming.method==='GET'){
     outgoing.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(panel);
     return;
   }
-  if(incoming.url==='/__preview/reset'){
-    if(incoming.method!=='POST'||incoming.headers.origin!==base){
+  if(path==='/__preview/reset'){
+    const origin=incoming.headers.origin;
+    if(incoming.method!=='POST'||!origin||!localOrigins.has(origin)){
       outgoing.writeHead(403).end();return;
     }
     try{
@@ -139,9 +142,26 @@ try{
     seeds.set(kit.email,{player:state,token});
     reset(kit.email,index+1,index+1,index?'staff-glacial':'staff-ice');
   }
-  gateway.listen(port,'127.0.0.1');
-  await once(gateway,'listening');
-  console.log('\nPrévia do Mago e da Maga em '+base+'/laboratorio');
+  async function listen(preferred:number){
+    gateway.listen(preferred,'127.0.0.1');
+    await once(gateway,'listening');
+  }
+  try{
+    await listen(port);
+  }catch(error){
+    if(requestedPort!==undefined||(error as NodeJS.ErrnoException).code!=='EADDRINUSE') throw error;
+    await listen(0);
+  }
+  const actualPort=(gateway.address() as {port:number}).port;
+  const base='http://127.0.0.1:'+actualPort;
+  localOrigins=new Set([base,'http://localhost:'+actualPort]);
+  const preview=base+'/laboratorio';
+  console.log('\nPrévia do Mago e da Maga em '+preview);
+  if(process.platform==='win32'&&process.env.TRIBO_MAGE_PREVIEW_OPEN_BROWSER==='1'){
+    const browser=spawn('rundll32.exe',['url.dll,FileProtocolHandler',preview],{stdio:'ignore',windowsHide:true});
+    browser.on('error',()=>console.warn('Abra a prévia no navegador em '+preview));
+    browser.unref();
+  }
   console.log('Acesse a prévia pelo painel local. O painel recupera HP, mana e Fúria ao reiniciar a batalha.');
   console.log('O banco temporário será apagado ao encerrar a prévia com Ctrl+C.\n');
   await closed;
