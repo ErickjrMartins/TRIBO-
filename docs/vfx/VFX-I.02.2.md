@@ -62,7 +62,9 @@ A resolução das camadas de partículas e detalhes acompanha o perfil gráfico.
 
 ## Prévia local
 
-Use Node.js 22.13 ou superior. Para testar em uma nova pasta, execute:
+No Windows, extraia a pasta inteira do ZIP e execute `Abrir previa do Mago.cmd`. O atalho prepara o Node.js portátil e as dependências caso sejam necessários, compila a prévia e abre a arena no navegador padrão. A primeira execução exige internet. Deixe o terminal aberto enquanto joga.
+
+Para iniciar pelo terminal, use Node.js 22.13 ou superior:
 
 ```sh
 git clone --depth 1 --branch feat/vfx-i02-2-mago-studio https://github.com/ErickjrMartins/TRIBO-.git TRIBO-vfx-mago
@@ -71,7 +73,7 @@ npm ci
 npm run preview:mago
 ```
 
-No computador em que o comando rodar, abra `http://127.0.0.1:45323/laboratorio`. Em **Cenários de teste** escolha Mago ou Maga, cajado, qualidade, conjunto de habilidades e encontro de um ou quatro inimigos ou com o Dragão Glacial. Use **Reiniciar batalha** para recuperar vida e mana e encher a Fúria. A ativação é exibida ao usar **Ira dos Deuses**. A prévia usa uma instância SQLite temporária separada e um painel servido pelo script local. O ambiente Cloud estava sem encaminhamento de portas configurado.
+No computador em que o comando rodar, abra o endereço que o terminal exibir. O padrão é `http://127.0.0.1:45323/laboratorio`. Se a porta padrão estiver ocupada, a prévia escolhe outra porta local. Em **Cenários de teste** escolha Mago ou Maga, cajado, qualidade, conjunto de habilidades e encontro de um ou quatro inimigos ou com o Dragão Glacial. Use **Reiniciar batalha** para recuperar vida e mana e encher a Fúria. A ativação é exibida ao usar **Ira dos Deuses**. A prévia usa uma instância SQLite temporária separada e um painel servido pelo script local. O ambiente Cloud estava sem encaminhamento de portas configurado.
 
 ## Arquivos, revisão e continuidade
 
