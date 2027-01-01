@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:golpe_devastador",
+  "name": "Golpe Devastador",
+  "version": 2,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:golpe_devastador",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T08:59:58.261Z",
+  "folder": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/",
+  "dependencies": []
+}

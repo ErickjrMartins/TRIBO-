@@ -1,0 +1,110 @@
+{
+  "id": "guerreiro:furia_guerreiro",
+  "name": "Fúria do Guerreiro",
+  "technique": {
+    "id": "guerreiro:furia_guerreiro",
+    "name": "Fúria do Guerreiro",
+    "mode": "book",
+    "index": 5,
+    "level": 25,
+    "cost": 25,
+    "hits": 0,
+    "description": "Aumenta o ataque físico em 25% por três turnos.",
+    "effect": "power",
+    "icon": "/reference/skill-art/guerreiro/furia_guerreiro.png",
+    "role": "guerreiro",
+    "category": "Buffs",
+    "filters": [
+      "Buffs"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "self",
+    "physical": "furia_do_guerreiro"
+  },
+  "parameters": {
+    "readyMs": 400,
+    "windMs": 550,
+    "releaseMs": 200,
+    "transitionMs": 450,
+    "strength": 46,
+    "pulse": 65,
+    "fadeMs": 560,
+    "primary": "#ef4521",
+    "secondary": "#ff9a31",
+    "glow": 95,
+    "flashPower": 46,
+    "force": 50,
+    "shake": 1,
+    "particles": 22,
+    "sparks": 28,
+    "seed": 7231,
+    "limit": 640,
+    "resolution": "1",
+    "physical": "furia_do_guerreiro",
+    "target": "self",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.6
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T08:57:40.237Z",
+  "updated": "2026-12-31T08:57:46.742Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:furia_guerreiro",
+  "category": "Buffs",
+  "skillType": "Buff",
+  "targetType": "self",
+  "gameSkillId": "guerreiro:furia_guerreiro",
+  "mode": "direct",
+  "module": "tribo:guerreiro:furia_do_guerreiro:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 400
+    },
+    {
+      "phase": "Acumulação",
+      "start": 400,
+      "end": 950
+    },
+    {
+      "phase": "Execução",
+      "start": 950,
+      "end": 1150
+    },
+    {
+      "phase": "Impacto",
+      "start": 1150,
+      "end": 1600
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 400
+    },
+    {
+      "phase": "Acumulação",
+      "start": 400,
+      "end": 950
+    },
+    {
+      "phase": "Execução",
+      "start": 950,
+      "end": 1150
+    },
+    {
+      "phase": "Impacto",
+      "start": 1150,
+      "end": 1600
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

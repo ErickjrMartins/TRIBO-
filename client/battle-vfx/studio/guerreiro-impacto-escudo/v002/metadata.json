@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:impacto_escudo",
+  "name": "Impacto de Escudo",
+  "version": 2,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:impacto_escudo",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-30T11:55:24.604Z",
+  "folder": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/",
+  "dependencies": []
+}

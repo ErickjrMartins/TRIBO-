@@ -1,0 +1,111 @@
+{
+  "id": "guerreiro:postura_defensiva",
+  "name": "Postura Defensiva",
+  "technique": {
+    "id": "guerreiro:postura_defensiva",
+    "name": "Postura Defensiva",
+    "mode": "book",
+    "index": 6,
+    "level": 35,
+    "cost": 25,
+    "hits": 0,
+    "description": "Reduz o dano recebido em 30% por dois turnos.",
+    "effect": "guard",
+    "icon": "/reference/skill-art/guerreiro/postura_defensiva.png",
+    "role": "guerreiro",
+    "category": "Proteção",
+    "filters": [
+      "Proteção"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "self",
+    "physical": "postura_defensiva"
+  },
+  "parameters": {
+    "readyMs": 250,
+    "windMs": 350,
+    "releaseMs": 200,
+    "transitionMs": 450,
+    "strength": 55,
+    "pulse": 65,
+    "emblem": true,
+    "fadeMs": 560,
+    "primary": "#e4b460",
+    "secondary": "#fff5d4",
+    "glow": 95,
+    "flashPower": 46,
+    "force": 50,
+    "shake": 1,
+    "particles": 22,
+    "sparks": 28,
+    "seed": 7231,
+    "limit": 640,
+    "resolution": "1",
+    "physical": "postura_defensiva",
+    "target": "self",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.25
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T08:56:35.653Z",
+  "updated": "2026-12-31T08:56:41.926Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:postura_defensiva",
+  "category": "Proteção",
+  "skillType": "Defesa",
+  "targetType": "self",
+  "gameSkillId": "guerreiro:postura_defensiva",
+  "mode": "direct",
+  "module": "tribo:guerreiro:postura_defensiva:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 250
+    },
+    {
+      "phase": "Acumulação",
+      "start": 250,
+      "end": 600
+    },
+    {
+      "phase": "Execução",
+      "start": 600,
+      "end": 800
+    },
+    {
+      "phase": "Impacto",
+      "start": 800,
+      "end": 1250
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 250
+    },
+    {
+      "phase": "Acumulação",
+      "start": 250,
+      "end": 600
+    },
+    {
+      "phase": "Execução",
+      "start": 600,
+      "end": 800
+    },
+    {
+      "phase": "Impacto",
+      "start": 800,
+      "end": 1250
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

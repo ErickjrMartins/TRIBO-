@@ -27,7 +27,7 @@ export function questStatus(p:Player){
 }
 
 export type EnemyAttackStyle='physical'|'magic'|'poison'|'chill'|'fire'|'shadow'|'bite'|'breath-ice'|'breath-fire';
-export type TurnFeedback={target:'hero'|'foe';amount:number;enemy?:number;critical?:boolean;attackStyle?:EnemyAttackStyle;strikeStart?:boolean;blocked?:'physical'|'magic';resource?:'mp';kind:'hit'|'heal'|'miss';effect?:'burn'|'bleed'|'poison'};
+export type TurnFeedback={target:'hero'|'foe';amount:number;enemy?:number;critical?:boolean;attackStyle?:EnemyAttackStyle;strikeStart?:boolean;blocked?:'physical'|'magic';resource?:'mp';kind:'hit'|'heal'|'miss';effect?:'burn'|'bleed'|'poison';appliedStatus?:'bleed'|'stun'};
 // Indices refer to the direct, server-resolved results of this cast in the feedback array.
 export type AreaCast={skillId:string;impactIndices:number[]};
 export type Reward={monster:string;xp:number;gold:number;material:string;materialCount?:number;materialId?:StackId;bossMaterial?:StackId;fusionMaterial?:StackId;runeCoins?:number;firstBossVictory?:boolean;gem?:StackId;book?:StackId;consumable?:StackId;item?:Item;items?:Item[];recovery?:RecoveryEntry[];potions:number;levels:number;questProgress?:number;dungeonStage?:number;dungeonComplete?:boolean;expedition?:DungeonCompletion;dungeonKey?:StackId};

@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:ataque_sangrento",
+  "name": "Ataque Sangrento",
+  "version": 2,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:ataque_sangrento",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-30T12:01:10.082Z",
+  "folder": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/",
+  "dependencies": []
+}

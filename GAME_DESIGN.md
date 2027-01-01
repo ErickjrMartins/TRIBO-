@@ -1695,3 +1695,9 @@ O zoom distante passa da região atual a três regiões próximas e ao mapa-mún
 A hospedaria usa o ponto onde a fachada toca o piso e abre a janela de descanso ao chegar à entrada. O ferreiro, o comércio e outras construções com fachada seguem a mesma lógica de contato. Em combate, as poses físicas usam o comprimento de referência do corpo do campeão e a posição dos pés. Projéteis, armas em movimento e explosões podem se estender para fora do quadro do ator. As habilidades conservam seus custos e o servidor aplica o efeito por turno.
 
 A candidata `1.0.0-rc.1` usa a mesma progressão e os mesmos saves. O modo de teste para Windows inclui o servidor e abre o jogo no navegador. Em Android, o cliente web pode ser instalado pelo navegador quando servido em HTTPS. A validação de lançamento continua condicionada aos ambientes físicos e remotos registrados na [auditoria final](TRIBO_FINAL_AUDIT.md).
+
+## Efeitos do Guerreiro
+
+O Golpe Giratório é uma técnica física de área disponível no nível 15 e custa 20 MP. Seu dano base equivale a 1,15× ATQ por inimigo vivo. O servidor calcula acertos, críticos e defesa por alvo. A Espada da Justiça continua reservada à Fúria cheia. A Postura Defensiva e a Fúria do Guerreiro mantêm efeitos visuais individuais durante os respectivos turnos.
+
+Os dez efeitos aprovados, a prévia local e as evidências ficam registrados em [VFX-I.03](docs/vfx/VFX-I.03.md).

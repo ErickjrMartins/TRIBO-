@@ -30,6 +30,12 @@ function preloadPose(src:string){
   return loading;
 }
 
+export async function physicalPoseFrames(player:Pick<Player,'class'|'female'>){
+  const frames=Object.fromEntries(poses.map(pose=>[pose,frame(player,pose)])) as Record<PhysicalPose,string>;
+  await Promise.all(Object.values(frames).map(preloadPose));
+  return frames;
+}
+
 export function physicalBattleArt(player:Player){
   for(const pose of poses) void preloadPose(frame(player,pose)).catch(()=>{});
   return {still:frame(player,'guarda'),idle:player.female?frame(player,'guarda-animada'):undefined};

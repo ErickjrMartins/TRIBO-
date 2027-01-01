@@ -38,19 +38,19 @@ const mageSkills:Record<string,AttackSound>={
 const arrowElements:Record<string,Sound>={
   'arqueiro:flecha_venenosa':'magia_veneno','arqueiro:flecha_flamejante':'magia_fogo','arqueiro:flecha_congelante':'magia_gelo',
 };
-export function championAttackSound(p:Pick<Player,'items'|'equipped'|'class'>,action:string,skillIndex?:number):AttackSound{
+export function championAttackSound(p:Pick<Player,'items'|'equipped'|'class'>,action:string,skillIndex?:number,weapon?:string):AttackSound{
   const skill=action==='skill'&&skillIndex!==undefined?skillsFor[p.class][skillIndex]:undefined;
   if(isFuryAction(p.class,action,skillIndex)){
     if(p.class==='mago') return pair('furia_mago',fire.impact);
     if(p.class==='arqueiro') return pair('furia_arqueiro_voo','furia_arqueiro_impacto');
     return pair('furia_guerreiro','pedra_impacto');
   }
-  if(p.class==='mago') return skill?.area?{fire,ice,lightning}[skill.area.element]:
+  if(p.class==='mago') return skill?.area?{fire,ice,lightning,physical:arcane}[skill.area.element]:
     skill&&mageSkills[skill.id]||arcane;
   if(skill?.id==='guerreiro:impacto_escudo'||skill?.effect?.kind==='guard') return weapons.shield;
   if(skill?.effect?.kind==='power') return pair('furia','furia');
   const gear=p.items.find(item=>item.id===p.equipped['Arma principal']);
-  const definition=gear&&weaponDefinition(gear.definition);
+  const definition=weaponDefinition(weapon??gear?.definition??'');
   const base=definition?weapons[definition.type]:p.class==='arqueiro'?bow:championSword;
   const element=skill&&arrowElements[skill.id];
   return element?{release:[...base.release,element],impact:base.impact}:base;

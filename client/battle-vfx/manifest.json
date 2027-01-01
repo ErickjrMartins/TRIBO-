@@ -290,13 +290,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "4dc62a7d9803ac9be1e4f0cccf9ace81a9ca7a7a",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/config.json",
         "module": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Aataque_sangrento/v002/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-ataque-sangrento/v002",
+      "originBlobs": {
+        "config": "393e6d91cc12a056a6fa298f3c95f09a19b514e6",
+        "module": "ca415087dda2f0eccae2dc253f533f56f4c156ce",
+        "metadata": "763548c93db1ad37cbe302fedc278edc4a341c0f"
       }
     },
     {
@@ -307,13 +313,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "1b3a21608999daf908c484a29d50887c8d375dfd",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Aattack/v001/config.json",
         "module": "effects/guerreiro/guerreiro%3Aattack/v001/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Aattack/v001/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-attack/v001",
+      "originBlobs": {
+        "config": "fac7148f77ae581721425d16f1a9902b116aa40e",
+        "module": "41a494f175fcb0f384f4d122b95385380809d4f0",
+        "metadata": "065abb4301648f241d31a281485153b7a6ef42af"
       }
     },
     {
@@ -324,13 +336,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "e26b43c73e066d5f8804ff731f10bcf45347f711",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/config.json",
         "module": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-furia-guerreiro/v001",
+      "originBlobs": {
+        "config": "52195f371973bf59f91a9f3bc33752bda638942b",
+        "module": "d43dc797de02d4ca152637fb4ac1eb0aa6eae473",
+        "metadata": "ac2683f6109b372e40be742942ac9f197f39901c"
       }
     },
     {
@@ -358,13 +376,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "fcf142ba07b978b8253dfb23c821cec6fee186d1",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/config.json",
         "module": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Agolpe_devastador/v002/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-golpe-devastador/v002",
+      "originBlobs": {
+        "config": "43e2298e3be3bbc912deb427d98e47a081c71a80",
+        "module": "ed6c459acfa62c0418bda84bf830e4f6e49389b0",
+        "metadata": "7c57fe4cba5a7d69835069b7dffd91a6b1f7d75f"
       }
     },
     {
@@ -375,13 +399,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "rules-conflict",
+      "status": "integrated",
       "originCommit": "1ae68e522005ca7c2af05752f43ded56307b4ee6",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/config.json",
         "module": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-golpe-giratorio/v002",
+      "originBlobs": {
+        "config": "8458a6ea72334c34af899ed2da98c478b12519bd",
+        "module": "a684287062121f7b99f9b47794b05e0a5da1fac5",
+        "metadata": "a857baaeac6f49d6500827fa2c2a7efee6a846b0"
       }
     },
     {
@@ -392,13 +422,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "9947fad72cd8c65ff88b37238ee6d84b2f81dabf",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Agolpe_poderoso/v001/config.json",
         "module": "effects/guerreiro/guerreiro%3Agolpe_poderoso/v001/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Agolpe_poderoso/v001/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-golpe-poderoso/v001",
+      "originBlobs": {
+        "config": "b0a70ab55ca447afcdb7ffbd462cc76f6a4c057d",
+        "module": "2fd0b020302cbcc9510bb027f199d1da2d5f806e",
+        "metadata": "7a94ca94fb21442f3ee44770845824388c7f1e14"
       }
     },
     {
@@ -426,13 +462,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "5be85bda0d872ba8433e667c2b34b52b93504dbc",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/config.json",
         "module": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Aimpacto_escudo/v002/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-impacto-escudo/v002",
+      "originBlobs": {
+        "config": "70adaed15ad2035ab25a68f333f678f9f7bd44d3",
+        "module": "b35eaf44b3a7a2cde5b1c7bef8fd05e5f1b68bc3",
+        "metadata": "a4b0f6e3e734f627ac817b5e7fe568ce3feb853c"
       }
     },
     {
@@ -443,13 +485,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "c8056e236b604f6f10dd04b62aec77e52123039c",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/config.json",
         "module": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-postura-defensiva/v001",
+      "originBlobs": {
+        "config": "b980a3dadfd9fe920299e12be45bb7626c19a5f8",
+        "module": "2623a7a35a2a0c2cc02a3a6d8a563d5c3e4a5702",
+        "metadata": "1c579a7091f0c738de1ec76e8a59a73cc489edf8"
       }
     },
     {
@@ -477,13 +525,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "089eba7f3b0c38395f4f25ad28685d11f54878e5",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Aspecial/v002/config.json",
         "module": "effects/guerreiro/guerreiro%3Aspecial/v002/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Aspecial/v002/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-special/v002",
+      "originBlobs": {
+        "config": "28f880b3d21e560fe0e5a8efce9a82c37e076290",
+        "module": "3c9f080df7531b9b53eb94dbfe8e2490bc0d61cb",
+        "metadata": "46ef3f9c3143d57b33a307375a342f1ff069efd9"
       }
     },
     {
@@ -494,13 +548,19 @@
       "phase": "activation",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "0b5dd8b8e14ecac9abbb9c2f7716044c657bb23b",
       "dependencies": [],
       "files": {
         "config": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/config.json",
         "module": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/effect.ts",
         "metadata": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-special-activation/v001",
+      "originBlobs": {
+        "config": "348fbc6e2791b9cb3e29ffdfbbf9f13e6b372ad1",
+        "module": "6901126cd2d96b7b8826aa89b5bb74dd2f751b7f",
+        "metadata": "e1ed8b84e5f3212ec0f05c4627f993d44195d882"
       }
     },
     {

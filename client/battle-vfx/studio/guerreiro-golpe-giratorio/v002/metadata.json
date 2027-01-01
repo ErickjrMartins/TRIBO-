@@ -1,0 +1,22 @@
+{
+  "id": "guerreiro:golpe_giratorio",
+  "name": "Golpe Giratório",
+  "version": 2,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:golpe_giratorio",
+  "custom": false,
+  "category": "Ataques em área",
+  "combatIntegration": {
+    "damageType": "physical",
+    "areaDamage": true,
+    "target": "all-living-enemies",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "requiresCombatChange": true
+  },
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T08:52:36.677Z",
+  "folder": "effects/guerreiro/guerreiro%3Agolpe_giratorio/v002/",
+  "dependencies": []
+}

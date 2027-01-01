@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:special@activation",
+  "name": "Ativação da Fúria",
+  "version": 1,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:special",
+  "custom": false,
+  "category": "Ativação de fúria",
+  "kind": "Fúria",
+  "status": "Aprovado",
+  "updated": "2026-12-31T08:57:25.729Z",
+  "folder": "effects/guerreiro/guerreiro%3Aspecial%40activation/v001/",
+  "dependencies": []
+}

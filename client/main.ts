@@ -53,8 +53,10 @@ import {gearResale,purchaseGearRestriction,shopGear,staffStyle} from '../shared/
 import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook} from '../shared/books.js';
-import {activeSkills,guardDuration,knowsSkill,magicElements,maxActiveSkills,skillsFor,type SkillDefinition} from '../shared/skills.js';
+import {activeSkills,guardDuration,knowsSkill,skillElements,maxActiveSkills,skillsFor,type SkillDefinition} from '../shared/skills.js';
 import {visualImpacts,vfxActionId,type VfxTarget} from './battle-vfx/contracts.js';
+import {warriorAura,warriorGuard,warriorPower,playStudioWarrior,startWarriorAura} from './battle-vfx/studio-warrior.js';
+import {equippedItem} from '../shared/equipment.js';
 import {activeStudioShield,playStudioMage,studioMageQuality,studioMageShield} from './battle-vfx/studio-mage.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
@@ -334,17 +336,21 @@ const socialPanel=new SocialPanel({
     if(animate&&last.actor===view.self&&potionAction(last.action)) gameAudio.play('pocao');
     const acting=last&&previous?.fighters.find(member=>member.id===last.actor);
     const castId=last&&acting&&vfxActionId(acting.class,last.action,last.skill);
-    if(animate&&!arena.hidden&&(last.feedback.length||castId==='mago:escudo_magico')){
+    if(animate&&!arena.hidden&&(last.feedback.length||castId==='mago:escudo_magico'||castId===warriorGuard||castId===warriorPower)){
       if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged,{
         areaCast:last.areaCast,ownGuardAfter:next?.selfBattle?.battle?.guard?.turns??fresh.state.battle?.guard?.turns??0,
+            ownPowerAfter:next?.selfBattle?.battle?.power?.turns??fresh.state.battle?.power?.turns??0,
       });
       else{
         const foe=arena.querySelector<HTMLElement>(previous.enemy?'.foe .fighter-body':'.fighter-ally[data-id="'+last.actor+'"]');
-        if(foe&&acting?.class!=='mago'&&!last.areaCast&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
+        if(foe&&acting?.class!=='mago'&&(acting?.class!=='guerreiro'||castId==='guerreiro:corte_duplo')&&!last.areaCast&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
         await animateTurn(last.action,previous.enemy?last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})):last.feedback,
           last.skill,last.bossEnraged,{remoteRole:acting?.class,remoteBody:foe??undefined,remoteFemale:acting?.female,
-            remoteStaff:acting?.staff,versusChampion:Boolean(previous.enemy),areaCast:last.areaCast,
-            ownGuardAfter:next?.selfBattle?.battle?.guard?.turns??fresh.state.battle?.guard?.turns??0});
+            remoteStaff:acting?.staff,remoteWeapon:acting?.weapon,remoteShield:acting?.shield,
+            remoteGuardAfter:next?.fighters.find(fighter=>fighter.id===acting?.id)?.guard??0,
+            remotePowerAfter:next?.fighters.find(fighter=>fighter.id===acting?.id)?.power??0,versusChampion:Boolean(previous.enemy),areaCast:last.areaCast,
+            ownGuardAfter:next?.selfBattle?.battle?.guard?.turns??fresh.state.battle?.guard?.turns??0,
+            ownPowerAfter:next?.selfBattle?.battle?.power?.turns??fresh.state.battle?.power?.turns??0});
       }
     }
     if(boundary!==token||save&&fresh.revision<save.revision) return;
@@ -406,15 +412,17 @@ async function act(action:string,data:object={},after?:()=>void){
     const result=reply.result!;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
     if(potionAction(action)) gameAudio.play('pocao');
-    const magicShield=role&&vfxActionId(role,action,skillIndex)==='mago:escudo_magico';
-    if(!magicShield&&role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save){
+    const castId=role&&vfxActionId(role,action,skillIndex);
+    const persistent=castId==='mago:escudo_magico'||castId===warriorGuard||castId===warriorPower;
+    if(!persistent&&role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save){
       playRelease(championAttackSound(save.state,action,skillIndex).release);
       const caster=arena.querySelector('.hero .fighter-body');
       if(caster&&skillsFor[role][skillIndex]?.effect?.kind==='guard') burst(caster,'bloqueio_escudo');
     }
-    if(!arena.hidden&&(result.feedback.length||magicShield)){
+    if(!arena.hidden&&(result.feedback.length||persistent)){
       await animateTurn(action,result.feedback,skillIndex,result.bossEnraged,{
         areaCast:result.areaCast,ownGuardAfter:reply.save?.state.battle?.guard?.turns??0,
+        ownPowerAfter:reply.save?.state.battle?.power?.turns??0,
       });
       const stage=arena.querySelector('.battle-stage');
       if(stage&&(result.outcome==='Vitória'||result.outcome==='Derrota')) battlePose(stage,result.outcome==='Vitória'?'victory':'defeat');
@@ -1910,7 +1918,7 @@ function areaSkillDetails(definition:SkillDefinition,rank:number){
   const chance=effect&&'chance' in effect&&effect.chance!==undefined?Math.round(effect.chance*100):0;
   const status=effect?.kind==='burn'?'queimadura por '+effect.turns+' turnos':
     effect?.kind==='freeze'?'congelamento por uma ação (PvE)':'atordoamento por uma ação (PvE)';
-  return 'Área · '+magicElements[area.element]+' · Nv. '+definition.level+' · '+multiplier+'× MAG por alvo'+
+  return 'Área · '+skillElements[area.element]+' · Nv. '+definition.level+' · '+multiplier+'× '+(area.element==='physical'?'ATQ':'MAG')+' por alvo'+
     (chance?' · '+chance+'% de '+status:'');
 }
 function openSkillTree(){
@@ -2121,9 +2129,11 @@ function animateDamageNumber(target:Element,event:TurnFeedback,delay:number,redu
   return {number,finished:number.finished.catch(()=>{}).finally(()=>floating.remove())};
 }
 async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true,
-  {remoteRole,remoteBody,remoteFemale,remoteStaff,versusChampion=false,areaCast,ownGuardAfter}:{
+  {remoteRole,remoteBody,remoteFemale,remoteStaff,remoteWeapon,remoteShield,remoteGuardAfter,remotePowerAfter,
+    versusChampion=false,areaCast,ownGuardAfter,ownPowerAfter}:{
     remoteRole?:Class;remoteBody?:HTMLElement;remoteFemale?:boolean;remoteStaff?:string;
-    versusChampion?:boolean;areaCast?:AreaCast;ownGuardAfter?:number;
+    remoteWeapon?:string;remoteShield?:string;remoteGuardAfter?:number;remotePowerAfter?:number;
+    versusChampion?:boolean;areaCast?:AreaCast;ownGuardAfter?:number;ownPowerAfter?:number;
   }={}){
   const stage=arena.querySelector<HTMLElement>('.battle-stage');
   const scene=stage?.parentElement;
@@ -2141,7 +2151,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   const areaHits=new Set<TurnFeedback>(area&&areaCast?
     visualImpacts(feedback,areaCast.impactIndices).map(impact=>feedback[impact.feedbackIndex]):[]);
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
-  const heroSound=player&&role?championAttackSound({...player,class:role},action,skillIndex):undefined;
+  const heroSound=player&&role?championAttackSound({...player,class:role},action,skillIndex,remoteWeapon):undefined;
   const heroBody=stage.querySelector<HTMLElement>('.hero .fighter-body');
   const feedbackHero=remoteRole&&!versusChampion?remoteBody??heroBody:heroBody;
   if(!remoteRole) battlePose(stage,rage?'fury':action==='attack'?'attack':action==='skill'?'skill':
@@ -2151,16 +2161,12 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     playImpact(event,sound,playBase);
     const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     const effect=feedbackEffect(event,sound);
-    const protectedTarget=target&&activeStudioShield(target);
+    const protectedTarget=target&&(activeStudioShield(target)??warriorAura(target,warriorGuard));
     if(protectedTarget&&event.kind==='hit') protectedTarget.contact();
     if(target&&effect&&!protectedTarget) burst(target,effect);
   };
   const heroImpact=(event:TurnFeedback)=>{if(heroSound) contact(event,heroSound.impact);};
   const heard=new Set<TurnFeedback>();
-  const physical=!reduced&&!rage&&!remoteRole&&offensive&&player&&player.class!=='mago'
-    ?await animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
-    :undefined;
-  if(physical) animations.push(physical.finished);
   const caster=remoteBody??heroBody;
   const studioOptions=player&&caster?{
     scene,caster,female:remoteRole?Boolean(remoteFemale):player.female,staff:remoteRole?remoteStaff:staffStyle(player),
@@ -2181,41 +2187,77 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
   };
   const presented=new Set<TurnFeedback>();
   let studioPresented=false;
-  if(role==='mago'&&skillId&&studioOptions){
-    if(skillId==='mago:escudo_magico'){
-      const shield=await studioMageShield(studioOptions);
-      release();
-      if(shield){
-        await shield.formed;
-        studioPresented=true;
-      }else burst(studioOptions.caster,'bloqueio_escudo');
-    }else if(offensive||rage){
-      const indices=area&&areaCast?areaCast.impactIndices:
-        feedback.flatMap((event,index)=>(versusChampion?event.target==='hero':event.target==='foe')&&
-          event.kind!=='heal'&&!event.effect?[index]:[]);
-      const impacts=visualImpacts(feedback,indices,event=>versusChampion?'opponent':
-        event.enemy===undefined?undefined:`enemy:${event.enemy}`);
-      const body=(target:VfxTarget)=>target==='opponent'?heroBody??undefined:
-        target==='caster'?caster??undefined:foeBody(Number(target.slice(6)))??undefined;
-      if(impacts.length){
-        if(rage) await playStudioMage({...studioOptions,actionId:skillId,phase:'activation',impacts:[],
-          body,release:()=>{},impact:()=>{}});
-        studioPresented=await playStudioMage({...studioOptions,actionId:skillId,phase:'cast',impacts,body,release,impact(index){
-          const event=feedback[index];
-          const target=event.target==='hero'?heroBody:foeBody(event.enemy);
-          if(!target||!stage.isConnected) return;
-          presented.add(event);
-          const {finished}=animateDamageNumber(target,event,0,reduced);
-          animations.push(finished);
-          if(heroSound) playImpact(event,heroSound.impact);
-          if(event.kind==='hit'){
-            activeStudioShield(target)?.contact();
-            life(target,event);
+  if(skillId&&studioOptions&&(role==='mago'||role==='guerreiro')){
+    const indices=area&&areaCast?areaCast.impactIndices:
+      feedback.flatMap((event,index)=>(versusChampion?event.target==='hero':event.target==='foe')&&
+        event.kind!=='heal'&&!event.effect?[index]:[]);
+    const impacts=visualImpacts(feedback,indices,event=>versusChampion?'opponent':
+      event.enemy===undefined?undefined:`enemy:${event.enemy}`);
+    const body=(target:VfxTarget)=>target==='opponent'?heroBody??undefined:
+      target==='caster'?caster??undefined:foeBody(Number(target.slice(6)))??undefined;
+    const impact=(index:number)=>{
+      const event=feedback[index];
+      const target=event.target==='hero'?heroBody:foeBody(event.enemy);
+      if(!target||!stage.isConnected) return;
+      presented.add(event);
+      animations.push(animateDamageNumber(target,event,0,reduced).finished);
+      if(heroSound) playImpact(event,heroSound.impact);
+      if(event.kind==='hit'){
+        activeStudioShield(target)?.contact();
+        warriorAura(target,warriorGuard)?.contact();
+        life(target,event);
+        if(role==='guerreiro'&&!reduced){
+          if(event.appliedStatus==='stun') target.append(text('small','Atordoado','technique-status'));
+          if(event.appliedStatus==='bleed'){
+            target.querySelector('.warrior-bleed')?.remove();
+            target.append(text('small','Sangramento','technique-status warrior-bleed'));
           }
-        }});
+          const art=target.querySelector<HTMLElement>('picture,.fighter-art');
+          if(art){
+            const push=versusChampion?-8:8;
+            animations.push(art.animate([{translate:'0'},{translate:push+'px 0',offset:.25},
+              {translate:'0'}],{duration:240,easing:'ease-out'}).finished.catch(()=>{}));
+          }
+        }
+      }
+    };
+    const visual={actionId:skillId,impacts,body,release,impact};
+    const activation={...visual,phase:'activation' as const,impacts:[],release:()=>{},impact:()=>{}};
+    if(role==='mago'){
+      if(skillId==='mago:escudo_magico'){
+        const shield=await studioMageShield(studioOptions);
+        release();
+        if(shield){
+          await shield.formed;
+          studioPresented=true;
+        }else burst(studioOptions.caster,'bloqueio_escudo');
+      }else if((offensive||rage)&&impacts.length){
+        if(rage) await playStudioMage({...studioOptions,...activation});
+        studioPresented=await playStudioMage({...studioOptions,...visual,phase:'cast'});
+      }
+    }else{
+      const warrior={...studioOptions,
+        weapon:remoteRole?remoteWeapon:player&&equippedItem(player,'Arma principal')?.definition,
+        shield:remoteRole?remoteShield:player&&equippedItem(player,'Mão secundária')?.definition,
+      };
+      if(skillId===warriorGuard||skillId===warriorPower){
+        const aura=await startWarriorAura(warrior,skillId);
+        release();
+        if(aura){
+          await aura.formed;
+          studioPresented=true;
+        }else if(skillId===warriorGuard) burst(studioOptions.caster,'bloqueio_escudo');
+      }else if((offensive||rage)&&impacts.length){
+        if(rage) await playStudioWarrior({...warrior,...activation});
+        studioPresented=await playStudioWarrior({...warrior,...visual,phase:'cast',
+          bleeding:impacts.some(event=>feedback[event.feedbackIndex].appliedStatus==='bleed')});
       }
     }
   }
+  const physical=!studioPresented&&!area&&!reduced&&!rage&&!remoteRole&&offensive&&player&&player.class!=='mago'
+    ?await animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
+    :undefined;
+  if(physical) animations.push(physical.finished);
   if(rage&&!studioPresented&&caster) burst(caster,'furia');
   if(!studioPresented&&rage&&role){
     const strikes=versusChampion?feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect):hitEvents;
@@ -2337,7 +2379,13 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     animations.push(finished);
   }
   await Promise.all(animations);
-  if(heroBody&&ownGuardAfter===0) await activeStudioShield(heroBody)?.end();
+  await Promise.all([
+    heroBody&&ownGuardAfter===0?activeStudioShield(heroBody)?.end():undefined,
+    heroBody&&ownGuardAfter===0?warriorAura(heroBody,warriorGuard)?.end():undefined,
+    heroBody&&ownPowerAfter===0?warriorAura(heroBody,warriorPower)?.end():undefined,
+    remoteBody&&remoteGuardAfter===0?warriorAura(remoteBody,warriorGuard)?.end():undefined,
+    remoteBody&&remotePowerAfter===0?warriorAura(remoteBody,warriorPower)?.end():undefined,
+  ]);
   if(stage.isConnected&&!remoteRole) battlePose(stage,'battle-idle');
 }
 function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:CombatView){
@@ -2511,7 +2559,7 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
       text('small',areaSkillDetails(definition,p.skillRanks?.[definition.index]??0)),
       text('small','Alvos: '+eligible.length+
         (new URLSearchParams(location.search).get('battle-vfx')==='legacy'?' · Apresentação clássica':'')));
-    const cast=battleButton('Conjurar','✦',async()=>{
+    const cast=battleButton(definition.area.element==='physical'?'Executar':'Conjurar','✦',async()=>{
       cast.disabled=cancel.disabled=true;
       try{await act('skill',{skill:definition.index});}
       finally{if(actions.isConnected) clear();}
@@ -2562,6 +2610,21 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
   }
   content.append(top,log,stage,actions);
   arena.replaceChildren(content);
+  const restoreWarrior=(body:HTMLElement,female:boolean,facing:'left'|'right',guard?:number,power?:number)=>{
+    const options={scene:content,caster:body,female,facing,quality:studioMageQuality(reducedEffects()),opponents:[]};
+    if(guard) void startWarriorAura(options,warriorGuard,true);
+    if(power) void startWarriorAura(options,warriorPower,true);
+  };
+  if(p.class==='guerreiro') restoreWarrior(heroBody,p.female,'right',battle.guard?.turns,battle.power?.turns);
+  if(match?.enemy?.class==='guerreiro'){
+    const opponent=stage.querySelector<HTMLElement>('.pvp-foe .fighter-body');
+    if(opponent) restoreWarrior(opponent,match.enemy.female,'left',match.enemy.guard,match.enemy.power);
+  }
+  for(const ally of match?.mode==='coop'?match.fighters:[]){
+    if(ally.class!=='guerreiro'||ally.id===socialPanel.view?.self) continue;
+    const body=top.querySelector<HTMLElement>('.fighter-ally[data-id="'+ally.id+'"]');
+    if(body) restoreWarrior(body,ally.female,'right',ally.guard,ally.power);
+  }
   if(p.class==='mago'&&battle.guard?.turns){
     void studioMageShield({scene:content,caster:heroBody,female:p.female,staff:staffStyle(p),
       facing:'right',quality:studioMageQuality(reducedEffects()),allies:[],opponents:[]},true);

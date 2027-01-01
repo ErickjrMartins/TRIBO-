@@ -1,0 +1,160 @@
+{
+  "id": "guerreiro:impacto_escudo",
+  "name": "Impacto de Escudo",
+  "technique": {
+    "id": "guerreiro:impacto_escudo",
+    "name": "Impacto de Escudo",
+    "mode": "basic",
+    "index": 2,
+    "level": 10,
+    "cost": 18,
+    "hits": 1,
+    "description": "Exige escudo. Tem 20% de chance de atordoar.",
+    "effect": "",
+    "icon": "/reference/skill-art/guerreiro/impacto_escudo.png",
+    "role": "guerreiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "physical": "impacto_escudo"
+  },
+  "parameters": {
+    "advance": true,
+    "reachM": 100,
+    "reachF": 87,
+    "approachSpeed": 230,
+    "readyMs": 180,
+    "windMs": 185,
+    "swingSpeed": 149,
+    "recoverMs": 200,
+    "returnSpeed": 172,
+    "fadeMs": 415,
+    "primary": "#a0beda",
+    "secondary": "#fff2c9",
+    "glow": 136,
+    "flashPower": 93,
+    "force": 123,
+    "wave": 120,
+    "shake": 6,
+    "recoil": true,
+    "sparks": 56,
+    "particles": 38,
+    "dust": 28,
+    "seed": 35943,
+    "limit": 640,
+    "resolution": "1",
+    "advanceMs": 239,
+    "swingMs": 174,
+    "contactMs": 417,
+    "returnMs": 422,
+    "physical": "impacto_escudo",
+    "target": "single",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.4480404041774961
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-30T11:55:16.076Z",
+  "updated": "2026-12-30T11:55:24.604Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:impacto_escudo",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "guerreiro:impacto_escudo",
+  "mode": "direct",
+  "module": "tribo:guerreiro:impacto_escudo:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 180
+    },
+    {
+      "phase": "Avanço",
+      "start": 180,
+      "end": 283.9130434782609
+    },
+    {
+      "phase": "Arma",
+      "start": 283.9130434782609,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Execução",
+      "start": 468.9130434782609,
+      "end": 585.6915669681938
+    },
+    {
+      "phase": "Impacto",
+      "start": 585.6915669681938,
+      "end": 1002.6915669681938
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1002.6915669681938,
+      "end": 1202.691566968194
+    },
+    {
+      "phase": "Retorno",
+      "start": 1202.691566968194,
+      "end": 1448.0404041774962
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 468.9130434782609
+    },
+    {
+      "phase": "Liberação",
+      "start": 468.9130434782609,
+      "end": 1448.0404041774962
+    },
+    {
+      "phase": "Formação",
+      "start": 468.9130434782609,
+      "end": 1448.0404041774962
+    },
+    {
+      "phase": "Formação",
+      "start": 468.9130434782609,
+      "end": 1448.0404041774962
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

@@ -10,14 +10,14 @@ export type TechniqueEffect=
   | {kind:'stun'|'freeze';chance:number}
   | {kind:'power'|'guard';ratio:number;turns:number}
   | {kind:'drain'|'pierce'|'critical';ratio:number};
-export const magicElements={fire:'Fogo',ice:'Gelo',lightning:'Eletricidade'} as const;
-type MageArea={element:keyof typeof magicElements;level:number;icon:string};
+export const skillElements={physical:'Físico',fire:'Fogo',ice:'Gelo',lightning:'Eletricidade'} as const;
+type AreaSkill={element:keyof typeof skillElements;level:number;icon:string};
 type SkillMode='basic'|'book'|'fury';
 export type SkillDefinition={
   id:string;role:Class;index:number;mode:SkillMode;name:string;description:string;
-  level:number;cost:number;multiplier:number;hits:number;icon:string;effect?:TechniqueEffect;area?:MageArea;
+  level:number;cost:number;multiplier:number;hits:number;icon:string;effect?:TechniqueEffect;area?:AreaSkill;
 };
-type Spec=readonly [file:string,name:string,description:string,cost:number,multiplier:number,hits?:number,effect?:TechniqueEffect,area?:MageArea];
+type Spec=readonly [file:string,name:string,description:string,cost:number,multiplier:number,hits?:number,effect?:TechniqueEffect,area?:AreaSkill];
 export const skillLevels=[1,5,10,15,20,25,35,45] as const;
 // Initial tuning approved for VFX-I.02.1. Existing skill indices and ranks stay stable.
 const mageAreaBalance={
@@ -26,7 +26,7 @@ const mageAreaBalance={
   tempestade_eletrica:{level:35,cost:52,multiplier:1.40,element:'lightning',icon:'raio_eletrico',effect:{kind:'stun',chance:.20}},
   tempestade_gelo:{level:45,cost:50,multiplier:1.60,element:'ice',icon:'tempestade_gelo',effect:{kind:'freeze',chance:.25}},
   ira_thor:{level:50,cost:70,multiplier:1.85,element:'lightning',icon:'raio_eletrico',effect:{kind:'stun',chance:.15}},
-} as const satisfies Record<string,MageArea&{cost:number;multiplier:number;effect:TechniqueEffect}>;
+} as const satisfies Record<string,AreaSkill&{cost:number;multiplier:number;effect:TechniqueEffect}>;
 
 function mageAreaSpec(id:keyof typeof mageAreaBalance,name:string,description:string):Spec{
   const balance=mageAreaBalance[id];
@@ -39,7 +39,7 @@ const entries:Record<Class,readonly Spec[]>={
     ['golpe_poderoso','Golpe Poderoso','Golpe físico reforçado.',8,1.5],
     ['corte_duplo','Corte Duplo','Dois cortes rápidos.',14,.9,2],
     ['impacto_escudo','Impacto de Escudo','Exige escudo. Tem 20% de chance de atordoar.',18,1.3],
-    ['golpe_giratorio','Golpe Giratório','Corte giratório de alto dano físico.',20,1.8],
+    ['golpe_giratorio','Golpe Giratório','Corte giratório que atinge todos os inimigos vivos.',20,1.15,1,undefined,{element:'physical',level:15,icon:'golpe_giratorio'}],
     ['ataque_sangrento','Ataque Sangrento','Corte que causa sangramento por três turnos.',22,1.4,1,{kind:'bleed',turns:3}],
     ['furia_guerreiro','Fúria do Guerreiro','Aumenta o ataque físico em 25% por três turnos.',25,0,0,{kind:'power',ratio:.25,turns:3}],
     ['postura_defensiva','Postura Defensiva','Reduz o dano recebido em 30% por dois turnos.',25,0,0,{kind:'guard',ratio:.30,turns:guardDuration}],

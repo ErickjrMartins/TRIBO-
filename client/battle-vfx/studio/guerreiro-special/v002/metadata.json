@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:special",
+  "name": "Espada da Justiça",
+  "version": 2,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:special",
+  "custom": false,
+  "category": "Fúria",
+  "kind": "Fúria",
+  "status": "Aprovado",
+  "updated": "2026-12-31T08:56:08.355Z",
+  "folder": "effects/guerreiro/guerreiro%3Aspecial/v002/",
+  "dependencies": []
+}

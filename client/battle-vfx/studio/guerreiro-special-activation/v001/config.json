@@ -1,0 +1,108 @@
+{
+  "id": "guerreiro:special@activation",
+  "name": "Ativação da Fúria",
+  "technique": {
+    "id": "guerreiro:special",
+    "role": "guerreiro",
+    "action": "special",
+    "name": "Ativação da Fúria",
+    "category": "Ativação de fúria",
+    "filters": [
+      "Ativação de fúria"
+    ],
+    "element": "Físico",
+    "target": "self",
+    "icon": "/reference/forge-art/furia.png",
+    "hits": 0,
+    "cost": 0,
+    "description": "Estado visual do orbe, independente do fortalecimento.",
+    "variant": "activation",
+    "physical": "ativacao_da_furia"
+  },
+  "parameters": {
+    "readyMs": 400,
+    "windMs": 800,
+    "releaseMs": 200,
+    "transitionMs": 450,
+    "strength": 95,
+    "pulse": 65,
+    "arcs": true,
+    "fadeMs": 560,
+    "primary": "#ff3814",
+    "secondary": "#ffdf59",
+    "glow": 95,
+    "flashPower": 46,
+    "force": 85,
+    "shake": 4,
+    "particles": 50,
+    "sparks": 28,
+    "seed": 7231,
+    "limit": 640,
+    "resolution": "1",
+    "physical": "ativacao_da_furia",
+    "target": "self",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.85
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T08:57:17.108Z",
+  "updated": "2026-12-31T08:57:25.729Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:special",
+  "category": "Ativação de fúria",
+  "skillType": "Fúria",
+  "targetType": "self",
+  "gameSkillId": "guerreiro:special",
+  "mode": "aura",
+  "module": "tribo:guerreiro:ativacao_da_furia:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 400
+    },
+    {
+      "phase": "Acumulação",
+      "start": 400,
+      "end": 1200
+    },
+    {
+      "phase": "Execução",
+      "start": 1200,
+      "end": 1400
+    },
+    {
+      "phase": "Impacto",
+      "start": 1400,
+      "end": 1850
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 400
+    },
+    {
+      "phase": "Acumulação",
+      "start": 400,
+      "end": 1200
+    },
+    {
+      "phase": "Execução",
+      "start": 1200,
+      "end": 1400
+    },
+    {
+      "phase": "Impacto",
+      "start": 1400,
+      "end": 1850
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

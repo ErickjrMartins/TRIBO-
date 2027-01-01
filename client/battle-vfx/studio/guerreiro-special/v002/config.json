@@ -1,0 +1,143 @@
+{
+  "id": "guerreiro:special",
+  "name": "Espada da Justiça",
+  "technique": {
+    "id": "guerreiro:special",
+    "role": "guerreiro",
+    "action": "special",
+    "name": "Espada da Justiça",
+    "category": "Fúria",
+    "filters": [
+      "Fúria",
+      "Ataques especiais",
+      "Ataques em área"
+    ],
+    "element": "Celestial",
+    "target": "all",
+    "icon": "/reference/forge-art/furia.png",
+    "hits": 1,
+    "cost": 0,
+    "description": "Consome o orbe cheio e atinge todos os inimigos vivos.",
+    "physical": "espada_da_justica"
+  },
+  "parameters": {
+    "readyMs": 780,
+    "windMs": 350,
+    "releaseMs": 440,
+    "fallMs": 710,
+    "waveMs": 1170,
+    "stayMs": 1130,
+    "coverage": 124,
+    "fadeMs": 780,
+    "bladeLength": 265,
+    "bladeWidth": 134,
+    "guardSize": 107,
+    "bladeForm": "royal",
+    "altitude": 44,
+    "fallSpeed": 94,
+    "gravity": 143,
+    "trail": 108,
+    "primary": "#ffab21",
+    "secondary": "#fff1a9",
+    "glow": 146,
+    "flashPower": 95,
+    "force": 110,
+    "blastSize": 152,
+    "waveSpeed": 107,
+    "cracks": true,
+    "recoil": true,
+    "shake": 10,
+    "particles": 120,
+    "sparks": 100,
+    "rocks": 30,
+    "dust": 35,
+    "seed": 97508,
+    "limit": 640,
+    "resolution": "1",
+    "physical": "espada_da_justica",
+    "target": "all",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 4.198777092861404
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T08:56:02.295Z",
+  "updated": "2026-12-31T08:56:08.355Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:special",
+  "category": "Fúria",
+  "skillType": "Fúria",
+  "targetType": "all",
+  "gameSkillId": "guerreiro:special",
+  "mode": "sky",
+  "module": "tribo:guerreiro:espada_da_justica:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Conjuração",
+      "start": 780,
+      "end": 1130
+    },
+    {
+      "phase": "Execução",
+      "start": 1130,
+      "end": 1570
+    },
+    {
+      "phase": "Queda",
+      "start": 1570,
+      "end": 2325.31914893617
+    },
+    {
+      "phase": "Impacto",
+      "start": 2325.31914893617,
+      "end": 3418.7770928614036
+    },
+    {
+      "phase": "Dissipação",
+      "start": 3418.7770928614036,
+      "end": 4198.777092861404
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Conjuração",
+      "start": 780,
+      "end": 1130
+    },
+    {
+      "phase": "Execução",
+      "start": 1130,
+      "end": 1570
+    },
+    {
+      "phase": "Queda",
+      "start": 1570,
+      "end": 2325.31914893617
+    },
+    {
+      "phase": "Impacto",
+      "start": 2325.31914893617,
+      "end": 3418.7770928614036
+    },
+    {
+      "phase": "Dissipação",
+      "start": 3418.7770928614036,
+      "end": 4198.777092861404
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

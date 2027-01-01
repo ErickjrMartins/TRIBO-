@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:attack",
+  "name": "Ataque",
+  "version": 1,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:attack",
+  "custom": false,
+  "category": "Ataque básico",
+  "kind": "Básico",
+  "status": "Aprovado",
+  "updated": "2026-12-30T11:48:22.102Z",
+  "folder": "effects/guerreiro/guerreiro%3Aattack/v001/",
+  "dependencies": []
+}

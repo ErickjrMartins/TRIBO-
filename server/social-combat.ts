@@ -10,6 +10,7 @@ import {encounterAvailable} from '../shared/movement.js';
 import {regionAt,arrival} from '../shared/regions.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {staffStyle} from '../shared/shop.js';
+import {equippedItem} from '../shared/equipment.js';
 import {equipmentAppearance} from '../shared/paper-doll.js';
 import {multiplayer,type CombatMode,type CombatResult,type CombatView,type Fighter} from '../shared/social.js';
 import type {Save} from './social-store.js';
@@ -45,7 +46,8 @@ export function fighter(id:string,p:Player,online:boolean,damage=0,actions=0):Fi
   const [maxHp,maxMp]=stats(p);
   return {id,name:p.name,class:p.class,female:p.female,level:p.level,online,title:equippedTitle(p),
     hp:p.hp,mp:p.mp,maxHp,maxMp,damage,actions,staff:staffStyle(p),equipment:equipmentAppearance(p),
-    fury:p.fury??0,guard:p.battle?.guard?.turns??0};
+    fury:p.fury??0,guard:p.battle?.guard?.turns??0,power:p.battle?.power?.turns??0,
+    weapon:equippedItem(p,'Arma principal')?.definition,shield:equippedItem(p,'Mão secundária')?.definition};
 }
 
 export async function startMatch(ctx:CombatAccess,mode:CombatMode,members:string[],now:number,spawn?:number){
