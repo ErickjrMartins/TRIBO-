@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import type {TurnFeedback} from '../shared/adventure.js';
 import {skillsFor} from '../shared/skills.js';
 import {visualImpacts,vfxActionId} from '../client/battle-vfx/contracts.js';
@@ -31,7 +33,32 @@ test('o manifesto fixa versões aprovadas e associa somente IDs reais do combate
     selected.add(binding);
   }
   assert.equal(selected.size,30);
-  assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,29);
+  assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,20);
+});
+
+test('os nove exports incorporados mantêm os mesmos bytes do Studio',async()=>{
+  const entries=battleVfxManifest.versions.filter(entry=>entry.status==='integrated');
+  assert.equal(entries.length,9);
+  for(const entry of entries){
+    assert.equal(entry.champion,'mago');
+    assert(entry.localDirectory&&entry.originBlobs);
+    for(const [key,file] of Object.entries(entry.files)){
+      const filename=file.split('/').at(-1);
+      const path=new URL('../client/battle-vfx/'+entry.localDirectory+'/'+filename,import.meta.url);
+      const data=await readFile(path);
+      const hash=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');
+      assert.equal(hash,entry.originBlobs[key as keyof typeof entry.originBlobs],path.pathname);
+    }
+  }
+});
+
+test('exports incorporados funcionam no build e respeitam movimento reduzido e fallback clássico',async()=>{
+  const visual=async()=>{};
+  const registry=createVfxRegistry({'mago:bola_fogo@1':async()=>visual});
+  const setting={development:false,search:'',quality:'high'} as const;
+  assert.equal(await registry.renderer('mago:bola_fogo','cast',setting),visual);
+  assert.equal(registry.renderer('mago:bola_fogo','cast',{...setting,search:'?battle-vfx=legacy'}),undefined);
+  assert.equal(registry.renderer('mago:bola_fogo','cast',{...setting,quality:'reduced'}),undefined);
 });
 
 test('o carregador usa somente o adaptador local aprovado no modo de desenvolvimento',async()=>{

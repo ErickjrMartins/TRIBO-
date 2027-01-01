@@ -128,7 +128,7 @@ test('seis campeões respiram e executam fúria transparente com feedback de com
       const stem=role==='mago'?(female?'maga-feminina':'mago-masculino'):role+(female?'-f':'');
       const run=page.waitForResponse(response=>response.url().includes('/assets/')&&
         response.url().includes('/'+stem+'-idle-')&&response.url().endsWith('.png'));
-      await page.goto(url!);
+      await page.goto(new URL('?battle-vfx=legacy',url).href);
       await page.locator(worldCanvas).waitFor();
       const loaded=await run;
       assert.ok(loaded.ok()||loaded.status()===304,loaded.status()+' '+loaded.url());

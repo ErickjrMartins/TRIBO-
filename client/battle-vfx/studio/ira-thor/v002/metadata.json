@@ -1,0 +1,14 @@
+{
+  "id": "local-de13abb5-e8b1-4313-b635-91c481dbccdc",
+  "name": "Ira de Thor",
+  "version": 2,
+  "championId": "mago",
+  "gameSkillId": null,
+  "custom": true,
+  "category": "Ataques em área",
+  "kind": "Especial",
+  "status": "Aprovado",
+  "updated": "2026-12-29T22:54:57.753Z",
+  "folder": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/",
+  "dependencies": []
+}

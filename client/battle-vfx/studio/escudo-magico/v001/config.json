@@ -1,0 +1,132 @@
+{
+  "id": "mago:escudo_magico",
+  "name": "Escudo Mágico",
+  "technique": {
+    "id": "mago:escudo_magico",
+    "name": "Escudo Mágico",
+    "mode": "book",
+    "index": 5,
+    "level": 25,
+    "cost": 30,
+    "hits": 0,
+    "description": "Absorve 50% do dano recebido por dois turnos.",
+    "effect": "guard",
+    "icon": "/reference/skill-art/mago/escudo_magico.png",
+    "role": "mago",
+    "category": "Proteção",
+    "filters": [
+      "Proteção"
+    ],
+    "action": "skill",
+    "element": "Arcano",
+    "target": "self",
+    "visual": "shield"
+  },
+  "parameters": {
+    "seed": 731,
+    "resolution": "auto",
+    "formMs": 800,
+    "breakMs": 600,
+    "fadeMs": 800,
+    "intensity": 94,
+    "mageHeight": 121,
+    "mageWidth": 157,
+    "baseY": 0,
+    "curvature": 60,
+    "perspective": 13,
+    "rim": 2,
+    "reflections": 68,
+    "ripples": 58,
+    "threads": true,
+    "pulseSpeed": 1,
+    "transparency": 78,
+    "particles": 92,
+    "limit": 640,
+    "fragments": 42,
+    "sparks": true,
+    "reaction": 90,
+    "cracks": 85,
+    "primary": "#309aff",
+    "secondary": "#67faff",
+    "glow": 85,
+    "flashPower": 55,
+    "mage": "shield",
+    "target": "self",
+    "duration": 0.8,
+    "shakeTime": 180,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-29T23:43:46.835Z",
+  "updated": "2026-12-29T23:43:53.205Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "mago:escudo_magico",
+  "category": "Proteção",
+  "skillType": "Defesa",
+  "targetType": "self",
+  "gameSkillId": "mago:escudo_magico",
+  "mode": "direct",
+  "module": "tribo:mago:escudo-magico:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 800
+    },
+    {
+      "phase": "Liberação",
+      "start": 800,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 800,
+      "end": 800
+    },
+    {
+      "phase": "Formação",
+      "start": 800,
+      "end": 800
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

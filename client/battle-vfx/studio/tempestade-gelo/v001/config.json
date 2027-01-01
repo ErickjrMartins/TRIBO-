@@ -1,0 +1,210 @@
+{
+  "id": "local-mago-tempestade-gelo",
+  "name": "Tempestade de Gelo",
+  "technique": {
+    "visual": "hail",
+    "custom": true,
+    "id": "local-mago-tempestade-gelo",
+    "role": "mago",
+    "name": "Tempestade de Gelo",
+    "kind": "Especial",
+    "category": "Ataques em área",
+    "filters": [
+      "Ataques em área",
+      "Ataques especiais"
+    ],
+    "target": "all",
+    "action": "special",
+    "element": "Gelo",
+    "hits": 1,
+    "cost": 50,
+    "icon": "/reference/skill-art/mago/tempestade_gelo.png",
+    "description": "Habilidade personalizada do laboratório.",
+    "template": "mago:tempestade_gelo"
+  },
+  "parameters": {
+    "sealModel": "ice",
+    "sealPlace": "all",
+    "sealX": 0,
+    "sealY": 0,
+    "sealWidth": 130,
+    "sealPrimary": "#51ceff",
+    "sealAccent": "#e4fcff",
+    "sealSpark": "#a0eaff",
+    "sealShape": "crystal",
+    "sealRings": 3,
+    "sealRunes": 24,
+    "sealCount": 52,
+    "sealLine": 1.7,
+    "sealScale": 100,
+    "sealTilt": 32,
+    "sealMargin": 19,
+    "sealRPM": 9,
+    "sealDirection": "cw",
+    "sealGlow": 82,
+    "sealAlpha": 95,
+    "sealPulse": 30,
+    "sealEnvironment": 78,
+    "sealSeed": 451,
+    "sealForm": 1000,
+    "sealCharge": 800,
+    "sealHold": 1650,
+    "sealFade": 1500,
+    "sealOuter": true,
+    "sealInner": true,
+    "sealStar": false,
+    "sealGlyphs": true,
+    "sealEmit": true,
+    "sealMist": true,
+    "sealLight": true,
+    "sealTurn": true,
+    "sealWaves": true,
+    "sealEnabled": true,
+    "seed": 731,
+    "resolution": "auto",
+    "castMs": 1000,
+    "buildMs": 800,
+    "stormMs": 3000,
+    "fadeMs": 1500,
+    "intensity": 100,
+    "projectiles": 24,
+    "size": 110,
+    "minSize": 54,
+    "maxSize": 92,
+    "width": 18,
+    "fallSpeed": 140,
+    "gravity": 68,
+    "altitude": 106,
+    "angle": -9,
+    "rotation": 6,
+    "automaticInterval": true,
+    "interval": 90,
+    "trail": 96,
+    "particles": 160,
+    "limit": 640,
+    "clouds": true,
+    "density": 75,
+    "cloudHeight": 86,
+    "mist": 65,
+    "coverage": 115,
+    "impactPower": 90,
+    "radius": 100,
+    "wave": true,
+    "spikes": true,
+    "retention": 1100,
+    "cracks": true,
+    "shake": 4,
+    "shakeTime": 130,
+    "freeze": 85,
+    "lit": true,
+    "outline": true,
+    "feet": true,
+    "recoil": true,
+    "primary": "#62e9ff",
+    "secondary": "#2467c9",
+    "transparency": 12,
+    "glow": 88,
+    "flash": true,
+    "target": "all",
+    "shape": "circle",
+    "sky": true,
+    "duration": 6.3,
+    "hail": true,
+    "auto": true,
+    "padding": 19,
+    "volley": 1,
+    "jitter": 12,
+    "fallMs": 760,
+    "hitMs": 2457
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-29T18:58:20.639Z",
+  "updated": "2026-12-29T18:59:15.046Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "local-mago-tempestade-gelo",
+  "category": "Ataques em área",
+  "skillType": "Especial",
+  "targetType": "all",
+  "gameSkillId": null,
+  "mode": "sky",
+  "module": "tribo:mago:tempestade-de-gelo:1",
+  "events": [
+    {
+      "phase": "Conjuração",
+      "start": 0,
+      "end": 1000
+    },
+    {
+      "phase": "Formação",
+      "start": 1000,
+      "end": 1800
+    },
+    {
+      "phase": "Queda",
+      "start": 1800,
+      "end": 2342.857142857143
+    },
+    {
+      "phase": "Impacto",
+      "start": 2342.857142857143,
+      "end": 4800
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4800,
+      "end": 6300
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Contorno",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Anéis",
+      "start": 280,
+      "end": 510
+    },
+    {
+      "phase": "Runas",
+      "start": 510,
+      "end": 770
+    },
+    {
+      "phase": "Luz",
+      "start": 770,
+      "end": 910
+    },
+    {
+      "phase": "Rotação",
+      "start": 910,
+      "end": 1000
+    },
+    {
+      "phase": "Acúmulo",
+      "start": 1000,
+      "end": 1800
+    },
+    {
+      "phase": "Pulso",
+      "start": 1800,
+      "end": 1980
+    },
+    {
+      "phase": "Permanência",
+      "start": 1980,
+      "end": 4800
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4800,
+      "end": 6300
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

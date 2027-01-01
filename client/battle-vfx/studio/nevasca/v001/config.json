@@ -1,0 +1,196 @@
+{
+  "id": "local-mago-nevasca",
+  "name": "Nevasca",
+  "technique": {
+    "visual": "blizzard",
+    "custom": true,
+    "id": "local-mago-nevasca",
+    "role": "mago",
+    "name": "Nevasca",
+    "kind": "Especial",
+    "category": "Ataques em área",
+    "filters": [
+      "Ataques em área",
+      "Ataques especiais"
+    ],
+    "target": "all",
+    "action": "special",
+    "element": "Gelo",
+    "hits": 1,
+    "cost": 50,
+    "icon": "/reference/skill-art/mago/tempestade_gelo.png",
+    "description": "Habilidade personalizada do laboratório.",
+    "template": "mago:tempestade_gelo"
+  },
+  "parameters": {
+    "sealModel": "ice",
+    "sealPlace": "all",
+    "sealX": 0,
+    "sealY": 0,
+    "sealWidth": 130,
+    "sealPrimary": "#51ceff",
+    "sealAccent": "#e4fcff",
+    "sealSpark": "#a0eaff",
+    "sealShape": "crystal",
+    "sealRings": 3,
+    "sealRunes": 24,
+    "sealCount": 52,
+    "sealLine": 1.7,
+    "sealScale": 100,
+    "sealTilt": 32,
+    "sealMargin": 19,
+    "sealRPM": 9,
+    "sealDirection": "cw",
+    "sealGlow": 82,
+    "sealAlpha": 95,
+    "sealPulse": 30,
+    "sealEnvironment": 78,
+    "sealSeed": 451,
+    "sealForm": 700,
+    "sealCharge": 450,
+    "sealHold": 4000,
+    "sealFade": 1300,
+    "sealOuter": true,
+    "sealInner": true,
+    "sealStar": false,
+    "sealGlyphs": true,
+    "sealEmit": true,
+    "sealMist": true,
+    "sealLight": true,
+    "sealTurn": true,
+    "sealWaves": true,
+    "sealEnabled": true,
+    "seed": 731,
+    "resolution": "auto",
+    "castMs": 700,
+    "buildMs": 450,
+    "fallMs": 1200,
+    "hitMs": 2700,
+    "fadeMs": 1500,
+    "intensity": 90,
+    "particles": 350,
+    "limit": 640,
+    "wind": -65,
+    "turbulence": 60,
+    "flakeSize": 100,
+    "clouds": 90,
+    "fog": 70,
+    "projectiles": 13,
+    "fallSpeed": 1.15,
+    "interval": 280,
+    "angle": 17,
+    "padding": 19,
+    "wave": true,
+    "residue": true,
+    "flash": true,
+    "shake": 9,
+    "shakeTime": 420,
+    "primary": "#56cfff",
+    "secondary": "#e4fbff",
+    "sound": false,
+    "volume": 50,
+    "soundTime": 0,
+    "sample": "none",
+    "castSound": "magia_arcana",
+    "releaseSound": "flecha_voo",
+    "hitSound": "magia_eletrica_impacto",
+    "residualSound": "none",
+    "target": "all",
+    "shape": "circle",
+    "sky": true,
+    "duration": 6.393478260869565,
+    "blizzard": true,
+    "auto": true,
+    "altitude": 110
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-29T00:57:14.931Z",
+  "updated": "2026-12-29T19:11:25.471Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "local-mago-nevasca",
+  "category": "Ataques em área",
+  "skillType": "Especial",
+  "targetType": "all",
+  "gameSkillId": null,
+  "mode": "sky",
+  "module": "tribo:mago:nevasca:1",
+  "events": [
+    {
+      "phase": "Conjuração",
+      "start": 0,
+      "end": 700
+    },
+    {
+      "phase": "Formação",
+      "start": 700,
+      "end": 1150
+    },
+    {
+      "phase": "Queda",
+      "start": 1150,
+      "end": 2193.478260869565
+    },
+    {
+      "phase": "Impacto",
+      "start": 2193.478260869565,
+      "end": 4893.478260869565
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4893.478260869565,
+      "end": 6393.478260869565
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Contorno",
+      "start": 0,
+      "end": 196.00000000000003
+    },
+    {
+      "phase": "Anéis",
+      "start": 196.00000000000003,
+      "end": 357
+    },
+    {
+      "phase": "Runas",
+      "start": 357,
+      "end": 539
+    },
+    {
+      "phase": "Luz",
+      "start": 539,
+      "end": 637
+    },
+    {
+      "phase": "Rotação",
+      "start": 637,
+      "end": 700
+    },
+    {
+      "phase": "Acúmulo",
+      "start": 700,
+      "end": 1150
+    },
+    {
+      "phase": "Pulso",
+      "start": 1150,
+      "end": 1330
+    },
+    {
+      "phase": "Permanência",
+      "start": 1330,
+      "end": 5093.478260869565
+    },
+    {
+      "phase": "Dissipação",
+      "start": 5093.478260869565,
+      "end": 6393.478260869565
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

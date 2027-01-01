@@ -1,0 +1,14 @@
+{
+  "id": "mago:explosao_arcana",
+  "name": "Ira dos Deuses",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:explosao_arcana",
+  "custom": false,
+  "category": "Fúria",
+  "kind": "Fúria",
+  "status": "Aprovado",
+  "updated": "2026-12-29T22:55:30.321Z",
+  "folder": "effects/mago/mago%3Aexplosao_arcana/v001/",
+  "dependencies": []
+}

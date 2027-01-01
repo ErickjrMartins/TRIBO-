@@ -1,0 +1,14 @@
+{
+  "id": "mago:bola_fogo",
+  "name": "Bola de Fogo",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:bola_fogo",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-29T23:43:24.508Z",
+  "folder": "effects/mago/mago%3Abola_fogo/v001/",
+  "dependencies": []
+}

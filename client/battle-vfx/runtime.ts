@@ -8,9 +8,10 @@ const qualityLimits={
 } as const;
 export const vfxLimits=(quality:VfxQuality)=>qualityLimits[quality];
 
-export function vfxBackend(development:boolean,search:string,quality:VfxQuality,hasRenderer:boolean){
-  return development&&quality!=='reduced'&&hasRenderer&&
-    new URLSearchParams(search).get('battle-vfx')==='studio'?'studio':'legacy';
+export function vfxBackend(development:boolean,search:string,quality:VfxQuality,hasRenderer:boolean,integrated=false){
+  const option=new URLSearchParams(search).get('battle-vfx');
+  return quality!=='reduced'&&hasRenderer&&option!=='legacy'&&
+    (integrated||development&&option==='studio')?'studio':'legacy';
 }
 
 export function presentationCues(impacts:readonly VfxImpact[],signal:AbortSignal,
@@ -34,7 +35,7 @@ export function presentationCues(impacts:readonly VfxImpact[],signal:AbortSignal
 }
 
 // Each presentation owns its canvases, callbacks and Web Animations.
-export function battleVfxScope(stage:HTMLElement,quality:VfxQuality){
+export function battleVfxScope(stage:HTMLElement,quality:VfxQuality,scale:Partial<Record<VfxLayer,number>>={}){
   const controller=new AbortController();
   const contexts=new Map<VfxLayer,CanvasRenderingContext2D>();
   const frames=new Set<number>();
@@ -50,13 +51,14 @@ export function battleVfxScope(stage:HTMLElement,quality:VfxQuality){
   const ratio=Math.min(window.devicePixelRatio||1,vfxLimits(quality).pixelRatio);
   const resize=()=>{
     const {width,height}=stage.getBoundingClientRect();
-    for(const context of contexts.values()){
+    for(const [layer,context] of contexts){
       const canvas=context.canvas;
-      const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
+      const density=ratio*(scale[layer]??1);
+      const w=Math.max(1,Math.round(width*density)),h=Math.max(1,Math.round(height*density));
       if(canvas.width===w&&canvas.height===h) continue;
       canvas.width=w;
       canvas.height=h;
-      context.setTransform(ratio,0,0,ratio,0,0);
+      context.setTransform(w/Math.max(1,width),0,0,h/Math.max(1,height),0,0);
     }
   };
   const observer=new ResizeObserver(resize);
