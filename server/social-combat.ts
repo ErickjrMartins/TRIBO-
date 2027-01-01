@@ -224,7 +224,11 @@ export async function playMatch(ctx:CombatAccess,match:Match,owner:string,input:
       bossEnraged:result.bossEnraged,areaCast:result.areaCast};
     if(rival&&rivalMember){
       rival.hp=changed[0].hp;
-      if(rival.battle?.guard&&--rival.battle.guard.turns===0) delete rival.battle.guard;
+      if(rival.battle?.guard){
+        if(--rival.battle.guard.turns===0) delete rival.battle.guard;
+        const contact=result.feedback.findLast(event=>event.target==='foe'&&(event.kind==='hit'||event.kind==='miss')&&!event.effect);
+        if(contact) contact.guardTurns=rival.battle.guard?.turns??0;
+      }
       member.guarding=choice==='defend';
       rivalMember.guarding=false;
       if(rival.hp===0){await finish(ctx,match,now,'Duelo concluído.',owner);return;}

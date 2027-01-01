@@ -2,6 +2,7 @@ import {effectImage} from './visual-effects.js';
 import {weaponDefinition} from '../shared/weapons.js';
 import type {Player} from '../shared/game.js';
 import {visiblePoint} from './spell-effects.js';
+import {atBattleCue} from './battle-vfx/turn-presentation.js';
 import {battleScale,fitAttackPose,type PhysicalPose} from './battle-scale.js';
 
 type AttackFrame={pose:PhysicalPose;at:number;release?:number};
@@ -73,9 +74,10 @@ function playPoses(image:HTMLImageElement,frames:readonly AttackFrame[],duration
   });
 }
 
-function arrow(stage:Element,shooter:HTMLImageElement,target:HTMLImageElement,delay:number,duration:number,crossbow:boolean,miss:boolean){
+function arrow(stage:Element,shooter:HTMLImageElement,target:HTMLImageElement,delay:number,duration:number,crossbow:boolean,miss:boolean,impact:()=>void){
   const area=stage.getBoundingClientRect();
-  const start=visiblePoint(shooter,.84,.30,area);
+  const left=target.getBoundingClientRect().left<shooter.getBoundingClientRect().left;
+  const start=visiblePoint(shooter,left?.16:.84,.30,area);
   const end=visiblePoint(target,miss?.84:.49,miss?.24:.49,area);
   const angle=Math.atan2(end.y-start.y,end.x-start.x);
   const projectile=document.createElement('span');
@@ -89,7 +91,7 @@ function arrow(stage:Element,shooter:HTMLImageElement,target:HTMLImageElement,de
     {transform:position(start),opacity:0},
     {opacity:1,offset:.08},
     {transform:position(end),opacity:1},
-  ],{delay,duration,fill:'both',easing:'linear'}).finished.catch(()=>{}).finally(()=>projectile.remove());
+  ],{delay,duration,fill:'both',easing:'linear'}).finished.then(()=>{if(stage.isConnected) impact();},()=>{}).finally(()=>projectile.remove());
 }
 
 function swing(body:HTMLElement,image:HTMLImageElement,delay:number,kind:string){
@@ -110,47 +112,63 @@ function swing(body:HTMLElement,image:HTMLImageElement,delay:number,kind:string)
   return Promise.all([motion.finished.catch(()=>{}),impact.finished.catch(()=>{})]).finally(()=>trail.remove());
 }
 
-export async function animatePhysicalAttack(stage:Element,player:Player,targets:readonly {spawn:number;miss:boolean}[],onRelease?:(index:number)=>void){
+export async function animatePhysicalAttack(stage:Element,player:Player,targets:readonly {body:HTMLElement;miss:boolean}[],
+  onRelease:(index:number)=>void,onImpact:(index:number)=>void,
+  {caster,remote,weapon}:{caster:HTMLElement;remote:boolean;weapon?:string}){
   const role=player.class;
-  if(role==='mago') return;
-  const body=stage.querySelector<HTMLElement>('.hero .fighter-body');
-  const shooter=body?.querySelector<HTMLImageElement>('.fighter-art');
-  if(!body||!shooter||!targets.length||!frame(player,'golpe')) return;
-  try{await Promise.all([...poses.map(pose=>preloadPose(frame(player,pose))),shooter.decode()]);}catch{return;}
-  if(!body.isConnected) return;
-  const gear=player.items.find(item=>item.id===player.equipped['Arma principal']);
-  const kind=(gear&&weaponDefinition(gear.definition)?.type)??(role==='guerreiro'?'sword':'bow');
+  if(role==='mago'||!targets.length) return;
+  const shooter=caster.querySelector<HTMLImageElement>('.fighter-art');
+  if(!shooter) return;
+  let frames:Record<PhysicalPose,string>|undefined;
+  try{
+    await shooter.decode();
+    if(!remote) frames=await physicalPoseFrames(player);
+  }catch{return;}
+  if(!caster.isConnected) return;
+  const gear=remote?weapon:player.items.find(item=>item.id===player.equipped['Arma principal'])?.definition;
+  const kind=weaponDefinition(gear??'')?.type??(role==='guerreiro'?'sword':'bow');
   const {release,flight,recover}=attackMotion[role];
   const releases=targets.map((_,index)=>release+index*attackInterval);
   const impacts=releases.map(at=>at+flight);
-  const image=new Image();
-  image.alt='';
-  image.className='physical-action-art';
-  image.setAttribute('aria-hidden','true');
-  const profile=battleScale(player);
-  let active:PhysicalPose='preparo';
-  const paint=(pose:PhysicalPose)=>{
-    active=pose;
-    fitAttackPose(image,shooter,profile,pose);
-    image.src=frame(player,pose);
-    image.dataset.pose=pose;
-  };
-  paint(active);
-  body.append(image);
-  body.dataset.attacking='true';
-  const resize=new ResizeObserver(()=>fitAttackPose(image,shooter,profile,active));
-  resize.observe(shooter);
-
-  const effects=targets.flatMap<Promise<unknown>>(({spawn,miss},index)=>{
-    if(role==='guerreiro') return [swing(body,image,releases[index],kind)];
-    const target=stage.querySelector<HTMLImageElement>(`.foe[data-enemy="${spawn}"] .fighter-art`);
-    return target?[arrow(stage,shooter,target,releases[index],flight,kind==='crossbow',miss)]:[];
+  const duration=Math.max(releases.at(-1)!+recover,impacts.at(-1)!+25);
+  const clock=stage.animate([{},{}],{duration});
+  const effects:Promise<unknown>[]=[];
+  let image:HTMLImageElement|undefined;
+  let resize:ResizeObserver|undefined;
+  if(frames){
+    const poseArt=new Image();
+    image=poseArt;
+    poseArt.alt='';
+    poseArt.className='physical-action-art';
+    poseArt.setAttribute('aria-hidden','true');
+    const profile=battleScale(player);
+    let active:PhysicalPose='preparo';
+    const paint=(pose:PhysicalPose)=>{
+      active=pose;
+      fitAttackPose(poseArt,shooter,profile,pose);
+      poseArt.src=frames[pose];
+      poseArt.dataset.pose=pose;
+    };
+    paint(active);
+    caster.append(poseArt);
+    caster.dataset.attacking='true';
+    resize=new ResizeObserver(()=>fitAttackPose(poseArt,shooter,profile,active));
+    resize.observe(shooter);
+    effects.push(playPoses(poseArt,poseTimeline(releases,recover),duration,paint));
+  }
+  for(const [index,{body,miss}] of targets.entries()){
+    effects.push(atBattleCue(stage,clock,releases[index],()=>onRelease(index)));
+    const target=body.querySelector<HTMLImageElement>('.fighter-art');
+    if(role==='arqueiro'&&target) effects.push(arrow(stage,shooter,target,releases[index],flight,kind==='crossbow',miss,()=>onImpact(index)));
+    else{
+      effects.push(atBattleCue(stage,clock,impacts[index],()=>onImpact(index)));
+      if(role==='guerreiro') effects.push(swing(caster,image??shooter,releases[index],kind));
+    }
+  }
+  const finished=Promise.all([clock.finished.catch(()=>{}),...effects]).finally(()=>{
+    resize?.disconnect();
+    if(image) delete caster.dataset.attacking;
+    image?.remove();
   });
-  const duration=Math.max(releases[releases.length-1]+recover,impacts[impacts.length-1]+25);
-  const finished=Promise.all([playPoses(image,poseTimeline(releases,recover),duration,paint,onRelease),...effects]).finally(()=>{
-    resize.disconnect();
-    delete body.dataset.attacking;
-    image.remove();
-  });
-  return {impacts,duration,finished};
+  return {finished};
 }
