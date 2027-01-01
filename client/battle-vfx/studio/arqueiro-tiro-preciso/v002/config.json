@@ -1,0 +1,130 @@
+{
+  "id": "arqueiro:tiro_preciso",
+  "name": "Tiro Preciso",
+  "technique": {
+    "id": "arqueiro:tiro_preciso",
+    "name": "Tiro Preciso",
+    "mode": "basic",
+    "index": 0,
+    "level": 1,
+    "cost": 8,
+    "hits": 1,
+    "description": "Disparo físico reforçado.",
+    "effect": "",
+    "icon": "/reference/skill-art/arqueiro/tiro_preciso.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "shot": "tiro_preciso"
+  },
+  "parameters": {
+    "readyMs": 670,
+    "flightSpeed": 100,
+    "trajectory": "auto",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 140,
+    "tip": "needle",
+    "launchX": 0,
+    "launchY": 0,
+    "trail": 59,
+    "trailWidth": 5,
+    "primary": "#ffad20",
+    "secondary": "#fff3a7",
+    "glow": 92,
+    "flashPower": 85,
+    "particles": 19,
+    "seed": 819,
+    "limit": 640,
+    "resolution": "1",
+    "force": 95,
+    "burst": 115,
+    "waves": true,
+    "recoil": true,
+    "shake": 4,
+    "travelMs": 215,
+    "impactMs": 479,
+    "fadeMs": 403,
+    "recoverMs": 213,
+    "shot": "tiro_preciso",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.577
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T10:14:23.330Z",
+  "updated": "2026-12-31T10:14:33.258Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:tiro_preciso",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:tiro_preciso",
+  "mode": "direct",
+  "module": "tribo:arqueiro:tiro_preciso:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 670
+    },
+    {
+      "phase": "Execução",
+      "start": 670,
+      "end": 885
+    },
+    {
+      "phase": "Impacto",
+      "start": 885,
+      "end": 961
+    },
+    {
+      "phase": "Dissipação",
+      "start": 961,
+      "end": 1364
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1364,
+      "end": 1577
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 670
+    },
+    {
+      "phase": "Execução",
+      "start": 670,
+      "end": 885
+    },
+    {
+      "phase": "Impacto",
+      "start": 885,
+      "end": 961
+    },
+    {
+      "phase": "Dissipação",
+      "start": 961,
+      "end": 1364
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1364,
+      "end": 1577
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

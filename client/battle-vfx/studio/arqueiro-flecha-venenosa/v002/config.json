@@ -1,0 +1,133 @@
+{
+  "id": "arqueiro:flecha_venenosa",
+  "name": "Flecha Venenosa",
+  "technique": {
+    "id": "arqueiro:flecha_venenosa",
+    "name": "Flecha Venenosa",
+    "mode": "basic",
+    "index": 2,
+    "level": 10,
+    "cost": 18,
+    "hits": 1,
+    "description": "Aplica veneno por três turnos.",
+    "effect": "",
+    "icon": "/reference/skill-art/arqueiro/flecha_venenosa.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Debuffs"
+    ],
+    "action": "skill",
+    "element": "Veneno",
+    "target": "single",
+    "shot": "flecha_venenosa"
+  },
+  "parameters": {
+    "readyMs": 550,
+    "flightSpeed": 100,
+    "trajectory": "auto",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 140,
+    "tip": "barbed",
+    "launchX": -2,
+    "launchY": 3,
+    "trail": 59,
+    "trailWidth": 8,
+    "primary": "#1aea80",
+    "secondary": "#cafc54",
+    "glow": 92,
+    "flashPower": 85,
+    "poison": 92,
+    "mist": 74,
+    "particles": 24,
+    "seed": 819,
+    "limit": 640,
+    "resolution": "1",
+    "force": 160,
+    "burst": 115,
+    "waves": false,
+    "recoil": true,
+    "shake": 1,
+    "travelMs": 232,
+    "impactMs": 762,
+    "fadeMs": 560,
+    "recoverMs": 197,
+    "shot": "flecha_venenosa",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.741
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T10:18:20.258Z",
+  "updated": "2026-12-31T10:18:28.458Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:flecha_venenosa",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:flecha_venenosa",
+  "mode": "direct",
+  "module": "tribo:arqueiro:flecha_venenosa:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 550
+    },
+    {
+      "phase": "Execução",
+      "start": 550,
+      "end": 782
+    },
+    {
+      "phase": "Impacto",
+      "start": 782,
+      "end": 984
+    },
+    {
+      "phase": "Dissipação",
+      "start": 984,
+      "end": 1544
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1544,
+      "end": 1741
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 550
+    },
+    {
+      "phase": "Execução",
+      "start": 550,
+      "end": 782
+    },
+    {
+      "phase": "Impacto",
+      "start": 782,
+      "end": 984
+    },
+    {
+      "phase": "Dissipação",
+      "start": 984,
+      "end": 1544
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1544,
+      "end": 1741
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

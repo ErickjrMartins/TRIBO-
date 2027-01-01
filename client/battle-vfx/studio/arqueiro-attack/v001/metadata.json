@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:attack",
+  "name": "Ataque",
+  "version": 1,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:attack",
+  "custom": false,
+  "category": "Ataque básico",
+  "kind": "Básico",
+  "status": "Aprovado",
+  "updated": "2026-12-31T10:14:03.816Z",
+  "folder": "effects/arqueiro/arqueiro%3Aattack/v001/",
+  "dependencies": []
+}

@@ -1,0 +1,131 @@
+{
+  "id": "arqueiro:disparo_fatal",
+  "name": "Disparo Fatal",
+  "technique": {
+    "id": "arqueiro:disparo_fatal",
+    "name": "Disparo Fatal",
+    "mode": "book",
+    "index": 7,
+    "level": 45,
+    "cost": 35,
+    "hits": 1,
+    "description": "Acrescenta 20 pontos percentuais de chance de crítico ao disparo.",
+    "effect": "critical",
+    "icon": "/reference/skill-art/arqueiro/disparo_fatal.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "shot": "disparo_fatal"
+  },
+  "parameters": {
+    "readyMs": 409,
+    "flightSpeed": 100,
+    "trajectory": "direct",
+    "incline": 0,
+    "sight": 95,
+    "arrowSize": 65,
+    "shaft": 145,
+    "tip": "needle",
+    "launchX": 0,
+    "launchY": 0,
+    "trail": 59,
+    "trailWidth": 7,
+    "primary": "#ff254c",
+    "secondary": "#ffcb74",
+    "glow": 92,
+    "flashPower": 85,
+    "particles": 48,
+    "seed": 39501,
+    "limit": 640,
+    "resolution": "1",
+    "force": 159,
+    "burst": 123,
+    "waves": true,
+    "recoil": true,
+    "shake": 4,
+    "travelMs": 210,
+    "impactMs": 1300,
+    "fadeMs": 520,
+    "recoverMs": 505,
+    "shot": "disparo_fatal",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 2.424
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T14:14:09.311Z",
+  "updated": "2026-12-31T14:14:18.567Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:disparo_fatal",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:disparo_fatal",
+  "mode": "direct",
+  "module": "tribo:arqueiro:disparo_fatal:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 409
+    },
+    {
+      "phase": "Execução",
+      "start": 409,
+      "end": 619
+    },
+    {
+      "phase": "Impacto",
+      "start": 619,
+      "end": 1399
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1399,
+      "end": 1919
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1919,
+      "end": 2424
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 409
+    },
+    {
+      "phase": "Execução",
+      "start": 409,
+      "end": 619
+    },
+    {
+      "phase": "Impacto",
+      "start": 619,
+      "end": 1399
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1399,
+      "end": 1919
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1919,
+      "end": 2424
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

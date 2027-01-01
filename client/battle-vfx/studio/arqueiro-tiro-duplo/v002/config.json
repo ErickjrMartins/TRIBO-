@@ -1,0 +1,151 @@
+{
+  "id": "arqueiro:tiro_duplo",
+  "name": "Tiro Duplo",
+  "technique": {
+    "id": "arqueiro:tiro_duplo",
+    "name": "Tiro Duplo",
+    "mode": "basic",
+    "index": 1,
+    "level": 5,
+    "cost": 14,
+    "hits": 2,
+    "description": "Dois disparos rápidos.",
+    "effect": "",
+    "icon": "/reference/skill-art/arqueiro/tiro_duplo.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "shot": "tiro_duplo"
+  },
+  "parameters": {
+    "readyMs": 327,
+    "flightSpeed": 217,
+    "interval": 646,
+    "trajectory": "auto",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 140,
+    "tip": "needle",
+    "launchX": 2,
+    "launchY": -3,
+    "trail": 20,
+    "trailWidth": 3,
+    "primary": "#c5e8ff",
+    "secondary": "#ffca52",
+    "glow": 92,
+    "flashPower": 85,
+    "particles": 43,
+    "seed": 34163,
+    "limit": 640,
+    "resolution": "1",
+    "force": 109,
+    "burst": 80,
+    "waves": true,
+    "recoil": true,
+    "shake": 5,
+    "travelMs": 526,
+    "impactMs": 361,
+    "fadeMs": 175,
+    "recoverMs": 225,
+    "shot": "tiro_duplo",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.8013963133640551
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T10:17:19.810Z",
+  "updated": "2026-12-31T10:17:26.181Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:tiro_duplo",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:tiro_duplo",
+  "mode": "direct",
+  "module": "tribo:arqueiro:tiro_duplo:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 327
+    },
+    {
+      "phase": "Execução",
+      "start": 327,
+      "end": 569.3963133640552
+    },
+    {
+      "phase": "Impacto",
+      "start": 569.3963133640552,
+      "end": 973
+    },
+    {
+      "phase": "Execução",
+      "start": 973,
+      "end": 1215.3963133640552
+    },
+    {
+      "phase": "Impacto",
+      "start": 1215.3963133640552,
+      "end": 1401.3963133640552
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1401.3963133640552,
+      "end": 1576.3963133640552
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1576.3963133640552,
+      "end": 1801.3963133640552
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 327
+    },
+    {
+      "phase": "Execução",
+      "start": 327,
+      "end": 569.3963133640552
+    },
+    {
+      "phase": "Impacto",
+      "start": 569.3963133640552,
+      "end": 973
+    },
+    {
+      "phase": "Execução",
+      "start": 973,
+      "end": 1215.3963133640552
+    },
+    {
+      "phase": "Impacto",
+      "start": 1215.3963133640552,
+      "end": 1401.3963133640552
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1401.3963133640552,
+      "end": 1576.3963133640552
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1576.3963133640552,
+      "end": 1801.3963133640552
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

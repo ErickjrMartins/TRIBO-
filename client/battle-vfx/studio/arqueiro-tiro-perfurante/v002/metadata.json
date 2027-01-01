@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:tiro_perfurante",
+  "name": "Tiro Perfurante",
+  "version": 2,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:tiro_perfurante",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T14:12:24.905Z",
+  "folder": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/",
+  "dependencies": []
+}

@@ -1,3 +1,4 @@
+import {playStudioArcher} from './battle-vfx/studio-archer.js';
 import {isArtifactSlot} from '../shared/artifact-slots.js';
 import {artifactGrade,type FusionReceipt} from '../shared/artifact-fusion.js';
 import {openArtifactFusion,showFusionReceipt} from './artifact-fusion.js';
@@ -2153,8 +2154,9 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     feedback.some(event=>event.target==='hero'&&event.kind==='hit')?'hit':'battle-idle');
   let released=false;
   const release=()=>{
-    if(!released&&heroSound){released=true;playRelease(heroSound.release);}
+    if(!released&&heroSound&&stage.isConnected){released=true;playRelease(heroSound.release);}
   };
+  const repeatRelease=()=>{if(heroSound&&stage.isConnected) playRelease(heroSound.release);};
   const meterFor=(body:HTMLElement,kind:'hp'|'mp'|'shield')=>
     body.closest('.fighter,.fighter-ally')?.querySelector<HTMLProgressElement>('.'+kind+' progress')??
     (kind==='hp'&&body.matches('.boss .fighter-body')?scene.querySelector<HTMLProgressElement>('.boss-health progress'):null);
@@ -2215,7 +2217,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     opponents:versusChampion&&heroBody?[heroBody]:Array.from(stage.querySelectorAll<HTMLElement>('.foe .fighter-body')),
   }:undefined;
   let studioPresented=false;
-  if(skillId&&studioOptions&&(role==='mago'||role==='guerreiro')){
+  if(skillId&&studioOptions&&role){
     const impacts=visualImpacts(feedback,phases.direct,event=>versusChampion?'opponent':
       event.enemy===undefined?undefined:`enemy:${event.enemy}`);
     const body=(target:VfxTarget)=>target==='opponent'?heroBody??undefined:
@@ -2235,7 +2237,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         if(rage) await playStudioMage({...studioOptions,...activation});
         studioPresented=await playStudioMage({...studioOptions,...visual,phase:'cast'});
       }
-    }else{
+    }else if(role==='guerreiro'){
       const warrior={...studioOptions,
         weapon:remoteRole?remoteWeapon:player&&equippedItem(player,'Arma principal')?.definition,
         shield:remoteRole?remoteShield:player&&equippedItem(player,'Mão secundária')?.definition,
@@ -2253,6 +2255,13 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
           bleeding:impacts.some(event=>feedback[event.feedbackIndex].statuses?.includes('bleed')||
             feedback[event.feedbackIndex].appliedStatus==='bleed')});
       }
+    }else if((offensive||rage)&&impacts.length){
+      const archer={...studioOptions,
+        weapon:remoteRole?remoteWeapon:player&&equippedItem(player,'Arma principal')?.definition,
+        statuses:(index:number)=>feedback[index].statuses??[],repeatRelease,
+      };
+      if(rage) await playStudioArcher({...archer,...activation});
+      studioPresented=await playStudioArcher({...archer,...visual,phase:'cast'});
     }
   }
   if(caster&&(skillId==='mago:escudo_magico'||skillId===warriorGuard)) write(caster,'shield',guardDuration);
@@ -2295,7 +2304,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
           await Promise.all(strikes.map(strike=>animateSpell(stage,element,strike.body,strike.miss,
             {release,impact:()=>actorImpact(strike.index)},caster)));
         }else if(player&&role!=='mago'){
-          const physical=await animatePhysicalAttack(stage,{...player,class:role},strikes,release,
+          const physical=await animatePhysicalAttack(stage,{...player,class:role},strikes,order=>order?repeatRelease():release(),
             order=>actorImpact(strikes[order].index),{caster,remote:Boolean(remoteRole),weapon:remoteWeapon});
           await physical?.finished;
         }

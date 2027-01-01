@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:flecha_venenosa",
+  "name": "Flecha Venenosa",
+  "version": 2,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:flecha_venenosa",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T10:18:28.458Z",
+  "folder": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/",
+  "dependencies": []
+}

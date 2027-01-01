@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:flecha_congelante",
+  "name": "Flecha Congelante",
+  "version": 1,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:flecha_congelante",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T14:07:30.491Z",
+  "folder": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/",
+  "dependencies": []
+}

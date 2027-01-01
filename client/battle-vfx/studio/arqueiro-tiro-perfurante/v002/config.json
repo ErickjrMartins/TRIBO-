@@ -1,0 +1,131 @@
+{
+  "id": "arqueiro:tiro_perfurante",
+  "name": "Tiro Perfurante",
+  "technique": {
+    "id": "arqueiro:tiro_perfurante",
+    "name": "Tiro Perfurante",
+    "mode": "book",
+    "index": 6,
+    "level": 35,
+    "cost": 30,
+    "hits": 1,
+    "description": "Ignora 30% da defesa física do alvo.",
+    "effect": "pierce",
+    "icon": "/reference/skill-art/arqueiro/tiro_perfurante.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "shot": "tiro_perfurante"
+  },
+  "parameters": {
+    "readyMs": 514,
+    "flightSpeed": 125,
+    "trajectory": "direct",
+    "incline": 0,
+    "rings": 8,
+    "arrowSize": 65,
+    "shaft": 145,
+    "tip": "needle",
+    "launchX": 0,
+    "launchY": 0,
+    "trail": 59,
+    "trailWidth": 6,
+    "primary": "#3691ff",
+    "secondary": "#f6fdff",
+    "glow": 92,
+    "flashPower": 85,
+    "particles": 42,
+    "seed": 30605,
+    "limit": 640,
+    "resolution": "1",
+    "force": 134,
+    "burst": 125,
+    "waves": true,
+    "recoil": true,
+    "shake": 3,
+    "travelMs": 190,
+    "impactMs": 1165,
+    "fadeMs": 417,
+    "recoverMs": 456,
+    "shot": "tiro_perfurante",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 2.287
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T14:12:14.695Z",
+  "updated": "2026-12-31T14:12:24.905Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:tiro_perfurante",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:tiro_perfurante",
+  "mode": "direct",
+  "module": "tribo:arqueiro:tiro_perfurante:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 514
+    },
+    {
+      "phase": "Execução",
+      "start": 514,
+      "end": 666
+    },
+    {
+      "phase": "Impacto",
+      "start": 666,
+      "end": 1414
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1414,
+      "end": 1831
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1831,
+      "end": 2287
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 514
+    },
+    {
+      "phase": "Execução",
+      "start": 514,
+      "end": 666
+    },
+    {
+      "phase": "Impacto",
+      "start": 666,
+      "end": 1414
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1414,
+      "end": 1831
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1831,
+      "end": 2287
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

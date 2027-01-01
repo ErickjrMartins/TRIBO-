@@ -29,7 +29,7 @@ async function monitor(battle:Locator){
   return battle.locator('.battle-stage').evaluateHandle(stage=>{
     const initial=new Map([...stage.querySelectorAll<HTMLElement>('.fighter')].map(fighter=>
       [fighter.dataset.enemy??'hero',Number(fighter.querySelector<HTMLProgressElement>('.hp progress')?.value)]));
-    const report={initial,impacts:[] as {target:string;bar:number;label:string;incoming:boolean}[]};
+    const report={initial,impacts:[] as {target:string;bar:number;label:string;incoming:boolean;periodic:boolean}[]};
     const observer=new MutationObserver(records=>{
       for(const record of records) for(const node of record.addedNodes){
         if(!(node instanceof HTMLElement)||!node.classList.contains('damage-number')) continue;
@@ -37,7 +37,7 @@ async function monitor(battle:Locator){
         if(!fighter) continue;
         report.impacts.push({target:fighter.dataset.enemy??'hero',
           bar:Number(fighter.querySelector<HTMLProgressElement>('.hp progress')?.value),
-          label:node.textContent??'',incoming:node.classList.contains('incoming')});
+          label:node.textContent??'',incoming:node.classList.contains('incoming'),periodic:node.classList.contains('periodic-damage')});
       }
     });
     observer.observe(stage,{childList:true,subtree:true});
@@ -137,6 +137,75 @@ test('Fúria clássica da Guerreira reduz todas as barras no contato real do efe
     for(const impact of outgoing){
       const authorized=result.direct.find(event=>String(event.enemy)===impact.target)!;
       assert.equal(impact.bar,Math.max(0,new Map(result.seen.initial).get(impact.target)!-authorized.amount));
+    }
+  }finally{await browser.close();}
+});
+
+const archerStudio=process.env.TRIBO_ARCHER_STUDIO_URL;
+const studioScenarios=[
+  {id:'attack',name:'Atacar',loadout:'0'},
+  {id:'tiro_preciso',name:'Tiro Preciso',loadout:'0'},
+  {id:'tiro_duplo',name:'Tiro Duplo',loadout:'0',contacts:2},
+  {id:'flecha_venenosa',name:'Flecha Venenosa',loadout:'0'},
+  {id:'chuva_flechas',name:'Chuva de Flechas',loadout:'0',contacts:3},
+  {id:'flecha_flamejante',name:'Flecha Flamejante',loadout:'1'},
+  {id:'flecha_congelante',name:'Flecha Congelante',loadout:'1'},
+  {id:'tiro_perfurante',name:'Tiro Perfurante',loadout:'1'},
+  {id:'disparo_fatal',name:'Disparo Fatal',loadout:'1'},
+  {id:'special',name:'Chuva Mortal',loadout:'0',contacts:4},
+] as const;
+
+test('onze exports do Arqueiro preservam os contatos declarados pelo servidor', {skip:!archerStudio,timeout:180_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    for(const [index,scenario] of studioScenarios.entries()){
+      const profile=['Desktop Chrome','Pixel 7','Pixel 7 landscape'][index%3];
+      const page=await browser.newPage(devices[profile]);
+      page.setDefaultTimeout(9_000);
+      try{
+        const area=scenario.id==='special';
+        const {frame,battle}=await arena(page,archerStudio!,{
+          encounter:area?'1':'0',female:index%2===1,loadout:scenario.loadout,
+        });
+        if(index===4||index===7){
+          await page.locator('summary').click();
+          const weapons=page.locator('select[name=staff]');
+          const values=await weapons.locator('option').evaluateAll(options=>options.map(option=>(option as HTMLOptionElement).value));
+          await weapons.selectOption(values.find(value=>value.includes('besta-'))!);
+          const nav=page.waitForEvent('framenavigated',{predicate:child=>Boolean(child.parentFrame())});
+          await page.getByRole('button',{name:'Reiniciar batalha'}).click();
+          await nav;
+          await battle.waitFor();
+        }
+        const result=await check(page,battle,async()=>{
+          if(area) await battle.getByRole('button',{name:/Chuva Mortal · Fúria 100%/}).click();
+          else if(scenario.id==='attack') await battle.getByRole('button',{name:'Atacar',exact:true}).click();
+          else{
+            await battle.getByRole('button',{name:'Habilidades',exact:true}).click();
+            await frame.getByRole('button',{name:new RegExp('^'+scenario.name+' ·')}).click();
+          }
+        },async()=>{
+          if(area){
+            await battle.locator('canvas[data-studio-effect="arqueiro:special@activation"]').first().waitFor();
+            assert.equal(await battle.locator('.damage-number.outgoing').count(),0);
+          }
+          const rendered=battle.locator(`canvas[data-studio-effect="arqueiro:${scenario.id}"][data-studio-frame]`);
+          await rendered.waitFor();
+          await rendered.waitFor({state:'detached',timeout:10_000});
+        });
+        const outgoing=result.seen.impacts.filter(impact=>!impact.incoming&&!impact.periodic);
+        assert.equal(result.direct.length,'contacts' in scenario?scenario.contacts:1,scenario.name);
+        assert.equal(outgoing.length,result.direct.length,scenario.name);
+        const bars=new Map(result.seen.initial);
+        for(const [order,impact] of outgoing.entries()){
+          const direct=area?result.direct.find(event=>String(event.enemy)===impact.target)!:result.direct[order];
+          const hp=Math.max(0,bars.get(impact.target)!-direct.amount);
+          assert.equal(impact.bar,hp,scenario.name);
+          bars.set(impact.target,hp);
+        }
+        const counter=result.seen.impacts.findIndex(impact=>impact.incoming);
+        assert(counter===-1||counter>=outgoing.length,scenario.name);
+      }finally{await page.close();}
     }
   }finally{await browser.close();}
 });

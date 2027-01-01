@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:tiro_preciso",
+  "name": "Tiro Preciso",
+  "version": 2,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:tiro_preciso",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T10:14:33.258Z",
+  "folder": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/",
+  "dependencies": []
+}

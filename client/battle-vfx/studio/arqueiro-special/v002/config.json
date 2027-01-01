@@ -1,0 +1,166 @@
+{
+  "id": "arqueiro:special",
+  "name": "Chuva Mortal",
+  "technique": {
+    "id": "arqueiro:special",
+    "role": "arqueiro",
+    "action": "special",
+    "name": "Chuva Mortal",
+    "category": "Fúria",
+    "filters": [
+      "Fúria",
+      "Ataques especiais",
+      "Ataques em área"
+    ],
+    "element": "Físico",
+    "target": "all",
+    "icon": "/reference/forge-art/furia.png",
+    "hits": 1,
+    "cost": 0,
+    "description": "Consome o orbe cheio e atinge todos os inimigos vivos.",
+    "shot": "chuva_mortal",
+    "archeryV2": true
+  },
+  "parameters": {
+    "shotAngle": 65,
+    "bodyLean": 19,
+    "armLift": 100,
+    "readyMs": 550,
+    "drawMs": 400,
+    "launchHeight": 100,
+    "flightSpeed": 100,
+    "arrows": 30,
+    "riseMs": 475,
+    "rainMs": 1850,
+    "coverage": 115,
+    "slant": 9,
+    "sealGlow": 82,
+    "arrowSize": 112,
+    "shaft": 100,
+    "tip": "needle",
+    "trail": 59,
+    "trailWidth": 5,
+    "primary": "#ed9425",
+    "secondary": "#fff7b3",
+    "glow": 92,
+    "flashPower": 85,
+    "particles": 19,
+    "seed": 819,
+    "limit": 640,
+    "resolution": "1",
+    "force": 135,
+    "burst": 110,
+    "waves": true,
+    "recoil": true,
+    "shake": 4,
+    "travelMs": 796,
+    "impactMs": 874,
+    "fadeMs": 396,
+    "recoverMs": 450,
+    "shot": "chuva_mortal",
+    "target": "all",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 5.395
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T14:54:42.124Z",
+  "updated": "2026-12-31T14:54:54.733Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:special",
+  "category": "Fúria",
+  "skillType": "Fúria",
+  "targetType": "all",
+  "gameSkillId": "arqueiro:special",
+  "mode": "sky",
+  "module": "tribo:arqueiro:chuva_mortal:2",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 550
+    },
+    {
+      "phase": "Conjuração",
+      "start": 550,
+      "end": 950
+    },
+    {
+      "phase": "Execução",
+      "start": 950,
+      "end": 1425
+    },
+    {
+      "phase": "Queda",
+      "start": 1425,
+      "end": 2221
+    },
+    {
+      "phase": "Impacto",
+      "start": 2221,
+      "end": 4071
+    },
+    {
+      "phase": "Residual",
+      "start": 4071,
+      "end": 4549
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4549,
+      "end": 4945
+    },
+    {
+      "phase": "Recuperação",
+      "start": 4945,
+      "end": 5395
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 550
+    },
+    {
+      "phase": "Conjuração",
+      "start": 550,
+      "end": 950
+    },
+    {
+      "phase": "Execução",
+      "start": 950,
+      "end": 1425
+    },
+    {
+      "phase": "Queda",
+      "start": 1425,
+      "end": 2221
+    },
+    {
+      "phase": "Impacto",
+      "start": 2221,
+      "end": 4071
+    },
+    {
+      "phase": "Residual",
+      "start": 4071,
+      "end": 4549
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4549,
+      "end": 4945
+    },
+    {
+      "phase": "Recuperação",
+      "start": 4945,
+      "end": 5395
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}
