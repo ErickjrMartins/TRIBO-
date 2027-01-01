@@ -209,3 +209,62 @@ test('onze exports do Arqueiro preservam os contatos declarados pelo servidor', 
     }
   }finally{await browser.close();}
 });
+
+const socialUrl=process.env.TRIBO_IMPACT_SOCIAL_URL;
+test('duelo mostra o mesmo dano e reduz a vida nos dois navegadores', {skip:!socialUrl,timeout:90_000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+  try{
+    async function player(name:string,role:string,profile:string){
+      const page=await browser.newPage(devices[profile]);
+      const auth=await page.request.post(socialUrl+'/api/auth/register',{
+        data:{email:crypto.randomUUID()+'@tribo.test',password:'local-tribo-2027'},
+      });
+      assert(auth.ok(),await auth.text());
+      const {token}=await auth.json();
+      const headers={Authorization:'Bearer '+token};
+      assert((await page.request.post(socialUrl+'/api/player',{headers,data:{name,class:role,female:true}})).ok());
+      const social=async(data?:object)=>{
+        const url=socialUrl+'/api/player/multiplayer';
+        const response=data?await page.request.post(url,{headers,data}):await page.request.get(url,{headers});
+        assert(response.ok(),await response.text());
+        return (await response.json()).social as import('../shared/social.js').SocialView;
+      };
+      const {self}=await social();
+      await page.addInitScript(token=>sessionStorage.setItem('tribo.session',token),token);
+      await page.goto(socialUrl!);
+      await page.getByRole('button',{name:'Pular tutorial',exact:true}).click({timeout:20_000});
+      await page.locator('#world[aria-busy=false] canvas').waitFor({timeout:15_000});
+      return {social,self,battle:page.getByRole('main',{name:'Batalha'})};
+    }
+    const a=await player('Taina','arqueiro','Desktop Chrome');
+    const b=await player('Clara','mago','Pixel 7 landscape');
+    await a.social({op:'duel-invite',target:b.self});
+    const pending=(await b.social()).invitations.find(row=>row.from===a.self&&row.kind==='duel');
+    assert(pending);
+    await b.social({op:'invite-accept',id:pending.id});
+    const attack=(player:typeof a)=>player.battle.getByRole('button',{name:'Atacar',exact:true});
+    await Promise.all([attack(a).waitFor(),attack(b).waitFor()]);
+    const mine=(player:typeof a)=>player.battle.locator('.hero .hp progress');
+    const other=(player:typeof a)=>player.battle.locator('.pvp-foe .hp progress');
+    let confirmedDamage=false;
+    for(let attempt=0;attempt<5&&!confirmedDamage;attempt++){
+      const {combat}=await a.social();
+      assert(combat);
+      const [actor,rival]=combat.actor===a.self?[a,b]:[b,a];
+      const hpBefore=Number(await mine(rival).getAttribute('data-current'));
+      const sent=await actor.social({op:'turn',id:combat.id,turn:combat.turn,action:'attack'});
+      const direct=sent.combat?.last?.feedback.find(event=>event.target==='foe');
+      assert(direct);
+      const health=Math.max(0,hpBefore-direct.amount);
+      const outgoing=actor.battle.locator('.damage-number.outgoing').first();
+      const incoming=rival.battle.locator('.damage-number.incoming').first();
+      await Promise.all([
+        outgoing.waitFor({timeout:12_000}).then(async()=>assert.equal(Number(await other(actor).getAttribute('data-current')),health)),
+        incoming.waitFor({timeout:12_000}).then(async()=>assert.equal(Number(await mine(rival).getAttribute('data-current')),health)),
+      ]);
+      confirmedDamage=direct.amount>0;
+      await Promise.all([outgoing.waitFor({state:'detached'}),incoming.waitFor({state:'detached'})]);
+    }
+    assert(confirmedDamage);
+  }finally{await browser.close();}
+});

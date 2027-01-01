@@ -47,3 +47,13 @@ npm run preview:arqueiro
 ```
 
 Abra [a arena local do Arqueiro](http://127.0.0.1:45327/laboratorio) e use **Cenários de teste** para alternar Arqueiro e Arqueira, selecionar arco ou besta, trocar o conjunto de habilidades e reiniciar a luta. O encontro com um alvo ferido ajuda a verificar a derrota no impacto. A opção **Visual anterior** compara a apresentação clássica. A prévia usa um banco temporário local.
+
+## Verificação final
+
+- `npm run check` e `npm run build` concluíram com sucesso. A build manteve o aviso de tamanho do pacote do mundo.
+- A suíte `npm test` passou em **193 testes**, incluindo cooperação, duelo, chefes, guarda, habilidades de área e Fúria. Outros 55 cenários condicionais ficaram desativados nessa execução.
+- Quatro testes de navegador passaram nas prévias locais. Eles verificaram os três impactos clássicos de Chuva de Flechas, o HP de cada alvo da Chuva de Meteoros, cancelamento com movimento reduzido, Espada da Justiça clássica e a integração dos onze exports do Arqueiro.
+- Um teste de duelo passou com duas sessões de navegador ligadas ao mesmo servidor local. A barra no cliente que recebeu o golpe e a barra do adversário no cliente atacante refletiram o mesmo dano autorizado enquanto o número estava visível.
+- Os testes de navegador usaram Chromium em perfil de PC e emulação de Pixel 7, em orientação vertical e horizontal. A validação em Android físico e a aprovação artística ficam para revisão.
+
+A branch `fix/vfx-i04-impact-sync` inclui a VFX-I.03 do [PR #81](https://github.com/ErickjrMartins/TRIBO-/pull/81). A sincronização está no commit `a55efbb` e os onze efeitos do Arqueiro no commit `aa56dc6`. A revisão segue no [PR #82](https://github.com/ErickjrMartins/TRIBO-/pull/82).
