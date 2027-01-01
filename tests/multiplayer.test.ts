@@ -274,44 +274,47 @@ test('cooperação com dois e três aliados, masmorra, recompensas únicas e ran
   assert.equal((await api.view(a)).combat,undefined);
 });
 
-test('Ira de Thor transmite os impactos do turno na cooperação e no duelo',{timeout:30_000},async t=>{
+for(const [role,id] of [['mago','mago:ira_thor'],['guerreiro','guerreiro:golpe_giratorio']] as const)
+test(id+' transmite os impactos do turno na cooperação e no duelo',{timeout:30_000},async t=>{
   const api=await start(t);
-  const mage=await api.register('Ivo','mago');
+  const champion=await api.register('Ivo',role);
   const ally=await api.register('Lia','arqueiro');
-  const players=[mage,ally];
-  const spell=skillDefinition('mago:ira_thor')!;
+  const players=[champion,ally];
+  const spell=skillDefinition(id)!;
   const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
-  api.place(mage,home,50);
-  const target=spawnPosition((await api.get(mage)).state,spawn);
+  api.place(champion,home,50);
+  const target=spawnPosition((await api.get(champion)).state,spawn);
   for(const player of players) api.place(player,{x:target.x,y:target.y+1},50);
-  api.update(mage,p=>{
+  api.update(champion,p=>{
     p.learnedSkills=[spell.id];
     p.activeSkills=[spell.id];
   });
 
-  const mageTurn=async()=>{
-    const match=(await api.view(mage)).combat!;
-    if(match.actor===mage.id) return match;
+  const championTurn=async()=>{
+    const match=(await api.view(champion)).combat!;
+    if(match.actor===champion.id) return match;
     await api.action(ally,'turn',{id:match.id,turn:match.turn,action:'defend'});
-    const next=(await api.view(mage)).combat!;
-    assert.equal(next.actor,mage.id);
+    const next=(await api.view(champion)).combat!;
+    assert.equal(next.actor,champion.id);
     return next;
   };
   const cast=async()=>{
-    const current=await mageTurn();
-    const result=await api.action(mage,'turn',{id:current.id,turn:current.turn,action:'skill',skill:spell.index});
+    const current=await championTurn();
+    const mana=current.selfBattle?.mp??(await api.get(champion)).state.mp;
+    const result=await api.action(champion,'turn',{id:current.id,turn:current.turn,action:'skill',skill:spell.index});
     const last=(await api.view(ally)).combat?.last??(await api.view(ally)).result?.last;
     assert.equal(last?.areaCast?.skillId,spell.id);
-    assert.equal(last?.actor,mage.id);
+    assert.equal(last?.actor,champion.id);
     assert.equal(result.combat?.turn??result.result?.turns,current.turn+1);
+    assert.equal(result.combat?.selfBattle?.mp??(await api.get(champion)).state.mp,mana-spell.cost);
     return last!.areaCast!.impactIndices.map(index=>last!.feedback[index]);
   };
 
-  await api.action(mage,'team-create');
-  await api.invite(mage,ally,'team');
-  const proposed=await api.action(mage,'propose-fight',{spawn});
+  await api.action(champion,'team-create');
+  await api.invite(champion,ally,'team');
+  const proposed=await api.action(champion,'propose-fight',{spawn});
   await api.action(ally,'proposal-accept',{id:proposed.proposal!.id});
-  await mageTurn();
+  await championTurn();
   const before=(await api.get(ally)).state.hp;
   assert.deepEqual((await cast()).map(impact=>impact.enemy).sort((a,b)=>a!-b!),
     encounterParty(spawn).sort((a,b)=>a-b));
@@ -324,13 +327,13 @@ test('Ira de Thor transmite os impactos do turno na cooperação e no duelo',{ti
   }
 
   for(const player of players) api.place(player,home,50);
-  await api.invite(mage,ally,'duel');
-  const duel=await mageTurn();
+  await api.invite(champion,ally,'duel');
+  const duel=await championTurn();
   const rivalBefore=duel.enemy!.hp;
   const [impact,...other]=await cast();
   assert.equal(impact.enemy,0);
   assert.equal(other.length,0);
-  const after=(await api.view(mage)).combat!;
+  const after=(await api.view(champion)).combat!;
   assert.equal(after.enemy!.hp,rivalBefore-impact.amount);
   assert(impact.amount<=Math.floor(duel.enemy!.maxHp*multiplayer.pvpStrikeCap));
 });

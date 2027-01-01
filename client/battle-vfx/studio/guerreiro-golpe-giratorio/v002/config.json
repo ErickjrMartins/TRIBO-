@@ -1,0 +1,143 @@
+{
+  "id": "guerreiro:golpe_giratorio",
+  "name": "Golpe Giratório",
+  "technique": {
+    "id": "guerreiro:golpe_giratorio",
+    "name": "Golpe Giratório",
+    "mode": "book",
+    "index": 3,
+    "level": 15,
+    "cost": 20,
+    "hits": 1,
+    "description": "Ataque físico em área. O campeão gira no centro da formação e atinge todos os inimigos.",
+    "effect": "",
+    "icon": "/reference/skill-art/guerreiro/golpe_giratorio.png",
+    "role": "guerreiro",
+    "category": "Ataques em área",
+    "filters": [
+      "Habilidades ofensivas",
+      "Ataques em área"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "all",
+    "physical": "golpe_giratorio",
+    "spinArea": true
+  },
+  "parameters": {
+    "turns": 4,
+    "swingSpeed": 220,
+    "approachSpeed": 178,
+    "returnSpeed": 188,
+    "centerX": 0,
+    "centerY": 0,
+    "auto": true,
+    "radius": 160,
+    "arcSize": 342,
+    "arcWidth": 17,
+    "trail": 97,
+    "primary": "#ffb121",
+    "secondary": "#fffce1",
+    "glow": 94,
+    "flashPower": 55,
+    "force": 128,
+    "waves": true,
+    "recoil": true,
+    "shake": 5,
+    "sparks": 39,
+    "particles": 71,
+    "dust": 46,
+    "seed": 35587,
+    "limit": 640,
+    "resolution": "1",
+    "advanceMs": 450,
+    "readyMs": 60,
+    "swingMs": 2414,
+    "fadeMs": 136,
+    "returnMs": 347,
+    "physical": "golpe_giratorio",
+    "target": "all",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "spinArea": true,
+    "duration": 1.7306561841218786
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T08:52:30.059Z",
+  "updated": "2026-12-31T08:52:36.677Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "combatIntegration": {
+    "damageType": "physical",
+    "areaDamage": true,
+    "target": "all-living-enemies",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "requiresCombatChange": true
+  },
+  "championId": "guerreiro",
+  "skillId": "guerreiro:golpe_giratorio",
+  "category": "Ataques em área",
+  "skillType": "Normal",
+  "targetType": "all",
+  "gameSkillId": "guerreiro:golpe_giratorio",
+  "mode": "direct",
+  "module": "tribo:guerreiro:golpe_giratorio:2",
+  "events": [
+    {
+      "phase": "Avanço",
+      "start": 0,
+      "end": 252.80898876404495
+    },
+    {
+      "phase": "Preparação",
+      "start": 252.80898876404495,
+      "end": 312.80898876404495
+    },
+    {
+      "phase": "Execução",
+      "start": 312.80898876404495,
+      "end": 1410.0817160367721
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1410.0817160367721,
+      "end": 1546.0817160367721
+    },
+    {
+      "phase": "Retorno",
+      "start": 1546.0817160367721,
+      "end": 1730.6561841218786
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Avanço",
+      "start": 0,
+      "end": 252.80898876404495
+    },
+    {
+      "phase": "Preparação",
+      "start": 252.80898876404495,
+      "end": 312.80898876404495
+    },
+    {
+      "phase": "Execução",
+      "start": 312.80898876404495,
+      "end": 1410.0817160367721
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1410.0817160367721,
+      "end": 1546.0817160367721
+    },
+    {
+      "phase": "Retorno",
+      "start": 1546.0817160367721,
+      "end": 1730.6561841218786
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

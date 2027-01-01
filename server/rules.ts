@@ -817,6 +817,7 @@ const levels=gainXp(p,quest.xp);
       const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
       const power=a[magic?3:2];
       const landed:BattleEnemy[]=[];
+      const warriorContacts=new Map<number,TurnFeedback>();
       let dealt=0;
       for(const victim of victims){
         let hit=false;
@@ -840,7 +841,11 @@ const levels=gainXp(p,quest.xp);
           victim.hp=Math.max(0,victim.hp-strike.amount);
           hit||=strike.kind==='hit';
           areaCast?.impactIndices.push(result.feedback.length);
-          result.feedback.push({target:'foe',enemy:victim.spawn,...strike});
+          const feedback:TurnFeedback={target:'foe',enemy:victim.spawn,...strike};
+          result.feedback.push(feedback);
+          if(p.class==='guerreiro'&&strike.kind==='hit'&&(shieldSkill||effect?.kind==='bleed')){
+            warriorContacts.set(victim.spawn,feedback);
+          }
           result.events.push(strike.kind==='miss'?spell.name+' errou '+enemy.name+'.':
             spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
           if(rage&&magic&&strike.kind==='hit'&&victim.hp>0&&random()<furyBurn.chance){
@@ -855,12 +860,15 @@ const levels=gainXp(p,quest.xp);
       if(landed.length&&!rage) p.fury=Math.min(maxFury,furyCharge(p)+furyPerAttack);
       for(const victim of landed){
         if(victim.hp<=0) continue;
+        const contact=warriorContacts.get(victim.spawn);
         if((effect?.kind==='burn'||effect?.kind==='bleed')&&(effect.chance===undefined||random()<effect.chance)){
           period(victim,effect.kind,effect.turns,power);
+          if(effect.kind==='bleed'&&contact) contact.appliedStatus='bleed';
         }
         const chance=shieldSkill ? .2 : effect?.kind==='stun'||effect?.kind==='freeze' ? effect.chance : 0;
         if(chance&&!rival&&!victim.mustRespond&&random()<chance){
           stunned.set(victim.spawn,effect?.kind==='freeze'?'congelado':'atordoado');
+          if(shieldSkill&&contact) contact.appliedStatus='stun';
         }
       }
       if(effect?.kind==='drain'){

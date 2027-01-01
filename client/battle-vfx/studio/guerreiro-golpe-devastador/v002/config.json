@@ -1,0 +1,156 @@
+{
+  "id": "guerreiro:golpe_devastador",
+  "name": "Golpe Devastador",
+  "technique": {
+    "id": "guerreiro:golpe_devastador",
+    "name": "Golpe Devastador",
+    "mode": "book",
+    "index": 7,
+    "level": 45,
+    "cost": 35,
+    "hits": 1,
+    "description": "Golpe com dano físico de 2,5 vezes o ataque.",
+    "effect": "",
+    "icon": "/reference/skill-art/guerreiro/golpe_devastador.png",
+    "role": "guerreiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "physical": "golpe_devastador"
+  },
+  "parameters": {
+    "advance": true,
+    "reachM": 100,
+    "reachF": 100,
+    "approachSpeed": 100,
+    "readyMs": 235,
+    "windMs": 127,
+    "swingSpeed": 148,
+    "recoverMs": 280,
+    "returnSpeed": 100,
+    "fadeMs": 820,
+    "cutAngle": 74,
+    "arcSize": 154,
+    "arcWidth": 15,
+    "trail": 95,
+    "primary": "#ff8a19",
+    "secondary": "#fff8ae",
+    "glow": 92,
+    "flashPower": 66,
+    "force": 132,
+    "wave": 105,
+    "shake": 5,
+    "recoil": true,
+    "cracks": true,
+    "rocks": 17,
+    "sparks": 48,
+    "particles": 16,
+    "dust": 8,
+    "seed": 731,
+    "limit": 640,
+    "resolution": "1",
+    "advanceMs": 103,
+    "swingMs": 289,
+    "contactMs": 191,
+    "returnMs": 347,
+    "physical": "golpe_devastador",
+    "target": "single",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.4782702702702701
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T08:59:51.564Z",
+  "updated": "2026-12-31T08:59:58.261Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:golpe_devastador",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "guerreiro:golpe_devastador",
+  "mode": "direct",
+  "module": "tribo:guerreiro:golpe_devastador:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 235
+    },
+    {
+      "phase": "Avanço",
+      "start": 235,
+      "end": 338
+    },
+    {
+      "phase": "Arma",
+      "start": 338,
+      "end": 465
+    },
+    {
+      "phase": "Execução",
+      "start": 465,
+      "end": 660.2702702702702
+    },
+    {
+      "phase": "Impacto",
+      "start": 660.2702702702702,
+      "end": 851.2702702702702
+    },
+    {
+      "phase": "Recuperação",
+      "start": 851.2702702702702,
+      "end": 1131.2702702702702
+    },
+    {
+      "phase": "Retorno",
+      "start": 1131.2702702702702,
+      "end": 1478.2702702702702
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 235
+    },
+    {
+      "phase": "Avanço",
+      "start": 235,
+      "end": 338
+    },
+    {
+      "phase": "Arma",
+      "start": 338,
+      "end": 465
+    },
+    {
+      "phase": "Execução",
+      "start": 465,
+      "end": 660.2702702702702
+    },
+    {
+      "phase": "Impacto",
+      "start": 660.2702702702702,
+      "end": 851.2702702702702
+    },
+    {
+      "phase": "Recuperação",
+      "start": 851.2702702702702,
+      "end": 1131.2702702702702
+    },
+    {
+      "phase": "Retorno",
+      "start": 1131.2702702702702,
+      "end": 1478.2702702702702
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

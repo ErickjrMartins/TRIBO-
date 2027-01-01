@@ -33,14 +33,14 @@ test('o manifesto fixa versões aprovadas e associa somente IDs reais do combate
     selected.add(binding);
   }
   assert.equal(selected.size,30);
-  assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,20);
+  assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,11);
 });
 
-test('os nove exports incorporados mantêm os mesmos bytes do Studio',async()=>{
+test('os 19 exports incorporados mantêm os mesmos bytes do Studio',async()=>{
   const entries=battleVfxManifest.versions.filter(entry=>entry.status==='integrated');
-  assert.equal(entries.length,9);
+  assert.equal(entries.filter(entry=>entry.champion==='mago').length,9);
+  assert.equal(entries.filter(entry=>entry.champion==='guerreiro').length,10);
   for(const entry of entries){
-    assert.equal(entry.champion,'mago');
     assert(entry.localDirectory&&entry.originBlobs);
     for(const [key,file] of Object.entries(entry.files)){
       const filename=file.split('/').at(-1);
@@ -68,14 +68,15 @@ test('o carregador usa somente o adaptador local aprovado no modo de desenvolvim
   const registry=createVfxRegistry({
     'arqueiro:special@1':async()=>assert.fail('versão histórica'),
     'arqueiro:special@2':async()=>{calls++;return visual;},
-    'guerreiro:golpe_giratorio@2':async()=>assert.fail('conflito com as regras'),
+    'guerreiro:golpe_giratorio@2':async()=>visual,
     'local-mago-nevasca@1':async()=>assert.fail('sem habilidade vinculada'),
   });
   assert.equal(registry.renderer('arqueiro:special','cast',{...dev,development:false}),undefined);
   assert.equal(registry.renderer('arqueiro:special','cast',{...dev,search:''}),undefined);
   assert.equal(registry.renderer('arqueiro:special','cast',{...dev,quality:'reduced'}),undefined);
   assert.equal(registry.renderer('arqueiro:special','activation',dev),undefined);
-  assert.equal(registry.renderer('guerreiro:golpe_giratorio','cast',dev),undefined);
+  assert.equal(await registry.renderer('guerreiro:golpe_giratorio','cast',dev),visual);
+  assert.equal(registry.renderer('guerreiro:corte_duplo','cast',dev),undefined);
   assert.equal(registry.renderer('local-mago-nevasca','cast',dev),undefined);
   assert.equal(calls,0);
   const first=registry.renderer('arqueiro:special','cast',dev);

@@ -1,0 +1,160 @@
+{
+  "id": "guerreiro:attack",
+  "name": "Ataque",
+  "technique": {
+    "id": "guerreiro:attack",
+    "role": "guerreiro",
+    "action": "attack",
+    "name": "Ataque",
+    "category": "Ataque básico",
+    "filters": [
+      "Ataque básico"
+    ],
+    "element": "Físico",
+    "target": "single",
+    "icon": "",
+    "hits": 1,
+    "cost": 0,
+    "description": "Ataque básico da classe.",
+    "physical": "attack"
+  },
+  "parameters": {
+    "advance": true,
+    "reachM": 100,
+    "reachF": 100,
+    "approachSpeed": 100,
+    "readyMs": 120,
+    "windMs": 130,
+    "swingSpeed": 100,
+    "recoverMs": 160,
+    "returnSpeed": 100,
+    "fadeMs": 230,
+    "cutAngle": 18,
+    "arcSize": 72,
+    "arcWidth": 4,
+    "trail": 46,
+    "primary": "#9cb9db",
+    "secondary": "#f2fbff",
+    "glow": 92,
+    "flashPower": 26,
+    "force": 44,
+    "wave": 35,
+    "shake": 0,
+    "recoil": true,
+    "sparks": 8,
+    "particles": 5,
+    "dust": 2,
+    "seed": 731,
+    "limit": 640,
+    "resolution": "1",
+    "advanceMs": 245,
+    "swingMs": 145,
+    "contactMs": 100,
+    "returnMs": 300,
+    "physical": "attack",
+    "target": "single",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-30T11:48:12.755Z",
+  "updated": "2026-12-30T11:48:22.102Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:attack",
+  "category": "Ataque básico",
+  "skillType": "Básico",
+  "targetType": "single",
+  "gameSkillId": "guerreiro:attack",
+  "mode": "direct",
+  "module": "tribo:guerreiro:attack:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 120
+    },
+    {
+      "phase": "Avanço",
+      "start": 120,
+      "end": 365
+    },
+    {
+      "phase": "Arma",
+      "start": 365,
+      "end": 495
+    },
+    {
+      "phase": "Execução",
+      "start": 495,
+      "end": 640
+    },
+    {
+      "phase": "Impacto",
+      "start": 640,
+      "end": 740
+    },
+    {
+      "phase": "Recuperação",
+      "start": 740,
+      "end": 900
+    },
+    {
+      "phase": "Retorno",
+      "start": 900,
+      "end": 1200
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 495
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 495
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 495
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 495
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 495
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 495
+    },
+    {
+      "phase": "Liberação",
+      "start": 495,
+      "end": 1200
+    },
+    {
+      "phase": "Formação",
+      "start": 495,
+      "end": 1200
+    },
+    {
+      "phase": "Formação",
+      "start": 495,
+      "end": 1200
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

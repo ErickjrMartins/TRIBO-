@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:furia_guerreiro",
+  "name": "Fúria do Guerreiro",
+  "version": 1,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:furia_guerreiro",
+  "custom": false,
+  "category": "Buffs",
+  "kind": "Buff",
+  "status": "Aprovado",
+  "updated": "2026-12-31T08:57:46.742Z",
+  "folder": "effects/guerreiro/guerreiro%3Afuria_guerreiro/v001/",
+  "dependencies": []
+}

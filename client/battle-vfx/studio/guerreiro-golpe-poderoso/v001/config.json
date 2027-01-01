@@ -1,0 +1,164 @@
+{
+  "id": "guerreiro:golpe_poderoso",
+  "name": "Golpe Poderoso",
+  "technique": {
+    "id": "guerreiro:golpe_poderoso",
+    "name": "Golpe Poderoso",
+    "mode": "basic",
+    "index": 0,
+    "level": 1,
+    "cost": 8,
+    "hits": 1,
+    "description": "Golpe físico reforçado.",
+    "effect": "",
+    "icon": "/reference/skill-art/guerreiro/golpe_poderoso.png",
+    "role": "guerreiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "physical": "golpe_poderoso"
+  },
+  "parameters": {
+    "advance": true,
+    "reachM": 100,
+    "reachF": 100,
+    "approachSpeed": 100,
+    "readyMs": 155,
+    "windMs": 315,
+    "swingSpeed": 100,
+    "recoverMs": 190,
+    "returnSpeed": 100,
+    "fadeMs": 415,
+    "cutAngle": 38,
+    "arcSize": 115,
+    "arcWidth": 10,
+    "trail": 95,
+    "primary": "#ff821f",
+    "secondary": "#ffe59b",
+    "glow": 92,
+    "flashPower": 66,
+    "force": 95,
+    "wave": 68,
+    "shake": 3,
+    "recoil": true,
+    "sparks": 28,
+    "particles": 16,
+    "dust": 8,
+    "seed": 731,
+    "limit": 640,
+    "resolution": "1",
+    "advanceMs": 310,
+    "swingMs": 185,
+    "contactMs": 135,
+    "returnMs": 310,
+    "physical": "golpe_poderoso",
+    "target": "single",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.6
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-30T11:48:34.459Z",
+  "updated": "2026-12-30T11:48:39.662Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:golpe_poderoso",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "guerreiro:golpe_poderoso",
+  "mode": "direct",
+  "module": "tribo:guerreiro:golpe_poderoso:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 155
+    },
+    {
+      "phase": "Avanço",
+      "start": 155,
+      "end": 465
+    },
+    {
+      "phase": "Arma",
+      "start": 465,
+      "end": 780
+    },
+    {
+      "phase": "Execução",
+      "start": 780,
+      "end": 965
+    },
+    {
+      "phase": "Impacto",
+      "start": 965,
+      "end": 1100
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1100,
+      "end": 1290
+    },
+    {
+      "phase": "Retorno",
+      "start": 1290,
+      "end": 1600
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 780
+    },
+    {
+      "phase": "Liberação",
+      "start": 780,
+      "end": 1600
+    },
+    {
+      "phase": "Formação",
+      "start": 780,
+      "end": 1600
+    },
+    {
+      "phase": "Formação",
+      "start": 780,
+      "end": 1600
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

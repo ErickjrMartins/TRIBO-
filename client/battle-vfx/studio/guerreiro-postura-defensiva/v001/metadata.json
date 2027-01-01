@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:postura_defensiva",
+  "name": "Postura Defensiva",
+  "version": 1,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:postura_defensiva",
+  "custom": false,
+  "category": "Proteção",
+  "kind": "Defesa",
+  "status": "Aprovado",
+  "updated": "2026-12-31T08:56:41.926Z",
+  "folder": "effects/guerreiro/guerreiro%3Apostura_defensiva/v001/",
+  "dependencies": []
+}

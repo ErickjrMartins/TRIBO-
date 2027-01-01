@@ -19,7 +19,7 @@ export type Invitation={id:string;kind:'team'|'duel';from:string;to:string;expir
 export type Proposal={id:string;team:string;kind:'fight'|'dungeon'|'room';members:string[];yes:string[];
   expires:number;spawn?:number;dungeon?:DungeonId;position?:Point;name:string;level:number;difficulty:string};
 export type CombatMode='coop'|'duel'|'ranked';
-export type Fighter=Profile&{hp:number;mp:number;maxHp:number;maxMp:number;damage:number;actions:number;staff?:string;equipment?:EquipmentAppearance;fury?:number;guard?:number};
+export type Fighter=Profile&{hp:number;mp:number;maxHp:number;maxMp:number;damage:number;actions:number;staff?:string;equipment?:EquipmentAppearance;fury?:number;guard?:number;power?:number;weapon?:string;shield?:string};
 export type CombatResult={
   id:string;mode:CombatMode;winner:string|null;loser?:string;victory?:boolean;reason:string;
   turns:number;fighters:Fighter[];last?:CombatView['last'];points:number;reward?:Reward;opening?:boolean;

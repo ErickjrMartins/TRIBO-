@@ -43,13 +43,13 @@ const output=document.querySelector('output');
 const frame=document.querySelector('iframe');
 form.addEventListener('submit',async event=>{
   event.preventDefault();
-  const {hero,encounter,loadout,staff,quality}=Object.fromEntries(new FormData(form));
+  const {hero,encounter,loadout,staff,shield,quality}=Object.fromEntries(new FormData(form));
   const submit=form.querySelector('button');
   submit.disabled=true;
   output.value='Carregando arena…';
   try{
     const response=await fetch('/__preview/reset',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({hero:Number(hero),encounter:Number(encounter),loadout:Number(loadout),staff})});
+      body:JSON.stringify({hero:Number(hero),encounter:Number(encounter),loadout:Number(loadout),staff,shield})});
     if(!response.ok) throw new Error();
     sessionStorage.setItem('tribo.session',(await response.json()).token);
     frame.src='/?'+new URLSearchParams(quality==='legacy'?{'battle-vfx':'legacy'}:{'battle-vfx-quality':quality});

@@ -1,0 +1,165 @@
+{
+  "id": "guerreiro:ataque_sangrento",
+  "name": "Ataque Sangrento",
+  "technique": {
+    "id": "guerreiro:ataque_sangrento",
+    "name": "Ataque Sangrento",
+    "mode": "book",
+    "index": 4,
+    "level": 20,
+    "cost": 22,
+    "hits": 1,
+    "description": "Corte que causa sangramento por três turnos.",
+    "effect": "bleed",
+    "icon": "/reference/skill-art/guerreiro/ataque_sangrento.png",
+    "role": "guerreiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Debuffs"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "physical": "ataque_sangrento"
+  },
+  "parameters": {
+    "advance": true,
+    "reachM": 100,
+    "reachF": 100,
+    "approachSpeed": 100,
+    "readyMs": 170,
+    "windMs": 245,
+    "swingSpeed": 100,
+    "recoverMs": 225,
+    "returnSpeed": 113,
+    "fadeMs": 932,
+    "cutAngle": 63,
+    "arcSize": 126,
+    "arcWidth": 19,
+    "trail": 100,
+    "primary": "#ec0b42",
+    "secondary": "#ff7974",
+    "glow": 114,
+    "flashPower": 84,
+    "force": 111,
+    "wave": 115,
+    "shake": 6,
+    "recoil": true,
+    "sparks": 38,
+    "particles": 46,
+    "dust": 13,
+    "seed": 17438,
+    "limit": 640,
+    "resolution": "1",
+    "advanceMs": 252,
+    "swingMs": 160,
+    "contactMs": 150,
+    "returnMs": 330,
+    "physical": "ataque_sangrento",
+    "target": "single",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.4940353982300885
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-30T12:00:59.427Z",
+  "updated": "2026-12-30T12:01:10.082Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "guerreiro",
+  "skillId": "guerreiro:ataque_sangrento",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "guerreiro:ataque_sangrento",
+  "mode": "direct",
+  "module": "tribo:guerreiro:ataque_sangrento:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 170
+    },
+    {
+      "phase": "Avanço",
+      "start": 170,
+      "end": 422
+    },
+    {
+      "phase": "Arma",
+      "start": 422,
+      "end": 667
+    },
+    {
+      "phase": "Execução",
+      "start": 667,
+      "end": 827
+    },
+    {
+      "phase": "Impacto",
+      "start": 827,
+      "end": 977
+    },
+    {
+      "phase": "Recuperação",
+      "start": 977,
+      "end": 1202
+    },
+    {
+      "phase": "Retorno",
+      "start": 1202,
+      "end": 1494.0353982300885
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 667
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 667
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 667
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 667
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 667
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 667
+    },
+    {
+      "phase": "Liberação",
+      "start": 667,
+      "end": 1494.0353982300885
+    },
+    {
+      "phase": "Formação",
+      "start": 667,
+      "end": 1494.0353982300885
+    },
+    {
+      "phase": "Formação",
+      "start": 667,
+      "end": 1494.0353982300885
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

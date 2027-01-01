@@ -136,3 +136,19 @@ export async function runBattleVfx(scope:ReturnType<typeof battleVfxScope>,input
     finally{scope.cancel();}
   }
 }
+
+export function frameLoop(scope:ReturnType<typeof battleVfxScope>,draw:(elapsed:number)=>boolean){
+  return new Promise<void>((resolve,reject)=>{
+    let start:number|undefined;
+    function frame(now:number){
+      start??=now;
+      try{
+        if(draw(now-start)) scope.frame(frame);
+        else resolve();
+      }catch(error){reject(error);}
+    }
+    scope.signal.addEventListener('abort',()=>resolve(),{once:true});
+    if(scope.signal.aborted) resolve();
+    else scope.frame(frame);
+  });
+}

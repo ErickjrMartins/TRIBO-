@@ -1,7 +1,7 @@
 import {visiblePoint} from '../spell-effects.js';
 import type {VfxBox,VfxImpact,VfxPhase,VfxPoint,VfxQuality,VfxTarget} from './contracts.js';
 import {battleVfxManifest,createVfxRegistry} from './registry.js';
-import {battleVfxScope,runBattleVfx} from './runtime.js';
+import {battleVfxScope,frameLoop,runBattleVfx} from './runtime.js';
 
 type StudioLayer='ground'|'circle'|'behind'|'aura'|'impact'|'projectile'|'particles'|'debug';
 type StageTime={phase:string;start:number;end:number};
@@ -29,7 +29,7 @@ type Scope=ReturnType<typeof battleVfxScope>;
 const effects=import.meta.glob<StudioModule>('./studio/*/*/effect.ts');
 const configs=import.meta.glob<StudioConfig>('./studio/*/*/config.json',{import:'default'});
 const registry=createVfxRegistry<StudioExport>(Object.fromEntries(battleVfxManifest.versions.flatMap(entry=>{
-  if(entry.status!=='integrated'||!entry.localDirectory) return [];
+  if(entry.champion!=='mago'||entry.status!=='integrated'||!entry.localDirectory) return [];
   const path='./'+entry.localDirectory;
   return [[entry.effectId+'@'+entry.version,async()=>{
     const [effect,config]=await Promise.all([effects[path+'/effect.ts'](),configs[path+'/config.json']()]);
@@ -141,21 +141,7 @@ function impactTimes(source:StudioExport,b:VfxBox,targets:VfxBox[],allies:VfxBox
   });
 }
 
-function frameLoop(scope:Scope,draw:(elapsed:number)=>boolean){
-  return new Promise<void>((resolve,reject)=>{
-    let start:number|undefined;
-    function frame(now:number){
-      start??=now;
-      try{
-        if(draw(now-start)) scope.frame(frame);
-        else resolve();
-      }catch(error){reject(error);}
-    }
-    scope.signal.addEventListener('abort',()=>resolve(),{once:true});
-    if(scope.signal.aborted) resolve();
-    else scope.frame(frame);
-  });
-}
+
 
 // The sprite and its staff are one image. The small rotation uses the feet as
 // pivot and applies the same transform to the original Studio anchors.
