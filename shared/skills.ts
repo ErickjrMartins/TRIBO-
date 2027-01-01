@@ -6,17 +6,34 @@ export const maxActiveSkills=4;
 export const advancedPeriodicRatio=.05;
 export const guardDuration=2;
 export type TechniqueEffect=
-  | {kind:'burn'|'bleed';turns:number}
+  | {kind:'burn'|'bleed';turns:number;chance?:number}
   | {kind:'stun'|'freeze';chance:number}
   | {kind:'power'|'guard';ratio:number;turns:number}
   | {kind:'drain'|'pierce'|'critical';ratio:number};
+export const magicElements={fire:'Fogo',ice:'Gelo',lightning:'Eletricidade'} as const;
+type MageArea={element:keyof typeof magicElements;level:number;icon:string};
 type SkillMode='basic'|'book'|'fury';
 export type SkillDefinition={
   id:string;role:Class;index:number;mode:SkillMode;name:string;description:string;
-  level:number;cost:number;multiplier:number;hits:number;icon:string;effect?:TechniqueEffect;
+  level:number;cost:number;multiplier:number;hits:number;icon:string;effect?:TechniqueEffect;area?:MageArea;
 };
-type Spec=readonly [file:string,name:string,description:string,cost:number,multiplier:number,hits?:number,effect?:TechniqueEffect];
+type Spec=readonly [file:string,name:string,description:string,cost:number,multiplier:number,hits?:number,effect?:TechniqueEffect,area?:MageArea];
 export const skillLevels=[1,5,10,15,20,25,35,45] as const;
+// Initial tuning approved for VFX-I.02.1. Existing skill indices and ranks stay stable.
+const mageAreaBalance={
+  chuva_meteoros:{level:25,cost:48,multiplier:1.45,element:'fire',icon:'meteoro',effect:{kind:'burn',turns:3,chance:.35}},
+  nevasca:{level:30,cost:42,multiplier:1.25,element:'ice',icon:'tempestade_gelo',effect:{kind:'freeze',chance:.20}},
+  tempestade_eletrica:{level:35,cost:52,multiplier:1.40,element:'lightning',icon:'raio_eletrico',effect:{kind:'stun',chance:.20}},
+  tempestade_gelo:{level:45,cost:50,multiplier:1.60,element:'ice',icon:'tempestade_gelo',effect:{kind:'freeze',chance:.25}},
+  ira_thor:{level:50,cost:70,multiplier:1.85,element:'lightning',icon:'raio_eletrico',effect:{kind:'stun',chance:.15}},
+} as const satisfies Record<string,MageArea&{cost:number;multiplier:number;effect:TechniqueEffect}>;
+
+function mageAreaSpec(id:keyof typeof mageAreaBalance,name:string,description:string):Spec{
+  const balance=mageAreaBalance[id];
+  return [id,name,description,balance.cost,balance.multiplier,1,balance.effect,
+    {level:balance.level,element:balance.element,icon:balance.icon}];
+}
+
 const entries:Record<Class,readonly Spec[]>={
   guerreiro:[
     ['golpe_poderoso','Golpe Poderoso','Golpe físico reforçado.',8,1.5],
@@ -46,12 +63,16 @@ const entries:Record<Class,readonly Spec[]>={
     ['meteoro','Meteoro','Dano mágico e queimadura no alvo por três turnos.',35,2.2,1,{kind:'burn',turns:3}],
     ['escudo_magico','Escudo Mágico','Absorve 50% do dano recebido por dois turnos.',30,0,0,{kind:'guard',ratio:.50,turns:guardDuration}],
     ['drenagem_vida','Drenagem de Vida','Recupera 30% do dano efetivamente causado como vida.',40,1.5,1,{kind:'drain',ratio:.30}],
-    ['tempestade_gelo','Tempestade de Gelo','Dano mágico com 25% de chance de congelar por uma ação.',50,2.5,1,{kind:'freeze',chance:.25}],
+    mageAreaSpec('tempestade_gelo','Tempestade de Gelo','Cristais de gelo atingem toda a formação inimiga.'),
+    mageAreaSpec('chuva_meteoros','Chuva de Meteoros','Meteoros atingem toda a formação inimiga.'),
+    mageAreaSpec('nevasca','Nevasca','Uma nevasca atinge toda a formação inimiga.'),
+    mageAreaSpec('tempestade_eletrica','Tempestade Elétrica','Descargas elétricas atingem toda a formação inimiga.'),
+    mageAreaSpec('ira_thor','Ira de Thor','Um raio cai no centro da formação inimiga e espalha uma onda elétrica.'),
   ],
 };
-const classSkills=(role:Class)=>entries[role].map(([file,name,description,cost,multiplier,hits=1,effect],index):SkillDefinition=>({
+const classSkills=(role:Class)=>entries[role].map(([file,name,description,cost,multiplier,hits=1,effect,area],index):SkillDefinition=>({
     id:role+':'+file,role,index,mode:index>=3?'book':role==='mago'&&index===2?'fury':'basic',
-    name,description,level:skillLevels[index],cost,multiplier,hits,effect,icon:role+'/'+file+'.png',
+    name,description,level:area?.level??skillLevels[index],cost,multiplier,hits,effect,area,icon:role+'/'+(area?.icon??file)+'.png',
   }));
 export const skillsFor={guerreiro:classSkills('guerreiro'),arqueiro:classSkills('arqueiro'),mago:classSkills('mago')};
 const byId=new Map(Object.values(skillsFor).flat().map(definition=>[definition.id,definition]));

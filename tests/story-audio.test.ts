@@ -119,7 +119,8 @@ test('armas, magias, monstros e resultados reais selecionam sons próprios',()=>
     assert.equal(championAttackSound(archer,'skill',4).release.at(-1),'magia_gelo');
     const mage=newPlayer('Som','mago',female);
     assert.deepEqual(skillsFor.mago.map(skill=>championAttackSound(mage,'skill',skill.index).release[0]),
-      ['magia_fogo','magia_gelo','furia_mago','magia_eletrica','magia_fogo','escudo_magico','magia_sombria','magia_gelo']);
+      ['magia_fogo','magia_gelo','furia_mago','magia_eletrica','magia_fogo','escudo_magico','magia_sombria','magia_gelo',
+        'magia_fogo','magia_gelo','magia_eletrica','magia_eletrica']);
     assert.equal(championAttackSound(mage,'attack').release[0],'magia_arcana');
   }
 

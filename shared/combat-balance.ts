@@ -13,6 +13,15 @@ export const combatBalance={
   group:{hp:.65,attack:.62},
 } as const;
 
+// Applies only to the new mage area spells and the matching damage element.
+export const mageAreaResistance={
+  multiplier:1.30,
+  affinities:{
+    elemental_gelo:'ice','dragao-glacial':'ice',
+    gosma_magma:'fire',morcego_fogo:'fire','dragao-magma':'fire',
+  } as Readonly<Record<string,'fire'|'ice'|'lightning'>>,
+};
+
 export function curve(level:number,knots:readonly (readonly [number,number])[]){
   const next=knots.findIndex(([at])=>level<=at);
   if(next===0) return knots[0][1];

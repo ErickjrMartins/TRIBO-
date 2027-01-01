@@ -1,5 +1,5 @@
 import type {Battle,Class,Player,Point} from './game.js';
-import type {Reward,TurnFeedback} from './adventure.js';
+import type {AreaCast,Reward,TurnFeedback} from './adventure.js';
 import type {Direction} from './movement.js';
 import type {DungeonId} from './dungeons.js';
 import type {EquipmentAppearance} from './paper-doll.js';
@@ -27,7 +27,7 @@ export type CombatResult={
 export type CombatView={
   id:string;mode:CombatMode;turn:number;actor:string;deadline:number;phase:number;
   fighters:Fighter[];battle:Battle;maxLife:Record<number,number>;enemy?:Fighter;last?:{
-    actor:string;action:string;skill?:number;feedback:TurnFeedback[];events:string[];bossEnraged?:true;
+    actor:string;action:string;skill?:number;feedback:TurnFeedback[];events:string[];bossEnraged?:true;areaCast?:AreaCast;
   };selfBattle?:Pick<Player,'hp'|'mp'|'fury'|'battle'|'potions'|'manaPotions'|'consumables'>;
 };
 export type Message={id:number;sender:string;name:string;text:string;time:number;channel:'region'|'team'|'private';key:string};

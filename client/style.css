@@ -794,3 +794,18 @@ body.in-login .orientation-toggle{display:none}
 }
 #modal .shop-tabs button{width:100%;min-width:0;min-height:44px;margin:0;padding:4px;font-size:.78rem}
 #modal .shop-tabs [aria-pressed=true]{background:#554630;border-color:#deb76f;color:#ffedc3}
+
+/* Experimental battle presentations keep their surfaces inside the stage. */
+.battle-vfx-layers,.battle-vfx-layers>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.battle-vfx-stage{isolation:isolate}
+.battle-vfx-layers{isolation:isolate}
+.battle-vfx-underlay{z-index:-1}
+.battle-vfx-overlay{z-index:1}
+
+.battle-actions .area-skill-summary{grid-column:1/-1;display:grid;gap:2px;padding:4px 8px;color:#f0debb}
+.area-skill-summary small{display:block}
+.area-eligible .fighter-body{outline:2px solid #f5ce77;outline-offset:2px;border-radius:12px}
+.area-provisional-impact{position:absolute;pointer-events:none;inset:12% 8%;border:2px solid #cbc8ff;
+  border-radius:50%;box-shadow:0 0 10px currentColor;color:#cbc8ff;z-index:3}
+.area-provisional-impact[data-element=fire]{color:#ffb56e;border-color:currentColor}
+.area-provisional-impact[data-element=ice]{color:#a7def9;border-color:currentColor}

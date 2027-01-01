@@ -8,12 +8,13 @@ import {spawn} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {setTimeout as sleep} from 'node:timers/promises';
 import test,{type TestContext} from 'node:test';
-import {encounter,home,spawns,stats,type Class,type Player,type Point} from '../shared/game.js';
+import {encounter,encounterParty,home,spawns,stats,type Class,type Player,type Point} from '../shared/game.js';
 import {dungeonInfo,roomPoints} from '../shared/dungeons.js';
 import {arrival,regions,worldPortal} from '../shared/regions.js';
 import {multiplayer,type SocialView} from '../shared/social.js';
 import {spawnPosition} from '../shared/spawn-locations.js';
 import {movement} from '../shared/movement.js';
+import {skillDefinition} from '../shared/skills.js';
 
 type Session={email:string;token:string;id:string};
 type Response={status:number;body:any};
@@ -271,6 +272,67 @@ test('cooperação com dois e três aliados, masmorra, recompensas únicas e ran
   assert.ok(ranking.rows.every((row:any)=>!Object.hasOwn(row,'email')));
   await api.action(a,'queue-join');await api.action(b,'queue-join');
   assert.equal((await api.view(a)).combat,undefined);
+});
+
+test('Ira de Thor transmite os impactos do turno na cooperação e no duelo',{timeout:30_000},async t=>{
+  const api=await start(t);
+  const mage=await api.register('Ivo','mago');
+  const ally=await api.register('Lia','arqueiro');
+  const players=[mage,ally];
+  const spell=skillDefinition('mago:ira_thor')!;
+  const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+  api.place(mage,home,50);
+  const target=spawnPosition((await api.get(mage)).state,spawn);
+  for(const player of players) api.place(player,{x:target.x,y:target.y+1},50);
+  api.update(mage,p=>{
+    p.learnedSkills=[spell.id];
+    p.activeSkills=[spell.id];
+  });
+
+  const mageTurn=async()=>{
+    const match=(await api.view(mage)).combat!;
+    if(match.actor===mage.id) return match;
+    await api.action(ally,'turn',{id:match.id,turn:match.turn,action:'defend'});
+    const next=(await api.view(mage)).combat!;
+    assert.equal(next.actor,mage.id);
+    return next;
+  };
+  const cast=async()=>{
+    const current=await mageTurn();
+    const result=await api.action(mage,'turn',{id:current.id,turn:current.turn,action:'skill',skill:spell.index});
+    const last=(await api.view(ally)).combat?.last??(await api.view(ally)).result?.last;
+    assert.equal(last?.areaCast?.skillId,spell.id);
+    assert.equal(last?.actor,mage.id);
+    assert.equal(result.combat?.turn??result.result?.turns,current.turn+1);
+    return last!.areaCast!.impactIndices.map(index=>last!.feedback[index]);
+  };
+
+  await api.action(mage,'team-create');
+  await api.invite(mage,ally,'team');
+  const proposed=await api.action(mage,'propose-fight',{spawn});
+  await api.action(ally,'proposal-accept',{id:proposed.proposal!.id});
+  await mageTurn();
+  const before=(await api.get(ally)).state.hp;
+  assert.deepEqual((await cast()).map(impact=>impact.enemy).sort((a,b)=>a!-b!),
+    encounterParty(spawn).sort((a,b)=>a-b));
+  assert.equal((await api.get(ally)).state.hp,before);
+  for(const viewer of players){
+    const match=(await api.view(viewer)).combat;
+    if(!match) break;
+    const actor=players.find(player=>player.id===match.actor)!;
+    await api.action(actor,'turn',{id:match.id,turn:match.turn,action:'flee'});
+  }
+
+  for(const player of players) api.place(player,home,50);
+  await api.invite(mage,ally,'duel');
+  const duel=await mageTurn();
+  const rivalBefore=duel.enemy!.hp;
+  const [impact,...other]=await cast();
+  assert.equal(impact.enemy,0);
+  assert.equal(other.length,0);
+  const after=(await api.view(mage)).combat!;
+  assert.equal(after.enemy!.hp,rivalBefore-impact.amount);
+  assert(impact.amount<=Math.floor(duel.enemy!.maxHp*multiplayer.pvpStrikeCap));
 });
 
 test('turno expirado defende sem gastar poções e reconexão preserva a sessão',{timeout:30_000},async t=>{

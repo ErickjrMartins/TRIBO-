@@ -7,7 +7,7 @@ import {portalRequirement,portalStates,syncPortals} from '../shared/portals.js';
 import {recordTutorialAction,tutorialAction,tutorialPrevious} from './tutorial.js';
 import {debitIngredients,explorationAction,isGatherAction,recordExplorationRoute} from './exploration.js';
 import {gatheringForgeRecipes} from '../shared/exploration.js';
-import {combatBalance} from '../shared/combat-balance.js';
+import {combatBalance,mageAreaResistance} from '../shared/combat-balance.js';
 import {enemyTechniqueSound,regionalTechniqueSound} from '../shared/combat-feedback.js';
 import {isNpcId,npcDefinition,type TradeStock} from '../shared/npcs.js';
 import {storyProgress} from '../shared/story.js';
@@ -46,7 +46,7 @@ import {rarities,rarityRank,regionalRarity,standardRarityRank} from '../shared/r
 import { randomUUID } from 'node:crypto';
 import {battleEncounter,dungeonSpawn,battleUnits,dropTier,spawnRank, enemyCombat, playerCombat, strikeChances, magicSkillStat, encounterParty, classes, damage, distance, encounter, furyBurn, furyCharge, furyPerAttack, home, isFuryAction, maxFury, migrateFury, route, walkable, skill, skillUpgradeRequirement, special, spawns, stats, xpRequired, type BattleEnemy, type Class, type Item, type Player} from '../shared/game.js';
 
-import {dungeonReward,dungeonStages,landmarks,materials,quest,questStatus,type Reward,type TurnFeedback} from '../shared/adventure.js';
+import {dungeonReward,dungeonStages,landmarks,materials,quest,questStatus,type AreaCast,type Reward,type TurnFeedback} from '../shared/adventure.js';
 
 import {arrival,isExpansion,recommendedRange,migrateWorldPosition,worldMapVersion,regionAt,regionalDungeon,regions,spot,worldPortal} from '../shared/regions.js';
 
@@ -212,7 +212,7 @@ export function apply(p:Player,input:Record<string,unknown>,random=Math.random,n
 }
 
 function applyAction(p:Player,input:Record<string,unknown>,random:()=>number,now:number,walked?:Player['pos'][],shared?:SharedCombat) {
-  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;fusion?:FusionReceipt;bossEnraged?:true;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
+  const result:ExpeditionResult & {outcome:string;feedback:TurnFeedback[];reward?:Reward;fusion?:FusionReceipt;bossEnraged?:true;areaCast?:AreaCast;context?:'dungeon'}={path:[],events:[],outcome:'',feedback:[]};
   if(tutorialAction(p,input,now,result)||journeyAction(p,input,now,result.events)) return result;
   if(p.missions) syncMissionDay(p,now);
   if(input.action==='fuseArtifacts'){
@@ -448,7 +448,7 @@ const levels=gainXp(p,quest.xp);
       const book=bookDefinition(id);
       const key=supplyKey(id);
       if(book){
-        insist(book.sources.includes('merchant'),'Livro indisponível nesta loja.');
+        insist(book.cost!==undefined&&book.sources.includes('merchant'),'Livro indisponível nesta loja.');
         insist(bookSkill(book).role===p.class,'Livro incompatível com a classe.');
         insist(p.gold>=book.cost,'Ouro insuficiente.');
         insist(canAddToBag(p,stackDefinition(book.id)),'Mochila cheia.');
@@ -610,12 +610,12 @@ const levels=gainXp(p,quest.xp);
     p.battle=null;
     result.outcome='Derrota';
   };
-  const enemyTurn=(guard=false,opening=false,stunned?:number)=>{
+  const enemyTurn=(guard=false,opening=false,stunned?:ReadonlyMap<number,string>)=>{
     const battle=p.battle!;
     for(const unit of battleUnits(battle)){
       const m=battleEncounter(unit);
       if(!unit.hp||opening&&m.agi<=a[6]) continue;
-      if(unit.spawn===stunned){
+      if(stunned?.has(unit.spawn)){
         if(m.tier==='boss') unit.mustRespond=true;
         continue;
       }
@@ -747,8 +747,7 @@ const levels=gainXp(p,quest.xp);
   const units=battleUnits(battle);
   const newlyPeriodic=new Set<string>();
   let powerApplied=false;
-  let stunned:number|undefined;
-  let statusName='atordoado';
+  const stunned=new Map<number,'atordoado'|'congelado'>();
   const period=(unit:typeof units[number],kind:'burn'|'bleed',turns:number,power:number)=>{
     unit[kind]={turns,damage:Math.max(1,Math.round(power*advancedPeriodicRatio))};
     newlyPeriodic.add(kind+unit.spawn);
@@ -794,7 +793,9 @@ const levels=gainXp(p,quest.xp);
         insist(knowsSkill(p,technique),'Aprenda a habilidade primeiro.');
         insist(activeSkills(p).some(value=>value.id===technique.id),'Selecione esta habilidade antes da batalha.');
       }
-      const victims=rage?units.filter(unit=>unit.hp>0):target?[target]:[];
+      const areaCast:AreaCast|undefined=technique?.area?{skillId:technique.id,impactIndices:[]}:undefined;
+      const formation=rival?units.slice(0,1):units;
+      const victims=rage||areaCast?formation.filter(unit=>unit.hp>0):target?[target]:[];
       insist(spell.hits===0||victims.length,'Selecione um inimigo vivo deste encontro.');
       const shieldSkill=!rage&&useSkill&&p.class==='guerreiro'&&index===2;
       insist(!shieldSkill||p.equipped['Mão secundária'],'Equipe um escudo.');
@@ -815,12 +816,16 @@ const levels=gainXp(p,quest.xp);
       const magic=p.class==='mago';
       const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
       const power=a[magic?3:2];
-      let landed=false;
+      const landed:BattleEnemy[]=[];
       let dealt=0;
       for(const victim of victims){
+        let hit=false;
         const enemy=battleEncounter(victim);
         const armor=victim.hardened?spawns[victim.spawn].challenge?challengeEffects.defense:regionalStatus.harden.defense:1;
-        const mitigation=magic?(rivalStats?.[5]??enemy.res)*(spawns[victim.spawn].challenge?armor:1):
+        const entry=spawns[victim.spawn];
+        const affinity=mageAreaResistance.affinities[entry.regional?.id??entry.challenge?.id??''];
+        const resFactor=!rival&&affinity&&affinity===technique?.area?.element?mageAreaResistance.multiplier:1;
+        const mitigation=magic?(rivalStats?.[5]??enemy.res)*(entry.challenge?armor:1)*resFactor:
           (rivalStats?.[4]??enemy.def)*armor*(effect?.kind==='pierce'?1-effect.ratio:1);
         const cap=rivalStats?Math.max(1,Math.floor(rivalStats[0]*multiplayer.pvpStrikeCap)):Infinity;
         const chances=strikeChances(playerCombat(p,a),rival?playerCombat(rival.player,rivalStats):enemyCombat(enemy));
@@ -833,7 +838,8 @@ const levels=gainXp(p,quest.xp);
           }
           dealt+=Math.min(strike.amount,victim.hp);
           victim.hp=Math.max(0,victim.hp-strike.amount);
-          landed||=strike.kind==='hit';
+          hit||=strike.kind==='hit';
+          areaCast?.impactIndices.push(result.feedback.length);
           result.feedback.push({target:'foe',enemy:victim.spawn,...strike});
           result.events.push(strike.kind==='miss'?spell.name+' errou '+enemy.name+'.':
             spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
@@ -843,14 +849,18 @@ const levels=gainXp(p,quest.xp);
             result.events.push(enemy.name+' está em chamas!');
           }
         }
+        if(hit) landed.push(victim);
       }
-      if(landed&&!rage) p.fury=Math.min(maxFury,furyCharge(p)+furyPerAttack);
-      if(landed&&target&&target.hp>0){
-        if(effect?.kind==='burn'||effect?.kind==='bleed') period(target,effect.kind,effect.turns,power);
+      if(areaCast) result.areaCast=areaCast;
+      if(landed.length&&!rage) p.fury=Math.min(maxFury,furyCharge(p)+furyPerAttack);
+      for(const victim of landed){
+        if(victim.hp<=0) continue;
+        if((effect?.kind==='burn'||effect?.kind==='bleed')&&(effect.chance===undefined||random()<effect.chance)){
+          period(victim,effect.kind,effect.turns,power);
+        }
         const chance=shieldSkill ? .2 : effect?.kind==='stun'||effect?.kind==='freeze' ? effect.chance : 0;
-        if(chance&&!rival&&!target.mustRespond&&random()<chance){
-          stunned=target.spawn;
-          if(effect?.kind==='freeze') statusName='congelado';
+        if(chance&&!rival&&!victim.mustRespond&&random()<chance){
+          stunned.set(victim.spawn,effect?.kind==='freeze'?'congelado':'atordoado');
         }
       }
       if(effect?.kind==='drain'){
@@ -861,7 +871,7 @@ const levels=gainXp(p,quest.xp);
           result.events.push(spell.name+' recuperou '+healed+' HP.');
         }
       }
-      if(landed&&!rage&&useSkill&&p.class==='arqueiro'&&index===2) target!.poison=3;
+      if(target&&landed.length&&!rage&&useSkill&&p.class==='arqueiro'&&index===2) target.poison=3;
       break;
     }
     default: throw new Error('Ação inválida.');
@@ -1072,8 +1082,10 @@ const levels=gainXp(p,quest.xp);
         return result;
       }
     }
-    const stunnedUnit=units.find(unit=>unit.spawn===stunned);
-    if(stunnedUnit) result.events.push(battleEncounter(stunnedUnit).name+' ficou '+statusName+'.');
+    for(const unit of units){
+      const status=stunned.get(unit.spawn);
+      if(status) result.events.push(battleEncounter(unit).name+' ficou '+status+'.');
+    }
     for(const unit of units) if(enrageBoss(unit,result.events)) result.bossEnraged=true;
     enemyTurn(input.action==='defend',false,stunned);
   }
