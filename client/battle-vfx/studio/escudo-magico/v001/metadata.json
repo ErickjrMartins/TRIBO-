@@ -1,0 +1,14 @@
+{
+  "id": "mago:escudo_magico",
+  "name": "Escudo Mágico",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:escudo_magico",
+  "custom": false,
+  "category": "Proteção",
+  "kind": "Defesa",
+  "status": "Aprovado",
+  "updated": "2026-12-29T23:43:53.205Z",
+  "folder": "effects/mago/mago%3Aescudo_magico/v001/",
+  "dependencies": []
+}

@@ -1,0 +1,189 @@
+{
+  "id": "mago:explosao_arcana",
+  "name": "Ira dos Deuses",
+  "technique": {
+    "id": "mago:explosao_arcana",
+    "name": "Ira dos Deuses",
+    "mode": "fury",
+    "index": 2,
+    "level": 10,
+    "cost": 0,
+    "hits": 1,
+    "description": "Usa o orbe de Fúria cheia e atinge todos os inimigos vivos.",
+    "effect": "",
+    "icon": "/reference/skill-art/mago/explosao_arcana.png",
+    "role": "mago",
+    "category": "Fúria",
+    "filters": [
+      "Fúria",
+      "Ataques especiais",
+      "Ataques em área"
+    ],
+    "action": "special",
+    "element": "Arcano",
+    "target": "all",
+    "visual": "gods"
+  },
+  "parameters": {
+    "sealModel": "holy",
+    "sealPlace": "all",
+    "sealX": 0,
+    "sealY": 0,
+    "sealWidth": 130,
+    "sealPrimary": "#9946ff",
+    "sealAccent": "#ffdb76",
+    "sealSpark": "#f9e9ff",
+    "sealShape": "rays",
+    "sealRings": 3,
+    "sealRunes": 36,
+    "sealCount": 52,
+    "sealLine": 1.7,
+    "sealScale": 100,
+    "sealTilt": 32,
+    "sealMargin": 19,
+    "sealRPM": 10,
+    "sealDirection": "opposed",
+    "sealGlow": 82,
+    "sealAlpha": 95,
+    "sealPulse": 52,
+    "sealEnvironment": 78,
+    "sealSeed": 451,
+    "sealForm": 1200,
+    "sealCharge": 800,
+    "sealHold": 1650,
+    "sealFade": 1500,
+    "sealOuter": true,
+    "sealInner": true,
+    "sealStar": false,
+    "sealGlyphs": true,
+    "sealEmit": true,
+    "sealMist": false,
+    "sealLight": true,
+    "sealTurn": true,
+    "sealWaves": true,
+    "sealEnabled": true,
+    "seed": 731,
+    "resolution": "auto",
+    "castMs": 1200,
+    "buildMs": 800,
+    "fallMs": 2500,
+    "finalMs": 1000,
+    "fadeMs": 1500,
+    "intensity": 95,
+    "columns": 12,
+    "columnWidth": 32,
+    "finalWidth": 145,
+    "threads": 6,
+    "shade": 32,
+    "particles": 180,
+    "limit": 640,
+    "coverage": 120,
+    "shake": 6,
+    "shakeTime": 230,
+    "recoil": true,
+    "lit": true,
+    "outline": true,
+    "primary": "#9944ff",
+    "secondary": "#ffbf43",
+    "core": "#ffffff",
+    "glow": 88,
+    "flashPower": 68,
+    "target": "all",
+    "shape": "circle",
+    "sky": true,
+    "duration": 7,
+    "wrath": "gods",
+    "auto": true,
+    "padding": 19
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-29T22:55:22.409Z",
+  "updated": "2026-12-29T22:55:30.321Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "mago:explosao_arcana",
+  "category": "Fúria",
+  "skillType": "Fúria",
+  "targetType": "all",
+  "gameSkillId": "mago:explosao_arcana",
+  "mode": "sky",
+  "module": "tribo:mago:ira-dos-deuses:1",
+  "events": [
+    {
+      "phase": "Conjuração",
+      "start": 0,
+      "end": 1200
+    },
+    {
+      "phase": "Formação",
+      "start": 1200,
+      "end": 2000
+    },
+    {
+      "phase": "Queda",
+      "start": 2000,
+      "end": 4500
+    },
+    {
+      "phase": "Impacto",
+      "start": 4500,
+      "end": 5500
+    },
+    {
+      "phase": "Dissipação",
+      "start": 5500,
+      "end": 7000
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Contorno",
+      "start": 0,
+      "end": 336.00000000000006
+    },
+    {
+      "phase": "Anéis",
+      "start": 336.00000000000006,
+      "end": 612
+    },
+    {
+      "phase": "Runas",
+      "start": 612,
+      "end": 924
+    },
+    {
+      "phase": "Luz",
+      "start": 924,
+      "end": 1092
+    },
+    {
+      "phase": "Rotação",
+      "start": 1092,
+      "end": 1200
+    },
+    {
+      "phase": "Acúmulo",
+      "start": 1200,
+      "end": 2000
+    },
+    {
+      "phase": "Pulso",
+      "start": 2000,
+      "end": 2180
+    },
+    {
+      "phase": "Permanência",
+      "start": 2180,
+      "end": 5500
+    },
+    {
+      "phase": "Dissipação",
+      "start": 5500,
+      "end": 7000
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

@@ -50,7 +50,7 @@ test('área do Mago e da Maga destaca apenas alvos vivos e resolve a mesma açã
             write();
 
             await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
-            await page.goto(url!);
+            await page.goto(url!+'/?battle-vfx=legacy');
             const arena=page.getByRole('main',{name:'Batalha'});
             const open=arena.getByRole('button',{name:'Habilidades',exact:true});
             const select=page.getByRole('button',{name:/^Chuva de Meteoros/});
@@ -60,7 +60,7 @@ test('área do Mago e da Maga destaca apenas alvos vivos e resolve a mesma açã
             assert.match(await select.innerText(),/Área · Fogo · Nv. 25/);
             if(female) await select.tap();
             else await select.click();
-            await arena.getByText('Alvos: 3 · Efeito visual provisório').waitFor();
+            await arena.getByText('Alvos: 3 · Apresentação clássica').waitFor();
             assert.equal(await arena.locator('.foe.area-eligible:not(.defeated)').count(),3);
             assert.equal(await arena.locator('.foe.area-eligible.defeated').count(),0);
             if(!female){

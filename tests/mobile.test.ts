@@ -36,7 +36,7 @@ test('toque, combate, vitória e recuperação do mesmo personagem', {skip:!base
           await page.getByLabel('Senha').fill('teste-tribo-2026');
           await page.getByRole('button',{name:label,exact:true}).tap();
         }
-        await page.goto(base!);
+        await page.goto(new URL('?battle-vfx=legacy',base).href);
         await auth('Criar conta');
         await page.getByRole('heading',{name:'Escolha seu personagem'}).waitFor();
         assert.equal(await page.locator('.choice').count(),6);
@@ -935,7 +935,7 @@ test('os três especiais caem do céu sobre os inimigos vivos, com impactos e qu
           return route.fulfill({json:{save:{revision:++revision,state},result}});
         });
         await page.addInitScript(value=>sessionStorage.setItem('tribo.session',value),token);
-        await page.goto(base!);
+        await page.goto(new URL('?battle-vfx=legacy',base).href);
         const arena=page.getByRole('main',{name:'Batalha'});
         const orb=arena.getByRole('button',{name:name+' · Fúria 100%'});
         await orb.waitFor();

@@ -1,0 +1,14 @@
+{
+  "id": "mago:explosao_arcana@activation",
+  "name": "Ativação da Fúria",
+  "version": 2,
+  "championId": "mago",
+  "gameSkillId": "mago:explosao_arcana",
+  "custom": false,
+  "category": "Ativação de fúria",
+  "kind": "Fúria",
+  "status": "Aprovado",
+  "updated": "2026-12-31T14:31:38.716Z",
+  "folder": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/",
+  "dependencies": []
+}

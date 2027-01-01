@@ -54,7 +54,8 @@ import {weaponDefinition,weaponTypes} from '../shared/weapons.js';
 import {armorDefinition,equippedSetCount} from '../shared/armors.js';
 import {books,bookForSkill,bookSkill,bookSources,learnRestriction,type SkillBook} from '../shared/books.js';
 import {activeSkills,guardDuration,knowsSkill,magicElements,maxActiveSkills,skillsFor,type SkillDefinition} from '../shared/skills.js';
-import {visualImpacts,vfxActionId} from './battle-vfx/contracts.js';
+import {visualImpacts,vfxActionId,type VfxTarget} from './battle-vfx/contracts.js';
+import {activeStudioShield,playStudioMage,studioMageQuality,studioMageShield} from './battle-vfx/studio-mage.js';
 import {bookIcon,skillIcon} from './skill-images.js';
 import './style.css';
 import {battleEncounter,dungeonSpawn,battleUnits,spawnRank,enemyCombat,itemStats,playerCombat,strikeChances,encounterParty,classes,distance,encounter,encounterDifficulty,route,furyCharge,isFuryAction,maxFury,maxSkillRank,skill,skillPoints,skillUpgradeRequirement,special,spawns,stats,terrainAt,xpRequired,type Class,type Player,type Point,type Item} from '../shared/game.js';
@@ -331,15 +332,19 @@ const socialPanel=new SocialPanel({
     const last=next?.last??result?.last;
     const animate=previous&&last&&(next?.turn??result?.turns)!==previous.turn;
     if(animate&&last.actor===view.self&&potionAction(last.action)) gameAudio.play('pocao');
-    if(animate&&!arena.hidden&&last.feedback.length){
-      if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged,{areaCast:last.areaCast});
+    const acting=last&&previous?.fighters.find(member=>member.id===last.actor);
+    const castId=last&&acting&&vfxActionId(acting.class,last.action,last.skill);
+    if(animate&&!arena.hidden&&(last.feedback.length||castId==='mago:escudo_magico')){
+      if(last.actor===view.self) await animateTurn(last.action,last.feedback,last.skill,last.bossEnraged,{
+        areaCast:last.areaCast,ownGuardAfter:next?.selfBattle?.battle?.guard?.turns??fresh.state.battle?.guard?.turns??0,
+      });
       else{
         const foe=arena.querySelector<HTMLElement>(previous.enemy?'.foe .fighter-body':'.fighter-ally[data-id="'+last.actor+'"]');
-        if(foe&&!last.areaCast&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
-        const actor=previous.fighters.find(member=>member.id===last.actor);
+        if(foe&&acting?.class!=='mago'&&!last.areaCast&&!reducedEffects()) foe.animate([{translate:'0'},{translate:'12px 0'},{translate:'0'}],180);
         await animateTurn(last.action,previous.enemy?last.feedback.map(event=>({...event,target:event.target==='foe'?'hero':'foe'})):last.feedback,
-          last.skill,last.bossEnraged,{remoteRole:actor?.class,remoteBody:foe??undefined,
-            versusChampion:Boolean(previous.enemy),areaCast:last.areaCast});
+          last.skill,last.bossEnraged,{remoteRole:acting?.class,remoteBody:foe??undefined,remoteFemale:acting?.female,
+            remoteStaff:acting?.staff,versusChampion:Boolean(previous.enemy),areaCast:last.areaCast,
+            ownGuardAfter:next?.selfBattle?.battle?.guard?.turns??fresh.state.battle?.guard?.turns??0});
       }
     }
     if(boundary!==token||save&&fresh.revision<save.revision) return;
@@ -401,13 +406,16 @@ async function act(action:string,data:object={},after?:()=>void){
     const result=reply.result!;
     if(reply.save) arena.querySelector<HTMLElement>('.fury-orb')?.style.setProperty('--fury',furyCharge(reply.save.state)+'%');
     if(potionAction(action)) gameAudio.play('pocao');
-    if(role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save){
+    const magicShield=role&&vfxActionId(role,action,skillIndex)==='mago:escudo_magico';
+    if(!magicShield&&role&&skillIndex!==undefined&&action==='skill'&&skillsFor[role][skillIndex]?.hits===0&&save){
       playRelease(championAttackSound(save.state,action,skillIndex).release);
       const caster=arena.querySelector('.hero .fighter-body');
       if(caster&&skillsFor[role][skillIndex]?.effect?.kind==='guard') burst(caster,'bloqueio_escudo');
     }
-    if(!arena.hidden&&result.feedback.length){
-      await animateTurn(action,result.feedback,skillIndex,result.bossEnraged,{areaCast:result.areaCast});
+    if(!arena.hidden&&(result.feedback.length||magicShield)){
+      await animateTurn(action,result.feedback,skillIndex,result.bossEnraged,{
+        areaCast:result.areaCast,ownGuardAfter:reply.save?.state.battle?.guard?.turns??0,
+      });
       const stage=arena.querySelector('.battle-stage');
       if(stage&&(result.outcome==='Vitória'||result.outcome==='Derrota')) battlePose(stage,result.outcome==='Vitória'?'victory':'defeat');
     }
@@ -2113,17 +2121,20 @@ function animateDamageNumber(target:Element,event:TurnFeedback,delay:number,redu
   return {number,finished:number.finished.catch(()=>{}).finally(()=>floating.remove())};
 }
 async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:number,bossEnraged?:true,
-  {remoteRole,remoteBody,versusChampion=false,areaCast}:{
-    remoteRole?:Class;remoteBody?:Element;versusChampion?:boolean;areaCast?:AreaCast;
+  {remoteRole,remoteBody,remoteFemale,remoteStaff,versusChampion=false,areaCast,ownGuardAfter}:{
+    remoteRole?:Class;remoteBody?:HTMLElement;remoteFemale?:boolean;remoteStaff?:string;
+    versusChampion?:boolean;areaCast?:AreaCast;ownGuardAfter?:number;
   }={}){
-  const stage=arena.querySelector('.battle-stage');
-  if(!stage) return;
+  const stage=arena.querySelector<HTMLElement>('.battle-stage');
+  const scene=stage?.parentElement;
+  if(!stage||!scene) return;
   const reduced=reducedEffects();
   const animations:Promise<unknown>[]=[];
   const player=save?.state;
   const role=remoteRole??player?.class;
   const rage=role!==undefined&&isFuryAction(role,action,skillIndex);
-  const foeBody=(enemy?:number)=>stage.querySelector(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
+  const skillId=role&&vfxActionId(role,action,skillIndex);
+  const foeBody=(enemy?:number)=>stage.querySelector<HTMLElement>(enemy===undefined?'.foe .fighter-body':`.foe[data-enemy="${enemy}"] .fighter-body`);
   const offensive=action==='attack'||action==='skill'&&role!==undefined&&skillIndex!==undefined&&skillsFor[role][skillIndex]?.hits>0;
   const area=areaCast&&role&&skillIndex!==undefined&&areaCast.skillId===vfxActionId(role,action,skillIndex)?
     skillsFor[role][skillIndex]?.area:undefined;
@@ -2131,7 +2142,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     visualImpacts(feedback,areaCast.impactIndices).map(impact=>feedback[impact.feedbackIndex]):[]);
   const hitEvents=feedback.filter(event=>event.target==='foe'&&event.kind!=='heal'&&!event.effect&&event.enemy!==undefined);
   const heroSound=player&&role?championAttackSound({...player,class:role},action,skillIndex):undefined;
-  const heroBody=stage.querySelector('.hero .fighter-body');
+  const heroBody=stage.querySelector<HTMLElement>('.hero .fighter-body');
   const feedbackHero=remoteRole&&!versusChampion?remoteBody??heroBody:heroBody;
   if(!remoteRole) battlePose(stage,rage?'fury':action==='attack'?'attack':action==='skill'?'skill':
     feedback.some(event=>event.target==='hero'&&event.kind==='hit')?'hit':'battle-idle');
@@ -2140,7 +2151,9 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     playImpact(event,sound,playBase);
     const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     const effect=feedbackEffect(event,sound);
-    if(target&&effect) burst(target,effect);
+    const protectedTarget=target&&activeStudioShield(target);
+    if(protectedTarget&&event.kind==='hit') protectedTarget.contact();
+    if(target&&effect&&!protectedTarget) burst(target,effect);
   };
   const heroImpact=(event:TurnFeedback)=>{if(heroSound) contact(event,heroSound.impact);};
   const heard=new Set<TurnFeedback>();
@@ -2148,11 +2161,63 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     ?await animatePhysicalAttack(stage,player,hitEvents.map(event=>({spawn:event.enemy!,miss:event.kind==='miss'})),release)
     :undefined;
   if(physical) animations.push(physical.finished);
-  if(rage){
-    const caster=remoteBody??heroBody;
-    if(caster) burst(caster,'furia');
+  const caster=remoteBody??heroBody;
+  const studioOptions=player&&caster?{
+    scene,caster,female:remoteRole?Boolean(remoteFemale):player.female,staff:remoteRole?remoteStaff:staffStyle(player),
+    facing:versusChampion?'left' as const:'right' as const,quality:studioMageQuality(reduced),
+    allies:[...(heroBody&&caster!==heroBody&&!versusChampion?[heroBody]:[]),
+      ...Array.from(scene.querySelectorAll<HTMLElement>('.fighter-ally')).filter(ally=>ally!==caster)],
+    opponents:versusChampion&&heroBody?[heroBody]:Array.from(stage.querySelectorAll<HTMLElement>('.foe .fighter-body')),
+  }:undefined;
+  const life=(target:HTMLElement,event:TurnFeedback)=>{
+    if(event.kind==='miss'||event.resource==='mp') return;
+    const bar=target.parentElement?.querySelector<HTMLProgressElement>('.hp progress')??
+      (event.target==='foe'?scene.querySelector<HTMLProgressElement>('.boss-health progress'):null);
+    if(!bar) return;
+    const signed=event.kind==='heal'?event.amount:-event.amount;
+    const next=Math.min(bar.max,Math.max(0,bar.value+signed));
+    setMeterValue(bar,next);
+    target.closest('.foe')?.classList.toggle('defeated',next===0);
+  };
+  const presented=new Set<TurnFeedback>();
+  let studioPresented=false;
+  if(role==='mago'&&skillId&&studioOptions){
+    if(skillId==='mago:escudo_magico'){
+      const shield=await studioMageShield(studioOptions);
+      release();
+      if(shield){
+        await shield.formed;
+        studioPresented=true;
+      }else burst(studioOptions.caster,'bloqueio_escudo');
+    }else if(offensive||rage){
+      const indices=area&&areaCast?areaCast.impactIndices:
+        feedback.flatMap((event,index)=>(versusChampion?event.target==='hero':event.target==='foe')&&
+          event.kind!=='heal'&&!event.effect?[index]:[]);
+      const impacts=visualImpacts(feedback,indices,event=>versusChampion?'opponent':
+        event.enemy===undefined?undefined:`enemy:${event.enemy}`);
+      const body=(target:VfxTarget)=>target==='opponent'?heroBody??undefined:
+        target==='caster'?caster??undefined:foeBody(Number(target.slice(6)))??undefined;
+      if(impacts.length){
+        if(rage) await playStudioMage({...studioOptions,actionId:skillId,phase:'activation',impacts:[],
+          body,release:()=>{},impact:()=>{}});
+        studioPresented=await playStudioMage({...studioOptions,actionId:skillId,phase:'cast',impacts,body,release,impact(index){
+          const event=feedback[index];
+          const target=event.target==='hero'?heroBody:foeBody(event.enemy);
+          if(!target||!stage.isConnected) return;
+          presented.add(event);
+          const {finished}=animateDamageNumber(target,event,0,reduced);
+          animations.push(finished);
+          if(heroSound) playImpact(event,heroSound.impact);
+          if(event.kind==='hit'){
+            activeStudioShield(target)?.contact();
+            life(target,event);
+          }
+        }});
+      }
+    }
   }
-  if(rage&&role){
+  if(rage&&!studioPresented&&caster) burst(caster,'furia');
+  if(!studioPresented&&rage&&role){
     const strikes=versusChampion?feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect):hitEvents;
     const targets=new Set<Element>();
     const meters=new Map<HTMLProgressElement,{start:number;damage:number}>();
@@ -2191,17 +2256,17 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     };
     if(reduced){release();impact();progress(1);}
     else await animateFury(stage,role,[...targets],release,impact,progress);
-  }else if(area){
+  }else if(!studioPresented&&area){
     if(areaHits.size) release();
-  }else if(!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
+  }else if(!studioPresented&&!reduced&&!remoteRole&&offensive&&role==='mago'&&heroSound){
     const element=projectileFor(heroSound.impact);
     await Promise.all(hitEvents.map((event,index)=>animateSpell(stage,element,event.enemy,event.kind==='miss',{
       release:()=>{if(index===0) release();},
       impact:()=>{heroImpact(event);heard.add(event);},
     })));
   }
-  const projectileInMotion=!area&&!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
-  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event)&&!areaHits.has(event));
+  const projectileInMotion=!studioPresented&&!area&&!reduced&&!rage&&!remoteRole&&offensive&&role==='mago';
+  const retaliation=feedback.filter(event=>event.target==='hero'&&event.kind!=='heal'&&!event.effect&&!heard.has(event)&&!presented.has(event)&&!areaHits.has(event));
   const strikes=feedback.length-retaliation.length;
   const enemyPause=!versusChampion&&(offensive||rage)?enemyResponseMs:0;
   const retaliationDelay=enemyPause+(rage?0:physical?physical.duration:Math.min(strikes,2)*125);
@@ -2228,7 +2293,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     animations.push(motion.finished.catch(()=>{}));
   }
   for(const [index,event] of feedback.entries()){
-    if(rage&&heard.has(event)) continue;
+    if(presented.has(event)||rage&&heard.has(event)) continue;
     const target=event.target==='hero'?feedbackHero:foeBody(event.enemy);
     if(!target) continue;
     const hitIndex=hitEvents.indexOf(event);
@@ -2239,6 +2304,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
       physical?physical.duration:
       rage&&event.target==='foe'?(event.effect?140:20):index*115;
     const {number,finished}=animateDamageNumber(target,event,delay,reduced);
+    if(studioPresented) onAnimationCue(target,number,delay,()=>life(target,event));
     if(areaHit&&area){
       onAnimationCue(target,number,delay,()=>{
         if(event.kind==='hit'){
@@ -2271,6 +2337,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
     animations.push(finished);
   }
   await Promise.all(animations);
+  if(heroBody&&ownGuardAfter===0) await activeStudioShield(heroBody)?.end();
   if(stage.isConnected&&!remoteRole) battlePose(stage,'battle-idle');
 }
 function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:CombatView){
@@ -2442,7 +2509,8 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
     const details=text('div','','area-skill-summary');
     details.append(text('strong',definition.name+' · '+definition.cost+' MP'),
       text('small',areaSkillDetails(definition,p.skillRanks?.[definition.index]??0)),
-      text('small','Alvos: '+eligible.length+' · Efeito visual provisório'));
+      text('small','Alvos: '+eligible.length+
+        (new URLSearchParams(location.search).get('battle-vfx')==='legacy'?' · Apresentação clássica':'')));
     const cast=battleButton('Conjurar','✦',async()=>{
       cast.disabled=cancel.disabled=true;
       try{await act('skill',{skill:definition.index});}
@@ -2494,6 +2562,15 @@ function renderBattle(p:Player,battle:NonNullable<Player['battle']>,match?:Comba
   }
   content.append(top,log,stage,actions);
   arena.replaceChildren(content);
+  if(p.class==='mago'&&battle.guard?.turns){
+    void studioMageShield({scene:content,caster:heroBody,female:p.female,staff:staffStyle(p),
+      facing:'right',quality:studioMageQuality(reducedEffects()),allies:[],opponents:[]},true);
+  }
+  if(match?.enemy?.class==='mago'&&match.enemy.guard){
+    const opponent=stage.querySelector<HTMLElement>('.pvp-foe .fighter-body');
+    if(opponent) void studioMageShield({scene:content,caster:opponent,female:match.enemy.female,staff:match.enemy.staff,
+      facing:'left',quality:studioMageQuality(reducedEffects()),allies:[],opponents:[]},true);
+  }
 }
 function audioSettings(){
   const fields=text('div','','audio-settings');

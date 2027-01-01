@@ -809,3 +809,6 @@ body.in-login .orientation-toggle{display:none}
   border-radius:50%;box-shadow:0 0 10px currentColor;color:#cbc8ff;z-index:3}
 .area-provisional-impact[data-element=fire]{color:#ffb56e;border-color:currentColor}
 .area-provisional-impact[data-element=ice]{color:#a7def9;border-color:currentColor}
+
+.battle-content.battle-vfx-stage :is(.battle-top,.battle-log,.battle-actions){position:relative;z-index:2}
+.battle-content.battle-vfx-stage .fighter-body:has(.damage-number){z-index:2}

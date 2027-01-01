@@ -1,0 +1,208 @@
+{
+  "id": "local-08d69d4c-425f-434e-a3a7-ecba11aa6a18",
+  "name": "Chuva de Meteoros · restaurado",
+  "technique": {
+    "visual": "meteor-rain",
+    "custom": true,
+    "id": "local-08d69d4c-425f-434e-a3a7-ecba11aa6a18",
+    "role": "mago",
+    "name": "Chuva de Meteoros · restaurado",
+    "kind": "Especial",
+    "category": "Ataques em área",
+    "filters": [
+      "Ataques em área",
+      "Ataques especiais"
+    ],
+    "target": "all",
+    "action": "special",
+    "element": "Fogo",
+    "hits": 1,
+    "cost": 35,
+    "icon": "/reference/skill-art/mago/meteoro.png",
+    "description": "Habilidade personalizada do laboratório.",
+    "template": "mago:meteoro"
+  },
+  "parameters": {
+    "sealModel": "fire",
+    "sealPlace": "all",
+    "sealX": 0,
+    "sealY": 0,
+    "sealWidth": 130,
+    "sealPrimary": "#ff3513",
+    "sealAccent": "#ffac26",
+    "sealSpark": "#ffe479",
+    "sealShape": "star",
+    "sealRings": 3,
+    "sealRunes": 40,
+    "sealCount": 40,
+    "sealLine": 1.4,
+    "sealScale": 115,
+    "sealTilt": 32,
+    "sealMargin": 19,
+    "sealRPM": 10,
+    "sealDirection": "opposed",
+    "sealGlow": 96,
+    "sealAlpha": 95,
+    "sealPulse": 62,
+    "sealEnvironment": 78,
+    "sealSeed": 451,
+    "sealForm": 1000,
+    "sealCharge": 500,
+    "sealHold": 3200,
+    "sealFade": 1250,
+    "sealOuter": true,
+    "sealInner": true,
+    "sealStar": true,
+    "sealGlyphs": true,
+    "sealEmit": true,
+    "sealMist": false,
+    "sealLight": true,
+    "sealTurn": true,
+    "sealWaves": true,
+    "sealEnabled": true,
+    "seed": 731,
+    "resolution": "auto",
+    "castMs": 1000,
+    "buildMs": 500,
+    "fallMs": 3000,
+    "hitMs": 350,
+    "fadeMs": 1500,
+    "intensity": 100,
+    "opacity": 100,
+    "projectiles": 20,
+    "minSize": 55,
+    "maxSize": 85,
+    "fallSpeed": 1,
+    "gravity": 58,
+    "altitude": 115,
+    "angle": 15,
+    "automaticInterval": true,
+    "interval": 120,
+    "length": 170,
+    "tailWidth": 100,
+    "flame": 100,
+    "particles": 200,
+    "limit": 640,
+    "smokeAmount": 6,
+    "spread": 96,
+    "coverage": 115,
+    "padding": 19,
+    "explosion": true,
+    "blastPower": 85,
+    "blastSize": 62,
+    "wave": true,
+    "shards": true,
+    "residue": true,
+    "flash": true,
+    "shake": 8,
+    "shakeTime": 330,
+    "primary": "#ff4812",
+    "secondary": "#ffcf59",
+    "light": 85,
+    "sound": false,
+    "volume": 50,
+    "soundTime": 0,
+    "sample": "none",
+    "castSound": "magia_arcana",
+    "releaseSound": "flecha_voo",
+    "hitSound": "magia_eletrica_impacto",
+    "residualSound": "none",
+    "target": "all",
+    "shape": "circle",
+    "sky": true,
+    "duration": 6.35,
+    "meteorRain": true,
+    "body": "meteor",
+    "auto": true
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-28T11:50:46.124Z",
+  "updated": "2026-12-29T19:10:59.293Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "local-08d69d4c-425f-434e-a3a7-ecba11aa6a18",
+  "category": "Ataques em área",
+  "skillType": "Especial",
+  "targetType": "all",
+  "gameSkillId": null,
+  "mode": "sky",
+  "module": "tribo:mago:chuva-de-meteoros:1",
+  "events": [
+    {
+      "phase": "Conjuração",
+      "start": 0,
+      "end": 1000
+    },
+    {
+      "phase": "Formação",
+      "start": 1000,
+      "end": 1500
+    },
+    {
+      "phase": "Queda",
+      "start": 1500,
+      "end": 4500
+    },
+    {
+      "phase": "Impacto",
+      "start": 4500,
+      "end": 4850
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4850,
+      "end": 6350
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Contorno",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Anéis",
+      "start": 280,
+      "end": 510
+    },
+    {
+      "phase": "Runas",
+      "start": 510,
+      "end": 770
+    },
+    {
+      "phase": "Luz",
+      "start": 770,
+      "end": 910
+    },
+    {
+      "phase": "Rotação",
+      "start": 910,
+      "end": 1000
+    },
+    {
+      "phase": "Acúmulo",
+      "start": 1000,
+      "end": 1500
+    },
+    {
+      "phase": "Pulso",
+      "start": 1500,
+      "end": 1680
+    },
+    {
+      "phase": "Permanência",
+      "start": 1680,
+      "end": 4880
+    },
+    {
+      "phase": "Dissipação",
+      "start": 4880,
+      "end": 6130
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

@@ -1,0 +1,193 @@
+{
+  "id": "local-de13abb5-e8b1-4313-b635-91c481dbccdc",
+  "name": "Ira de Thor",
+  "technique": {
+    "visual": "thor",
+    "custom": true,
+    "id": "local-de13abb5-e8b1-4313-b635-91c481dbccdc",
+    "role": "mago",
+    "name": "Ira de Thor",
+    "kind": "Especial",
+    "category": "Ataques em área",
+    "filters": [
+      "Ataques em área",
+      "Ataques especiais"
+    ],
+    "target": "all",
+    "action": "special",
+    "element": "Eletricidade",
+    "hits": 1,
+    "cost": 0,
+    "icon": "/reference/skill-art/mago/explosao_arcana.png",
+    "description": "Habilidade personalizada do laboratório.",
+    "template": "mago:explosao_arcana",
+    "baseId": "mago:explosao_arcana"
+  },
+  "parameters": {
+    "sealModel": "volt",
+    "sealPlace": "all",
+    "sealX": 0,
+    "sealY": 0,
+    "sealWidth": 130,
+    "sealPrimary": "#268aff",
+    "sealAccent": "#7dfaff",
+    "sealSpark": "#efffff",
+    "sealShape": "angle",
+    "sealRings": 2,
+    "sealRunes": 28,
+    "sealCount": 52,
+    "sealLine": 1.7,
+    "sealScale": 100,
+    "sealTilt": 32,
+    "sealMargin": 19,
+    "sealRPM": 25,
+    "sealDirection": "cw",
+    "sealGlow": 82,
+    "sealAlpha": 95,
+    "sealPulse": 67,
+    "sealEnvironment": 78,
+    "sealSeed": 451,
+    "sealForm": 1000,
+    "sealCharge": 700,
+    "sealHold": 1650,
+    "sealFade": 1000,
+    "sealOuter": true,
+    "sealInner": true,
+    "sealStar": false,
+    "sealGlyphs": true,
+    "sealEmit": true,
+    "sealMist": false,
+    "sealLight": true,
+    "sealTurn": true,
+    "sealWaves": true,
+    "sealEnabled": true,
+    "seed": 731,
+    "resolution": "auto",
+    "castMs": 1000,
+    "buildMs": 700,
+    "fallMs": 350,
+    "waveMs": 700,
+    "residualMs": 1200,
+    "fadeMs": 1000,
+    "intensity": 95,
+    "boltWidth": 180,
+    "altitude": 120,
+    "forks": 9,
+    "rays": 24,
+    "reach": 94,
+    "radial": 98,
+    "waveWidth": 3,
+    "particles": 180,
+    "limit": 640,
+    "coverage": 115,
+    "shake": 6,
+    "shakeTime": 230,
+    "recoil": true,
+    "lit": true,
+    "outline": true,
+    "bodyArcs": true,
+    "cracks": true,
+    "primary": "#168bff",
+    "secondary": "#58faff",
+    "core": "#ffffff",
+    "glow": 88,
+    "flashPower": 68,
+    "target": "all",
+    "shape": "circle",
+    "sky": true,
+    "duration": 4.95,
+    "wrath": "thor",
+    "auto": true,
+    "padding": 19
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-29T22:54:51.259Z",
+  "updated": "2026-12-29T22:54:57.753Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "local-de13abb5-e8b1-4313-b635-91c481dbccdc",
+  "category": "Ataques em área",
+  "skillType": "Especial",
+  "targetType": "all",
+  "gameSkillId": null,
+  "mode": "sky",
+  "module": "tribo:mago:ira-de-thor:1",
+  "events": [
+    {
+      "phase": "Conjuração",
+      "start": 0,
+      "end": 1000
+    },
+    {
+      "phase": "Formação",
+      "start": 1000,
+      "end": 1700
+    },
+    {
+      "phase": "Queda",
+      "start": 1700,
+      "end": 2050
+    },
+    {
+      "phase": "Impacto",
+      "start": 2050,
+      "end": 3950
+    },
+    {
+      "phase": "Dissipação",
+      "start": 3950,
+      "end": 4950
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Contorno",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Anéis",
+      "start": 280,
+      "end": 510
+    },
+    {
+      "phase": "Runas",
+      "start": 510,
+      "end": 770
+    },
+    {
+      "phase": "Luz",
+      "start": 770,
+      "end": 910
+    },
+    {
+      "phase": "Rotação",
+      "start": 910,
+      "end": 1000
+    },
+    {
+      "phase": "Acúmulo",
+      "start": 1000,
+      "end": 1700
+    },
+    {
+      "phase": "Pulso",
+      "start": 1700,
+      "end": 1880
+    },
+    {
+      "phase": "Permanência",
+      "start": 1880,
+      "end": 3950
+    },
+    {
+      "phase": "Dissipação",
+      "start": 3950,
+      "end": 4950
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

@@ -1,0 +1,14 @@
+{
+  "id": "local-mago-tempestade-gelo",
+  "name": "Tempestade de Gelo",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": null,
+  "custom": true,
+  "category": "Ataques em área",
+  "kind": "Especial",
+  "status": "Aprovado",
+  "updated": "2026-12-29T18:59:15.046Z",
+  "folder": "effects/mago/local-mago-tempestade-gelo/v001/",
+  "dependencies": []
+}

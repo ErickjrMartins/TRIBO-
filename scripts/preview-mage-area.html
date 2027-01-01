@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TRIBO · Prévia do Mago e da Maga</title>
+  <style>
+    body{margin:0;background:#15201b;color:#f0debb;font:15px system-ui}
+    iframe{position:fixed;inset:0;border:0;width:100%;height:100%}
+    details{position:fixed;z-index:1;top:6px;left:50%;translate:-50% 0;width:min(660px,94vw);pointer-events:none}
+    summary,form{pointer-events:auto}
+    summary{display:table;margin:0 auto;padding:5px 12px;background:#263930;color:#f0debb;border:1px solid #a48655;border-radius:5px;cursor:pointer}
+    form{display:flex;align-items:end;flex-wrap:wrap;gap:8px;padding:9px 12px;margin-top:5px;background:#15201b;
+      border:1px solid #a48655;border-radius:6px;max-height:calc(100dvh - 50px);overflow:auto}
+    label{display:grid;gap:3px}
+    select,button{background:#263930;color:#f0debb;border:1px solid #a48655;border-radius:6px;padding:6px;font:inherit;max-width:100%}
+    button{background:#715133;font-weight:700;min-height:34px}
+    output{font-size:.85rem}
+  </style>
+</head>
+<body>
+<iframe title="Arena do TRIBO"></iframe>
+<details>
+<summary>Cenários de teste</summary>
+<form>
+  <label>Campeão<select name="hero"><option value="0">Mago</option><option value="1">Maga</option></select></label>
+  <label>Encontro<select name="encounter"><option value="0">Um inimigo</option><option value="1" selected>Quatro inimigos</option><option value="2">Dragão Glacial</option></select></label>
+  <label>Habilidades<select name="loadout">
+    <option value="0">Bola de Fogo, Escudo, Tempestade de Gelo e Ira de Thor</option>
+    <option value="1" selected>Chuva de Meteoros, Nevasca e as duas Tempestades</option>
+    <option value="2">Ira de Thor, Escudo, Bola de Fogo e Tempestade Elétrica</option>
+  </select></label>
+  <label>Cajado<select name="staff"><option value="">Inicial</option><option value="staff-ice" selected>Gelo</option><option value="staff-red">Brasa</option><option value="staff-gold">Dourado</option><option value="staff-glacial">Cristal Gélido</option><option value="staff-mystic">Cristal Roxo</option></select></label>
+  <label>Qualidade<select name="quality"><option value="">Auto</option><option value="high">Alta</option><option value="standard">Padrão</option><option value="legacy">Visual anterior</option></select></label>
+  <button>Reiniciar batalha</button>
+  <output aria-live="polite"></output>
+</form>
+</details>
+<script type="module">
+const form=document.querySelector('form');
+const options=document.querySelector('details');
+const output=document.querySelector('output');
+const frame=document.querySelector('iframe');
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const {hero,encounter,loadout,staff,quality}=Object.fromEntries(new FormData(form));
+  const submit=form.querySelector('button');
+  submit.disabled=true;
+  output.value='Carregando arena…';
+  try{
+    const response=await fetch('/__preview/reset',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({hero:Number(hero),encounter:Number(encounter),loadout:Number(loadout),staff})});
+    if(!response.ok) throw new Error();
+    sessionStorage.setItem('tribo.session',(await response.json()).token);
+    frame.src='/?'+new URLSearchParams(quality==='legacy'?{'battle-vfx':'legacy'}:{'battle-vfx-quality':quality});
+    output.value='A Fúria já está cheia.';
+    options.open=false;
+  }catch{output.value='A arena não carregou. Tente reiniciar.';options.open=true;}
+  finally{submit.disabled=false;}
+});
+form.requestSubmit();
+</script>
+</body>
+</html>

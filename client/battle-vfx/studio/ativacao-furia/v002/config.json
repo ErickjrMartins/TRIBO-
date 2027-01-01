@@ -1,0 +1,139 @@
+{
+  "id": "mago:explosao_arcana@activation",
+  "name": "Ativação da Fúria",
+  "technique": {
+    "id": "mago:explosao_arcana",
+    "name": "Ativação da Fúria",
+    "mode": "fury",
+    "index": 2,
+    "level": 10,
+    "cost": 0,
+    "hits": 1,
+    "description": "Ativa a aura do Mago até o encerramento da Fúria. Efeito visual sem alvo ofensivo.",
+    "effect": "",
+    "icon": "/reference/skill-art/mago/explosao_arcana.png",
+    "role": "mago",
+    "category": "Ativação de fúria",
+    "filters": [
+      "Ativação de fúria"
+    ],
+    "action": "special",
+    "element": "Arcano",
+    "target": "self",
+    "variant": "activation",
+    "visual": "rage"
+  },
+  "parameters": {
+    "seed": 28469,
+    "resolution": "auto",
+    "formMs": 1690,
+    "burstMs": 1030,
+    "transitionMs": 760,
+    "fadeMs": 1490,
+    "intensity": 50,
+    "mageHeight": 113,
+    "mageWidth": 88,
+    "branches": 94,
+    "gold": true,
+    "pulseSpeed": 1.25,
+    "transparency": 35,
+    "particles": 237,
+    "limit": 446,
+    "blast": 90,
+    "blastSize": 108,
+    "wavePower": 86,
+    "shake": 6,
+    "primary": "#932bff",
+    "secondary": "#ffd166",
+    "glow": 85,
+    "flashPower": 55,
+    "mage": "rage",
+    "target": "self",
+    "duration": 3.48,
+    "shakeTime": 180,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 2,
+  "status": "Aprovado",
+  "created": "2026-12-31T14:31:29.249Z",
+  "updated": "2026-12-31T14:31:38.716Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "mago:explosao_arcana",
+  "category": "Ativação de fúria",
+  "skillType": "Fúria",
+  "targetType": "self",
+  "gameSkillId": "mago:explosao_arcana",
+  "mode": "aura",
+  "module": "tribo:mago:ativacao-da-furia:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Execução",
+      "start": 1690,
+      "end": 2720
+    },
+    {
+      "phase": "Residual",
+      "start": 2720,
+      "end": 3480
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 1690
+    },
+    {
+      "phase": "Liberação",
+      "start": 1690,
+      "end": 3480
+    },
+    {
+      "phase": "Formação",
+      "start": 1690,
+      "end": 3480
+    },
+    {
+      "phase": "Formação",
+      "start": 1690,
+      "end": 3480
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

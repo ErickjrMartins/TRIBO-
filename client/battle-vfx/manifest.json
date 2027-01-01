@@ -15,13 +15,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "091541e55e00f2521e6a1db34ddec123d5edbf0d",
       "dependencies": [],
       "files": {
         "config": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/config.json",
         "module": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/effect.ts",
         "metadata": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/metadata.json"
+      },
+      "localDirectory": "studio/chuva-meteoros/v001",
+      "originBlobs": {
+        "config": "ba89d5d1af23ef6d95289fa576199fec524dc845",
+        "module": "1816d059021f909498389c2c97c042c565403b6d",
+        "metadata": "16782ab865fafa6569a9ad45c7fd97c42bcf27e9"
       }
     },
     {
@@ -32,13 +38,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "3e5d59988ce90c5cfd5858e7667ca0b67374e7ba",
       "dependencies": [],
       "files": {
         "config": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/config.json",
         "module": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/effect.ts",
         "metadata": "effects/mago/local-de13abb5-e8b1-4313-b635-91c481dbccdc/v002/metadata.json"
+      },
+      "localDirectory": "studio/ira-thor/v002",
+      "originBlobs": {
+        "config": "5e19921827ee467aa0778daea7108c7b4f9bccc0",
+        "module": "3646b09422cace9a50815f1d3ab6dd7cc95c9c56",
+        "metadata": "ce891582e5c084091565177b3e7b9fcf26536f0b"
       }
     },
     {
@@ -83,13 +95,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "12cea0efa7efa5192b6e9cb191a74b49eeba8016",
       "dependencies": [],
       "files": {
         "config": "effects/mago/local-mago-nevasca/v001/config.json",
         "module": "effects/mago/local-mago-nevasca/v001/effect.ts",
         "metadata": "effects/mago/local-mago-nevasca/v001/metadata.json"
+      },
+      "localDirectory": "studio/nevasca/v001",
+      "originBlobs": {
+        "config": "d9f4d66c7f88fd70a243c0ad4194c9ffb0fd4dd3",
+        "module": "8483bffdbc09f58e68659728f1a07448b3c4ac6c",
+        "metadata": "08339c03fd02909bb14c4c1d06b78aaa27c109a7"
       }
     },
     {
@@ -100,13 +118,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "ba2fffba2cf81e8865fa2b1fe9df95c6098ac9cf",
       "dependencies": [],
       "files": {
         "config": "effects/mago/local-mago-tempestade-eletrica/v001/config.json",
         "module": "effects/mago/local-mago-tempestade-eletrica/v001/effect.ts",
         "metadata": "effects/mago/local-mago-tempestade-eletrica/v001/metadata.json"
+      },
+      "localDirectory": "studio/tempestade-eletrica/v001",
+      "originBlobs": {
+        "config": "17a707229d44bbd56d3a354919db5bddeda00ec9",
+        "module": "8055d9c028574bf1b5d464ff9c597822b2ec677b",
+        "metadata": "1b18fcde2bfdff0ab50c0f2d5fe12ea4ecae1001"
       }
     },
     {
@@ -117,13 +141,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "8238519e3a8f70321dc6290acc7c0b9f43ce3f4d",
       "dependencies": [],
       "files": {
         "config": "effects/mago/local-mago-tempestade-gelo/v001/config.json",
         "module": "effects/mago/local-mago-tempestade-gelo/v001/effect.ts",
         "metadata": "effects/mago/local-mago-tempestade-gelo/v001/metadata.json"
+      },
+      "localDirectory": "studio/tempestade-gelo/v001",
+      "originBlobs": {
+        "config": "82ab9047a8147cfff36566e3b5a308caea46df9e",
+        "module": "4a1807ce713864c4c98d43860a1161a8dd2375c5",
+        "metadata": "441e68db338111b918b2571ee3204ba79836a102"
       }
     },
     {
@@ -134,13 +164,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "4716021530f3fa3497fbe47f81816d56eb119ba4",
       "dependencies": [],
       "files": {
         "config": "effects/mago/mago%3Abola_fogo/v001/config.json",
         "module": "effects/mago/mago%3Abola_fogo/v001/effect.ts",
         "metadata": "effects/mago/mago%3Abola_fogo/v001/metadata.json"
+      },
+      "localDirectory": "studio/bola-fogo/v001",
+      "originBlobs": {
+        "config": "aac11aa75b5063ce75613b5a85696a2953af6792",
+        "module": "df8cc78f5752deafd5ff6244bc625aa6602eaa28",
+        "metadata": "e9ab9fff63ea6c32fa785b3e93b4cc2188b27481"
       }
     },
     {
@@ -151,13 +187,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "c3195db11377463a769a1bbecbb0a113fcf6b177",
       "dependencies": [],
       "files": {
         "config": "effects/mago/mago%3Aescudo_magico/v001/config.json",
         "module": "effects/mago/mago%3Aescudo_magico/v001/effect.ts",
         "metadata": "effects/mago/mago%3Aescudo_magico/v001/metadata.json"
+      },
+      "localDirectory": "studio/escudo-magico/v001",
+      "originBlobs": {
+        "config": "7011fa35542963b3d87289aa6c1e7aeb006da736",
+        "module": "db93b917c250c0c51f5284f327fe41b201fb808f",
+        "metadata": "089be147024b3be84b4e1c8f8bcc45a61baa7c8d"
       }
     },
     {
@@ -168,13 +210,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "66f503a3918285c8c420bcc38fc062900da4421c",
       "dependencies": [],
       "files": {
         "config": "effects/mago/mago%3Aexplosao_arcana/v001/config.json",
         "module": "effects/mago/mago%3Aexplosao_arcana/v001/effect.ts",
         "metadata": "effects/mago/mago%3Aexplosao_arcana/v001/metadata.json"
+      },
+      "localDirectory": "studio/ira-dos-deuses/v001",
+      "originBlobs": {
+        "config": "0c744439de21062d994c28261aee7b339b129ac1",
+        "module": "aef38f2f8f0de726d4a4aa8afd3cb19d383a20e7",
+        "metadata": "7613780caa860db0269088d941e9b40b8aaf48f3"
       }
     },
     {
@@ -202,13 +250,19 @@
       "phase": "activation",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "64c5444cc0107cd519b0f99fd60e37bb7dcc44b6",
       "dependencies": [],
       "files": {
         "config": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/config.json",
         "module": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/effect.ts",
         "metadata": "effects/mago/mago%3Aexplosao_arcana%40activation/v002/metadata.json"
+      },
+      "localDirectory": "studio/ativacao-furia/v002",
+      "originBlobs": {
+        "config": "f6c56d5ab356100ceb90641884a788aa1153f216",
+        "module": "050f1c5c46a27711bbca300a499e8becc72e5b23",
+        "metadata": "fe113a913477724af1d41fc7e13556300997facc"
       }
     },
     {

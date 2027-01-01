@@ -1,0 +1,14 @@
+{
+  "id": "local-mago-nevasca",
+  "name": "Nevasca",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": null,
+  "custom": true,
+  "category": "Ataques em área",
+  "kind": "Especial",
+  "status": "Aprovado",
+  "updated": "2026-12-29T19:11:25.471Z",
+  "folder": "effects/mago/local-mago-nevasca/v001/",
+  "dependencies": []
+}

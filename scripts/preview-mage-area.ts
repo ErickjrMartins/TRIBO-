@@ -1,20 +1,30 @@
 import {spawn} from 'node:child_process';
-import {existsSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {once} from 'node:events';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {createServer,request} from 'node:http';
+import {createServer as reservePort} from 'node:net';
 import {resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {setTimeout as pause} from 'node:timers/promises';
-import {battleEncounter,encounterParty,spawns,stats,type BattleEnemy} from '../shared/game.js';
+import {battleEncounter,encounterParty,spawns,stats,type BattleEnemy,type Player} from '../shared/game.js';
+import {legendaryStaffs,staffs} from '../shared/shop.js';
 import {skillsFor} from '../shared/skills.js';
 
-const port=Number(process.env.TRIBO_MAGE_PREVIEW_PORT??45321);
+const port=Number(process.env.TRIBO_MAGE_PREVIEW_PORT??45323);
 if(!Number.isSafeInteger(port)||port<1024||port>65535) throw new Error('Porta de prévia inválida.');
 if(!existsSync('dist/index.html')) throw new Error('Gere a build com npm run build.');
+const reservation=reservePort().listen(0,'127.0.0.1');
+await once(reservation,'listening');
+const gamePort=(reservation.address() as {port:number}).port;
+await new Promise<void>(resolve=>reservation.close(()=>resolve()));
 mkdirSync('data',{recursive:true});
 const directory=mkdtempSync(resolve('data/mage-area-preview-'));
 const file=resolve(directory,'preview.sqlite');
 const base='http://127.0.0.1:'+port;
+const backend='http://127.0.0.1:'+gamePort;
 const server=spawn(process.execPath,['--import','tsx','server/index.ts'],{stdio:['ignore','pipe','inherit'],env:{
-  ...process.env,PORT:String(port),TRIBO_HOST:'127.0.0.1',TRIBO_DB:file,TRIBO_MULTIPLAYER:'0',
+  ...process.env,PORT:String(gamePort),TRIBO_HOST:'127.0.0.1',TRIBO_DB:file,TRIBO_MULTIPLAYER:'0',
   SUPABASE_URL:'',SUPABASE_PUBLIC_KEY:'',DATABASE_URL:'',TRIBO_EQUIPMENT_CUTOVER:'0',
 }});
 const closed=new Promise<void>((done,reject)=>{
@@ -30,55 +40,113 @@ const ready=new Promise<boolean>(resolveReady=>{
     pending=pending.slice(pending.lastIndexOf('\n')+1);
   });
 });
-for(const signal of ['SIGINT','SIGTERM'] as const) process.once(signal,()=>server.kill());
 const password='Tribo-area-local-2026';
-const party=spawns.findIndex(spawn=>!spawn.region&&spawn.groupSize===4);
-const boss=spawns.findIndex(spawn=>spawn.challenge?.id==='dragao-glacial');
+const encounters=[
+  spawns.findIndex(spawn=>!spawn.pack&&spawn.region==='gelo'&&!spawn.dungeonOnly),
+  spawns.findIndex(spawn=>spawn.region==='gelo'&&spawn.groupSize===4),
+  spawns.findIndex(spawn=>spawn.challenge?.id==='dragao-glacial'),
+];
+const loadouts=[[0,5,7,11],[8,9,10,7],[11,5,0,10]];
 const kits=[
-  {email:'mago@tribo.test',name:'Mago da prévia',female:false,spawn:party,skills:[8,9,10,7]},
-  {email:'maga@tribo.test',name:'Maga da prévia',female:true,spawn:boss,skills:[11,7,9,10]},
+  {email:'mago@tribo.test',name:'Mago da prévia',female:false},
+  {email:'maga@tribo.test',name:'Maga da prévia',female:true},
 ] as const;
+const availableStaffs=[...staffs,...legendaryStaffs];
 
 async function post(path:string,data:object,token?:string){
-  const response=await fetch(base+'/api/'+path,{method:'POST',headers:{
+  const response=await fetch(backend+'/api/'+path,{method:'POST',headers:{
     'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),
   },body:JSON.stringify(data)});
   if(!response.ok) throw new Error('Não foi possível preparar a conta de demonstração em '+path+'.');
   return response.json();
 }
 
+const seeds=new Map<string,{player:Player;token:string}>();
+function reset(email:string,encounter:number,loadout:number,staff:string){
+  const state=structuredClone(seeds.get(email)!.player);
+  const selected=availableStaffs.find(item=>item.gear.definition===staff);
+  if(selected){
+    const item={...selected.gear,id:randomUUID(),origin:'Prévia local'};
+    state.items.push(item);
+    state.equipped['Arma principal']=item.id;
+  }
+  [state.hp,state.mp]=stats(state);
+  state.fury=100;
+  state.activeSkills=loadouts[loadout].map(index=>skillsFor.mago[index].id);
+  const foes=encounterParty(encounters[encounter]).map(spawn=>{
+    const foe:BattleEnemy={spawn,hp:0,poison:0};
+    foe.hp=battleEncounter(foe).hp;
+    return foe;
+  });
+  state.battle={...foes[0],companions:foes.slice(1)};
+  const db=new DatabaseSync(file);
+  try{
+    db.prepare('UPDATE characters SET state=?, revision=revision+1 WHERE owner=(SELECT owner FROM accounts WHERE email=?)')
+      .run(JSON.stringify(state),email);
+  }finally{db.close();}
+}
+
+const panel=readFileSync(new URL('./preview-mage-area.html',import.meta.url));
+const gateway=createServer(async(incoming,outgoing)=>{
+  if(incoming.url==='/laboratorio'&&incoming.method==='GET'){
+    outgoing.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(panel);
+    return;
+  }
+  if(incoming.url==='/__preview/reset'){
+    if(incoming.method!=='POST'||incoming.headers.origin!==base){
+      outgoing.writeHead(403).end();return;
+    }
+    try{
+      let raw='';
+      for await(const chunk of incoming){
+        raw+=chunk;
+        if(raw.length>1024){outgoing.writeHead(413).end();return;}
+      }
+      const {hero,encounter,loadout,staff}=JSON.parse(raw);
+      const kit=kits[hero];
+      if(!Number.isInteger(hero)||!Number.isInteger(encounter)||!Number.isInteger(loadout)||
+        !kit||encounters[encounter]===undefined||!loadouts[loadout]||
+        staff!==''&&!availableStaffs.some(item=>item.gear.definition===staff)){
+        outgoing.writeHead(400).end();return;
+      }
+      reset(kit.email,encounter,loadout,staff);
+      const {token}=seeds.get(kit.email)!;
+      outgoing.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({token}));
+    }catch{
+      outgoing.writeHead(500).end();
+    }
+    return;
+  }
+  const upstream=request({host:'127.0.0.1',port:gamePort,path:incoming.url,method:incoming.method,headers:incoming.headers},response=>{
+    outgoing.writeHead(response.statusCode??502,response.headers);
+    response.pipe(outgoing);
+  });
+  upstream.on('error',()=>outgoing.writeHead(502).end());
+  incoming.pipe(upstream);
+});
+for(const signal of ['SIGINT','SIGTERM'] as const) process.once(signal,()=>server.kill());
+
 try{
   const started=await Promise.race([ready,closed.then(()=>false),pause(12_000,false,{ref:false})]);
   if(!started) throw new Error('O servidor da prévia não iniciou nesta porta.');
-  const config=await fetch(base+'/api/config').then(response=>response.json());
+  const config=await fetch(backend+'/api/config').then(response=>response.json());
   if(config.game!=='tribo'||config.online!==false) throw new Error('A prévia exige o servidor local do TRIBO.');
-  for(const kit of kits){
+  for(const [index,kit] of kits.entries()){
     const {token}=await post('auth/register',{email:kit.email,password});
     const {save:{state}}=await post('player',{name:kit.name,class:'mago',female:kit.female},token);
     state.level=50;
-    [state.hp,state.mp]=stats(state);
-    state.learnedSkills=skillsFor.mago.filter(skill=>skill.area).map(skill=>skill.id);
-    state.activeSkills=kit.skills.map(index=>skillsFor.mago[index].id);
-    state.fury=100;
-    const opponents:BattleEnemy[]=encounterParty(kit.spawn).map(spawn=>{
-      const foe:BattleEnemy={spawn,hp:0,poison:0};
-      foe.hp=kit.female?battleEncounter(foe).hp:900;
-      return foe;
-    });
-    const [leader,...companions]=opponents;
-    state.battle={...leader,companions};
-    const db=new DatabaseSync(file);
-    try{
-      db.prepare('UPDATE characters SET state=?, revision=revision+1 WHERE owner=(SELECT owner FROM accounts WHERE email=?)')
-        .run(JSON.stringify(state),kit.email);
-    }finally{db.close();}
+    state.learnedSkills=skillsFor.mago.filter(skill=>skill.mode==='book').map(skill=>skill.id);
+    seeds.set(kit.email,{player:state,token});
+    reset(kit.email,index+1,index+1,index?'staff-glacial':'staff-ice');
   }
-  console.log('\nPrévia das magias de área em '+base);
-  console.log('mago@tribo.test — formação de quatro · maga@tribo.test — Dragão Glacial');
-  console.log('Senha local das duas contas: '+password);
+  gateway.listen(port,'127.0.0.1');
+  await once(gateway,'listening');
+  console.log('\nPrévia do Mago e da Maga em '+base+'/laboratorio');
+  console.log('Acesse a prévia pelo painel local. O painel recupera HP, mana e Fúria ao reiniciar a batalha.');
   console.log('O banco temporário será apagado ao encerrar a prévia com Ctrl+C.\n');
   await closed;
 }finally{
+  gateway.close();
   if(server.exitCode===null&&!server.signalCode) server.kill();
   try{await closed;}
   finally{rmSync(directory,{recursive:true,force:true});}

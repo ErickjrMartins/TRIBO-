@@ -1,0 +1,14 @@
+{
+  "id": "local-08d69d4c-425f-434e-a3a7-ecba11aa6a18",
+  "name": "Chuva de Meteoros · restaurado",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": null,
+  "custom": true,
+  "category": "Ataques em área",
+  "kind": "Especial",
+  "status": "Aprovado",
+  "updated": "2026-12-29T19:10:59.293Z",
+  "folder": "effects/mago/local-08d69d4c-425f-434e-a3a7-ecba11aa6a18/v001/",
+  "dependencies": []
+}
