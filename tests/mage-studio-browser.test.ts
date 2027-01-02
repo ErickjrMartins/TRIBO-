@@ -19,7 +19,7 @@ const scenarios=[
 ] as const;
 
 test('nove exports do Studio desenham na arena e liberam os impactos antes do contra-ataque',
-  {skip:!base,timeout:190_000},async()=>{
+  {skip:!base,timeout:240_000},async()=>{
     const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
     if(captures) await mkdir(captures,{recursive:true});
     try{
@@ -44,6 +44,7 @@ test('nove exports do Studio desenham na arena e liberam os impactos antes do co
           await reset;
           await arena.waitFor();
           const source=arena.locator('canvas[data-studio-effect="'+scenario.id+'"]');
+          const beforeTurn=identifier(scenario,'shield')?await arena.locator('.battle-stage').elementHandle():null;
           const open=arena.getByRole('button',{name:'Habilidades',exact:true});
           const change=page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&
             ['skill','special'].includes(response.request().postDataJSON().action));
@@ -90,7 +91,10 @@ test('nove exports do Studio desenham na arena e liberam os impactos antes do co
           const size=await source.first().evaluate(canvas=>(canvas as HTMLCanvasElement).width);
           assert(size>=300);
           if(captures) await arena.screenshot({path:join(captures,String(index+1).padStart(2,'0')+'-jogo.jpg'),type:'jpeg',quality:62,scale:'css'});
-          if(identifier(scenario,'shield')){
+          if(beforeTurn){
+            // The guard meter changes on contact, before the battle accepts another action.
+            await page.waitForFunction(stage=>!stage.isConnected,beforeTurn);
+            await beforeTurn.dispose();
             await arena.locator('progress[aria-label="Escudo"][data-current="1"]').waitFor();
             await source.first().waitFor();
             const next=page.waitForResponse(response=>response.url().endsWith('/api/player/action')&&

@@ -1,0 +1,14 @@
+{
+  "id": "mago:lanca_gelo",
+  "name": "Lança de Gelo",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:lanca_gelo",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2027-01-02T09:42:41.925Z",
+  "folder": "effects/mago/mago%3Alanca_gelo/v001/",
+  "dependencies": []
+}

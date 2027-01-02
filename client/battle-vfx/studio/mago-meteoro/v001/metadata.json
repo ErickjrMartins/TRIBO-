@@ -1,0 +1,14 @@
+{
+  "id": "mago:meteoro",
+  "name": "Meteoro",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:meteoro",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2027-01-02T09:51:17.791Z",
+  "folder": "effects/mago/mago%3Ameteoro/v001/",
+  "dependencies": []
+}

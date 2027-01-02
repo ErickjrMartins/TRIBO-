@@ -1,0 +1,14 @@
+{
+  "id": "mago:raio_eletrico",
+  "name": "Raio Elétrico",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:raio_eletrico",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2027-01-02T09:47:55.823Z",
+  "folder": "effects/mago/mago%3Araio_eletrico/v001/",
+  "dependencies": []
+}

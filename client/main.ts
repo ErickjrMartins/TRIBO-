@@ -2235,7 +2235,13 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         }else burst(studioOptions.caster,'bloqueio_escudo');
       }else if((offensive||rage)&&impacts.length){
         if(rage) await playStudioMage({...studioOptions,...activation});
-        studioPresented=await playStudioMage({...studioOptions,...visual,phase:'cast'});
+        const recoveryIndex=skillId==='mago:drenagem_vida'?phases.effects.find(index=>{
+          const event=feedback[index];
+          // A mirrored PvP turn swaps hero and foe, including the caster's heal.
+          return event.target===(versusChampion?'foe':'hero')&&event.kind==='heal'&&!event.resource&&event.amount>0;
+        }):undefined;
+        const recovery=recoveryIndex===undefined?undefined:visualImpacts(feedback,[recoveryIndex],()=> 'caster')[0];
+        studioPresented=await playStudioMage({...studioOptions,...visual,phase:'cast',recovery});
       }
     }else if(role==='guerreiro'){
       const warrior={...studioOptions,

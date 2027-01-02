@@ -53,7 +53,7 @@ const encounters=[
   spawns.findIndex(spawn=>spawn.challenge?.id==='dragao-glacial'),
 ];
 encounters.push(encounters[1]);
-const loadouts=warrior?[[0,2,3,4],[1,5,6,7]]:archer?[[0,1,2,5],[3,4,6,7]]:[[0,5,7,11],[8,9,10,7],[11,5,0,10]];
+const loadouts=warrior?[[0,2,3,4],[1,5,6,7]]:archer?[[0,1,2,5],[3,4,6,7]]:[[0,5,7,11],[8,9,10,7],[11,5,0,10],[1,3,4,6]];
 const kits=(warrior?['Guerreiro','Guerreira']:archer?['Arqueiro','Arqueira']:['Mago','Maga']).map((name,index)=>({
   email:name.toLowerCase()+'@tribo.test',name:name+' da prévia',female:index===1,
 }));
@@ -70,7 +70,7 @@ async function post(path:string,data:object,token?:string){
 }
 
 const seeds=new Map<string,{player:Player;token:string}>();
-function reset(email:string,encounter:number,loadout:number,staff:string,shield?:string){
+function reset(email:string,encounter:number,loadout:number,staff:string,shield?:string,wounded=false){
   const state=structuredClone(seeds.get(email)!.player);
   const selected=availableStaffs.find(item=>item.gear.definition===staff);
   if(selected){
@@ -88,6 +88,7 @@ function reset(email:string,encounter:number,loadout:number,staff:string,shield?
     }
   }
   [state.hp,state.mp]=stats(state);
+  if(wounded) state.hp=Math.ceil(state.hp/2);
   state.fury=100;
   state.activeSkills=loadouts[loadout].map(index=>skillsFor[role][index].id);
   const foes=encounterParty(encounters[encounter]).map(spawn=>{
@@ -138,15 +139,15 @@ const gateway=createServer(async(incoming,outgoing)=>{
         raw+=chunk;
         if(raw.length>1024){outgoing.writeHead(413).end();return;}
       }
-      const {hero,encounter,loadout,staff,shield}=JSON.parse(raw);
+      const {hero,encounter,loadout,staff,shield,wounded=false}=JSON.parse(raw);
       const kit=kits[hero];
       if(!Number.isInteger(hero)||!Number.isInteger(encounter)||!Number.isInteger(loadout)||
-        !kit||encounters[encounter]===undefined||!loadouts[loadout]||
+        !kit||encounters[encounter]===undefined||!loadouts[loadout]||typeof wounded!=='boolean'||
         staff!==''&&!availableStaffs.some(item=>item.gear.definition===staff)||
         shield&&!warrior||shield&&shield!=='none'&&!shields.some(item=>item.gear.definition===shield)){
         outgoing.writeHead(400).end();return;
       }
-      reset(kit.email,encounter,loadout,staff,shield);
+      reset(kit.email,encounter,loadout,staff,shield,wounded);
       const {token}=seeds.get(kit.email)!;
       outgoing.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({token}));
     }catch{

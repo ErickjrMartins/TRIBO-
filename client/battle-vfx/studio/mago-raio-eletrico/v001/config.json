@@ -1,0 +1,161 @@
+{
+  "id": "mago:raio_eletrico",
+  "name": "Raio Elétrico",
+  "technique": {
+    "id": "mago:raio_eletrico",
+    "name": "Raio Elétrico",
+    "mode": "book",
+    "index": 3,
+    "level": 15,
+    "cost": 30,
+    "hits": 1,
+    "description": "Raio mágico com 20% de chance de atordoar.",
+    "effect": "stun",
+    "icon": "/reference/skill-art/mago/raio_eletrico.png",
+    "role": "mago",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Debuffs"
+    ],
+    "action": "skill",
+    "element": "Elétrico",
+    "target": "single",
+    "visual": "shock"
+  },
+  "parameters": {
+    "formMs": 455,
+    "travelMs": 370,
+    "flightSpeed": 145,
+    "impactMs": 790,
+    "fadeMs": 280,
+    "intensity": 117,
+    "opacity": 100,
+    "orbSize": 4,
+    "staffX": 0,
+    "staffY": 0,
+    "branches": 5,
+    "jitter": 119,
+    "primary": "#3058ff",
+    "secondary": "#66e7ff",
+    "glow": 96,
+    "flashPower": 56,
+    "force": 107,
+    "burst": 91,
+    "recoil": true,
+    "shake": 5,
+    "particles": 72,
+    "seed": 45551,
+    "limit": 640,
+    "resolution": "auto",
+    "sound": false,
+    "volume": 42,
+    "releaseSound": "magia_arcana",
+    "hitSound": "magia_eletrica_impacto",
+    "mage": "shock",
+    "target": "single",
+    "duration": 1.7801724137931034,
+    "shakeTime": 160,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2027-01-02T09:46:56.110Z",
+  "updated": "2027-01-02T09:47:55.823Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "presentation": {
+    "contract": "VFX-I.04",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "cues": [
+      {
+        "at": 710.1724137931035,
+        "channel": "direct",
+        "ordinal": 0
+      }
+    ]
+  },
+  "championId": "mago",
+  "skillId": "mago:raio_eletrico",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "mago:raio_eletrico",
+  "mode": "direct",
+  "module": "tribo:mago:raio-eletrico:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Execução",
+      "start": 455,
+      "end": 710.1724137931035
+    },
+    {
+      "phase": "Impacto",
+      "start": 710.1724137931035,
+      "end": 1500.1724137931035
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1500.1724137931035,
+      "end": 1780.1724137931035
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 455
+    },
+    {
+      "phase": "Liberação",
+      "start": 455,
+      "end": 1780.1724137931035
+    },
+    {
+      "phase": "Formação",
+      "start": 455,
+      "end": 1780.1724137931035
+    },
+    {
+      "phase": "Formação",
+      "start": 455,
+      "end": 1780.1724137931035
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}
