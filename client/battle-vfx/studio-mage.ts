@@ -97,7 +97,10 @@ function createScene(setup:Setup,source:StudioExport){
       particles:scope.surface('particles'),debug:debug.getContext('2d')!,
     };
     if(mirror) for(const context of Object.values(layers)) context.canvas.style.scale='-1 1';
-    for(const context of Object.values(layers)) context.canvas.dataset.studioEffect=source.config.id;
+    for(const {canvas} of Object.values(layers)){
+      canvas.dataset.studioEffect=source.config.id;
+      canvas.dataset.studioVersion=String(source.config.version);
+    }
     const renderer=source.effect.createEffect(layers);
     const originalCamera=scene.style.translate;
     scope.signal.addEventListener('abort',()=>{
@@ -129,12 +132,12 @@ const timing=(config:StudioConfig)=>{
   const release=rows.find(row=>row.phase==='Queda'||row.phase==='Execução')?.start??rows[0].end;
   return {release,hit:rows.find(row=>row.phase==='Impacto')?.start??release,end:rows.at(-1)!.end};
 };
-function impactTimes(source:StudioExport,b:VfxBox,targets:VfxBox[],allies:VfxBox[],area:DOMRect){
-  const {effect,config}=source;
-  const p=config.parameters;
-  const geometry=p.meteorRain?effect.rainGeometry:p.wrath?effect.wrathPlan:
-    p.storm||p.hail?effect.stormGeometry:undefined;
-  const plan=geometry?.(b,targets,allies,area.width,area.height,p,config.events)?.plan;
+function impactGeometry({config:{parameters:p},effect}:StudioExport){
+  return p.meteorRain?effect.rainGeometry:p.wrath?effect.wrathPlan:p.storm||p.hail?effect.stormGeometry:undefined;
+}
+function impactTimes(source:StudioExport,geometry:Geometry|undefined,b:VfxBox,targets:VfxBox[],allies:VfxBox[],area:DOMRect){
+  const {config}=source;
+  const plan=geometry?.(b,targets,allies,area.width,area.height,config.parameters,config.events)?.plan;
   const {hit,end}=timing(config);
   return targets.map((_,index)=>{
     const contacts=plan?.filter(contact=>contact.target===index)??[];
@@ -201,7 +204,11 @@ export async function playStudioMage(input:Cast):Promise<boolean>{
   const {release,end}=timing(source.config);
   const contacts={direct:targets.map(({impact})=>impact.feedbackIndex),heal:input.recovery?.feedbackIndex};
   const impacts=input.recovery?[...input.impacts,input.recovery]:input.impacts;
-  const projectile=source.config.parameters.mage==='fireball'||source.config.parameters.mage==='iceLance';
+  const projectile=['fireball','iceLance','arcane'].includes(String(source.config.parameters.mage));
+  const geometry=impactGeometry(source);
+  // Sky exports may also include a single-target playback helper. Their geometry
+  // is authoritative for visual arrival times when the server resolves a formation.
+  const playback=geometry?undefined:renderer.playback;
   await runBattleVfx(scope,{
     role:'mago',female:input.female,weaponId:input.staff,actionId:input.actionId,phase:input.phase,
     quality:input.quality,impacts,rig:()=>undefined,release:input.release,impact:input.impact,
@@ -219,14 +226,14 @@ export async function playStudioMage(input:Cast):Promise<boolean>{
         const target=enemies[0];
         selected=[{...target,x:target.x+.14*target.width,y:target.y-.25*target.height}];
       }
-      if(!renderer.playback&&(width!==area.width||height!==area.height)){
-        hitAt=impactTimes(source,body,enemies,allies,area);
+      if(!playback&&(width!==area.width||height!==area.height)){
+        hitAt=impactTimes(source,geometry,body,enemies,allies,area);
         width=area.width;
         height=area.height;
       }
       if(time>=release) context.release();
       const frame=renderer.render(time,body,projectile?bounds(input.opponents,area):enemies,selected,allies,anchors,contacts);
-      if(renderer.playback) renderer.playback.present(previous,time,contacts,context.impact);
+      if(playback) playback.present(previous,time,contacts,context.impact);
       else for(const [index,target] of targets.entries()){
         if(time>=hitAt[index]) context.impact(target.impact.feedbackIndex);
       }

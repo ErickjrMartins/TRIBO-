@@ -1,0 +1,14 @@
+{
+  "id": "mago:attack",
+  "name": "Ataque básico do Mago",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:attack",
+  "custom": false,
+  "category": "Ataque básico",
+  "kind": "Básico",
+  "status": "Aprovado",
+  "updated": "2027-01-02T11:08:05.771Z",
+  "folder": "effects/mago/mago%3Aattack/v001/",
+  "dependencies": []
+}

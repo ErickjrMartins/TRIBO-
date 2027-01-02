@@ -164,7 +164,7 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "integrated",
+      "status": "historical",
       "originCommit": "4716021530f3fa3497fbe47f81816d56eb119ba4",
       "dependencies": [],
       "files": {
@@ -210,7 +210,7 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "integrated",
+      "status": "historical",
       "originCommit": "66f503a3918285c8c420bcc38fc062900da4421c",
       "dependencies": [],
       "files": {
@@ -766,7 +766,7 @@
       "phase": "activation",
       "version": 2,
       "approved": true,
-      "status": "integrated",
+      "status": "historical",
       "originCommit": "8469d5dab49ecfa78ac2f4b2144190cda62e5b5c",
       "dependencies": [],
       "files": {
@@ -996,6 +996,129 @@
         "metadata": "7a320fb916ebfac692f000c3cb8346e9974cc9c3"
       },
       "sourceSnapshot": "61149c97e2f1bd77b0b7c4489407a5ba8d134ba5"
+    },
+    {
+      "effectId": "mago:bola_fogo",
+      "name": "Bola de Fogo",
+      "champion": "mago",
+      "gameSkillId": "mago:bola_fogo",
+      "phase": "cast",
+      "version": 3,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "5533d0a48d895bc90e0445d4ae75944fe95928b7",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Abola_fogo/v003/config.json",
+        "module": "effects/mago/mago%3Abola_fogo/v003/effect.ts",
+        "metadata": "effects/mago/mago%3Abola_fogo/v003/metadata.json"
+      },
+      "localDirectory": "studio/bola-fogo/v003",
+      "originBlobs": {
+        "config": "ba3eb76b2629213ca31face1123b95951658e060",
+        "module": "a930bd29a4a11dd4863f7eaebc7f613f9534099f",
+        "metadata": "8c354f9ac41d3594c25fea31af7067a484f00f6b"
+      },
+      "sourceSnapshot": "30fe4592ee80b10d394f19c8cea1ee81c276c4b8",
+      "previousVersion": 1
+    },
+    {
+      "effectId": "mago:explosao_arcana",
+      "name": "Ira dos Deuses",
+      "champion": "mago",
+      "gameSkillId": "mago:explosao_arcana",
+      "phase": "cast",
+      "version": 2,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "61149c97e2f1bd77b0b7c4489407a5ba8d134ba5",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Aexplosao_arcana/v002/config.json",
+        "module": "effects/mago/mago%3Aexplosao_arcana/v002/effect.ts",
+        "metadata": "effects/mago/mago%3Aexplosao_arcana/v002/metadata.json"
+      },
+      "localDirectory": "studio/ira-dos-deuses/v002",
+      "originBlobs": {
+        "config": "ad7f797c3390de47938ad858d44eff3c2f399721",
+        "module": "37cfebfbf258e6be8e977f2833bcca39eeb95043",
+        "metadata": "093de67c49efc4eeb55133a231c00565dfe36a83"
+      },
+      "sourceSnapshot": "30fe4592ee80b10d394f19c8cea1ee81c276c4b8",
+      "previousVersion": 1
+    },
+    {
+      "effectId": "arqueiro:special@activation",
+      "name": "Ativação da Fúria",
+      "champion": "arqueiro",
+      "gameSkillId": "arqueiro:special",
+      "phase": "activation",
+      "version": 3,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "0f498dc94830f63853d0b397b9f58acead4e7074",
+      "dependencies": [],
+      "files": {
+        "config": "effects/arqueiro/arqueiro%3Aspecial%40activation/v003/config.json",
+        "module": "effects/arqueiro/arqueiro%3Aspecial%40activation/v003/effect.ts",
+        "metadata": "effects/arqueiro/arqueiro%3Aspecial%40activation/v003/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-special-activation/v003",
+      "originBlobs": {
+        "config": "eb6d22c30c7b68dc89fd6f1592aac92134596507",
+        "module": "26821c3bf680d6194f4164c822ed910a5a1cb62c",
+        "metadata": "807c14f3b500b003e77e6370f279206dbeed75a1"
+      },
+      "sourceSnapshot": "30fe4592ee80b10d394f19c8cea1ee81c276c4b8",
+      "previousVersion": 2
+    },
+    {
+      "effectId": "mago:attack",
+      "name": "Ataque básico do Mago",
+      "champion": "mago",
+      "gameSkillId": "mago:attack",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "a10a0e532c140f2d451fe0e6d03a0cb9c93d466c",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Aattack/v001/config.json",
+        "module": "effects/mago/mago%3Aattack/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Aattack/v001/metadata.json"
+      },
+      "localDirectory": "studio/mago-attack/v001",
+      "originBlobs": {
+        "config": "95405748e0c7bf0c85d057365e2d1d5367dd31cb",
+        "module": "a2dad101c5040927ac44ec0fb76a974565db2ce6",
+        "metadata": "95666321d9b22d067557d4ff46b0ae4d3176c5a8"
+      },
+      "sourceSnapshot": "30fe4592ee80b10d394f19c8cea1ee81c276c4b8"
+    },
+    {
+      "effectId": "guerreiro:corte_duplo",
+      "name": "Corte Duplo",
+      "champion": "guerreiro",
+      "gameSkillId": "guerreiro:corte_duplo",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "30fe4592ee80b10d394f19c8cea1ee81c276c4b8",
+      "dependencies": [],
+      "files": {
+        "config": "effects/guerreiro/guerreiro%3Acorte_duplo/v001/config.json",
+        "module": "effects/guerreiro/guerreiro%3Acorte_duplo/v001/effect.ts",
+        "metadata": "effects/guerreiro/guerreiro%3Acorte_duplo/v001/metadata.json"
+      },
+      "localDirectory": "studio/guerreiro-corte-duplo/v001",
+      "originBlobs": {
+        "config": "c74d2078e6ae577aec025a53a88939738810d116",
+        "module": "93b31eb0c7d84dd76262e0468b34bfb461fa1e8e",
+        "metadata": "d1b8cd3f7944a49ba5050fcf129ab6f82f36e10a"
+      },
+      "sourceSnapshot": "30fe4592ee80b10d394f19c8cea1ee81c276c4b8"
     }
   ]
 }

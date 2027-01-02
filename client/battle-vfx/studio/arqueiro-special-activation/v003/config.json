@@ -1,0 +1,125 @@
+{
+  "id": "arqueiro:special@activation",
+  "name": "Ativação da Fúria",
+  "technique": {
+    "id": "arqueiro:special",
+    "role": "arqueiro",
+    "action": "special",
+    "name": "Ativação da Fúria",
+    "category": "Ativação de fúria",
+    "filters": [
+      "Ativação de fúria"
+    ],
+    "element": "Físico",
+    "target": "self",
+    "icon": "/reference/forge-art/furia.png",
+    "hits": 0,
+    "cost": 0,
+    "description": "Ativa a aura do Arqueiro até o encerramento visual.",
+    "variant": "activation",
+    "shot": "ativacao_da_furia",
+    "archeryV2": true
+  },
+  "parameters": {
+    "readyMs": 485,
+    "fadeMs": 995,
+    "sustain": true,
+    "auraPower": 95,
+    "auraHeight": 122,
+    "auraWidth": 103,
+    "flameSpeed": 46,
+    "turbulence": 73,
+    "electric": 86,
+    "pulseHz": 0,
+    "primary": "#14ff92",
+    "secondary": "#22eaff",
+    "rim": "#1fff2e",
+    "edge": "#f7ffff",
+    "glow": 114,
+    "opacity": 88,
+    "flashPower": 72,
+    "particles": 48,
+    "seed": 7829,
+    "limit": 640,
+    "resolution": "1",
+    "shake": 1,
+    "travelMs": 225,
+    "impactMs": 1215,
+    "recoverMs": 400,
+    "shot": "ativacao_da_furia",
+    "target": "self",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 3.32
+  },
+  "quality": "Alta",
+  "version": 3,
+  "status": "Aprovado",
+  "created": "2027-01-01T17:31:44.324Z",
+  "updated": "2027-01-01T17:31:53.827Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:special",
+  "category": "Ativação de fúria",
+  "skillType": "Fúria",
+  "targetType": "self",
+  "gameSkillId": "arqueiro:special",
+  "mode": "aura",
+  "module": "tribo:arqueiro:ativacao_da_furia:2",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 485
+    },
+    {
+      "phase": "Execução",
+      "start": 485,
+      "end": 710
+    },
+    {
+      "phase": "Impacto",
+      "start": 710,
+      "end": 1925
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1925,
+      "end": 2920
+    },
+    {
+      "phase": "Recuperação",
+      "start": 2920,
+      "end": 3320
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 485
+    },
+    {
+      "phase": "Execução",
+      "start": 485,
+      "end": 710
+    },
+    {
+      "phase": "Impacto",
+      "start": 710,
+      "end": 1925
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1925,
+      "end": 2920
+    },
+    {
+      "phase": "Recuperação",
+      "start": 2920,
+      "end": 3320
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

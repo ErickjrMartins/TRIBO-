@@ -13,9 +13,9 @@ const scenarios=[
   {name:'Tempestade Elétrica',id:'local-mago-tempestade-eletrica',sample:2090,profile:'Pixel 7 landscape',area:true},
   {name:'Tempestade de Gelo',id:'local-mago-tempestade-gelo',sample:2450,profile:'Desktop Chrome',area:true},
   {name:'Ira de Thor',id:'local-de13abb5-e8b1-4313-b635-91c481dbccdc',sample:2040,profile:'Pixel 7 landscape',area:true,loadout:'2'},
-  {name:'Bola de Fogo',id:'mago:bola_fogo',sample:900,profile:'Desktop Chrome',loadout:'0'},
+  {name:'Bola de Fogo',id:'mago:bola_fogo',sample:1400,profile:'Desktop Chrome',loadout:'0'},
   {name:'Escudo Mágico',id:'mago:escudo_magico',sample:880,profile:'Pixel 7',loadout:'0',shield:true},
-  {name:'Ira dos Deuses',id:'mago:explosao_arcana',sample:4000,profile:'Desktop Chrome',fury:true},
+  {name:'Ira dos Deuses',id:'mago:explosao_arcana',sample:4500,profile:'Desktop Chrome',fury:true},
 ] as const;
 
 test('nove exports do Studio desenham na arena e liberam os impactos antes do contra-ataque',

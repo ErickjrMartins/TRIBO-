@@ -1,0 +1,145 @@
+{
+  "id": "mago:bola_fogo",
+  "name": "Bola de Fogo",
+  "technique": {
+    "id": "mago:bola_fogo",
+    "name": "Bola de Fogo",
+    "mode": "basic",
+    "index": 0,
+    "level": 1,
+    "cost": 12,
+    "hits": 1,
+    "description": "Projétil de fogo que causa dano mágico.",
+    "effect": "",
+    "icon": "/reference/skill-art/mago/bola_fogo.png",
+    "role": "mago",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Fogo",
+    "target": "single",
+    "visual": "fireball"
+  },
+  "parameters": {
+    "seed": 8185,
+    "resolution": "auto",
+    "formMs": 490,
+    "travelMs": 440,
+    "impactMs": 1130,
+    "fadeMs": 700,
+    "intensity": 90,
+    "staffX": 5,
+    "staffY": 3,
+    "orbSize": 18,
+    "flightSpeed": 65,
+    "bend": -2,
+    "trail": 265,
+    "flames": 95,
+    "smoke": 96,
+    "particles": 380,
+    "limit": 640,
+    "blast": 84,
+    "blastSize": 116,
+    "wavePower": 84,
+    "shake": 6,
+    "primary": "#ff410b",
+    "secondary": "#ffcc26",
+    "glow": 85,
+    "flashPower": 55,
+    "mage": "fireball",
+    "target": "single",
+    "duration": 2.996923076923077,
+    "shakeTime": 180,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 3,
+  "status": "Aprovado",
+  "created": "2027-01-02T10:02:54.325Z",
+  "updated": "2027-01-02T10:03:10.799Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "mago",
+  "skillId": "mago:bola_fogo",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "mago:bola_fogo",
+  "mode": "direct",
+  "module": "tribo:mago:bola-de-fogo:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Execução",
+      "start": 490,
+      "end": 1166.923076923077
+    },
+    {
+      "phase": "Impacto",
+      "start": 1166.923076923077,
+      "end": 2296.923076923077
+    },
+    {
+      "phase": "Dissipação",
+      "start": 2296.923076923077,
+      "end": 2996.923076923077
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 490
+    },
+    {
+      "phase": "Liberação",
+      "start": 490,
+      "end": 2996.923076923077
+    },
+    {
+      "phase": "Formação",
+      "start": 490,
+      "end": 2996.923076923077
+    },
+    {
+      "phase": "Formação",
+      "start": 490,
+      "end": 2996.923076923077
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

@@ -1,0 +1,198 @@
+{
+  "id": "guerreiro:corte_duplo",
+  "name": "Corte Duplo",
+  "technique": {
+    "id": "guerreiro:corte_duplo",
+    "name": "Corte Duplo",
+    "mode": "basic",
+    "index": 1,
+    "level": 5,
+    "cost": 14,
+    "hits": 2,
+    "description": "Dois cortes rápidos.",
+    "effect": "",
+    "icon": "/reference/skill-art/guerreiro/corte_duplo.png",
+    "role": "guerreiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "physical": "corte_duplo"
+  },
+  "parameters": {
+    "advance": true,
+    "reachM": 100,
+    "reachF": 100,
+    "approachSpeed": 100,
+    "readyMs": 160,
+    "pauseMs": 85,
+    "opacity": 100,
+    "windMs": 195,
+    "swingSpeed": 100,
+    "recoverMs": 235,
+    "returnSpeed": 100,
+    "fadeMs": 500,
+    "cutAngle": 48,
+    "secondAngle": -48,
+    "arcSize": 115,
+    "arcWidth": 7,
+    "trail": 95,
+    "primary": "#82bfff",
+    "secondary": "#e1faff",
+    "glow": 92,
+    "flashPower": 66,
+    "force": 71,
+    "wave": 68,
+    "shake": 1,
+    "recoil": true,
+    "sparks": 28,
+    "particles": 16,
+    "dust": 8,
+    "seed": 731,
+    "limit": 640,
+    "resolution": "1",
+    "sound": false,
+    "volume": 42,
+    "releaseSound": "flecha_voo",
+    "hitSound": "pedra_impacto",
+    "advanceMs": 310,
+    "swingMs": 170,
+    "contactMs": 125,
+    "returnMs": 350,
+    "physical": "corte_duplo",
+    "target": "single",
+    "shakeTime": 155,
+    "sealEnabled": false,
+    "duration": 1.8
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2027-01-02T11:09:01.141Z",
+  "updated": "2027-01-02T11:09:17.916Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "presentation": {
+    "contract": "VFX-I.04",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "cues": [
+      {
+        "at": 835,
+        "channel": "direct",
+        "ordinal": 0
+      },
+      {
+        "at": 1090,
+        "channel": "direct",
+        "ordinal": 1
+      }
+    ]
+  },
+  "championId": "guerreiro",
+  "skillId": "guerreiro:corte_duplo",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "guerreiro:corte_duplo",
+  "mode": "direct",
+  "module": "tribo:guerreiro:corte_duplo:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 160
+    },
+    {
+      "phase": "Avanço",
+      "start": 160,
+      "end": 470
+    },
+    {
+      "phase": "Arma",
+      "start": 470,
+      "end": 665
+    },
+    {
+      "phase": "Execução",
+      "start": 665,
+      "end": 835
+    },
+    {
+      "phase": "Impacto",
+      "start": 835,
+      "end": 920
+    },
+    {
+      "phase": "Execução",
+      "start": 920,
+      "end": 1090
+    },
+    {
+      "phase": "Impacto",
+      "start": 1090,
+      "end": 1215
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1215,
+      "end": 1450
+    },
+    {
+      "phase": "Retorno",
+      "start": 1450,
+      "end": 1800
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 160
+    },
+    {
+      "phase": "Avanço",
+      "start": 160,
+      "end": 470
+    },
+    {
+      "phase": "Arma",
+      "start": 470,
+      "end": 665
+    },
+    {
+      "phase": "Execução",
+      "start": 665,
+      "end": 835
+    },
+    {
+      "phase": "Impacto",
+      "start": 835,
+      "end": 920
+    },
+    {
+      "phase": "Execução",
+      "start": 920,
+      "end": 1090
+    },
+    {
+      "phase": "Impacto",
+      "start": 1090,
+      "end": 1215
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1215,
+      "end": 1450
+    },
+    {
+      "phase": "Retorno",
+      "start": 1450,
+      "end": 1800
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}
