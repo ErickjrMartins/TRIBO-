@@ -39,10 +39,10 @@ A comparação mostra a fragmentação da lança, a descarga individual, a explo
 
 | Efeito | Perfil | FPS aproximados | Buffers Canvas (RGBA) |
 | --- | --- | ---: | ---: |
-| Lança de Gelo | Pixel 7 vertical emulado | 38 | 20,8 MiB |
-| Raio Elétrico | Pixel 7 horizontal emulado | 38 | 18,7 MiB |
-| Meteoro | Chromium em PC | 28 | 22,2 MiB |
-| Drenagem de Vida | Chromium em PC | 43 | 22,2 MiB |
+| Lança de Gelo | Pixel 7 vertical emulado | 26 | 20,8 MiB |
+| Raio Elétrico | Pixel 7 horizontal emulado | 54 | 18,7 MiB |
+| Meteoro | Chromium em PC | 36 | 22,2 MiB |
+| Drenagem de Vida | Chromium em PC | 53 | 22,2 MiB |
 
 A amostra usa o relógio de quadros do navegador durante cenas com quatro inimigos. A tabela conta as superfícies do efeito. O uso total de memória e o desempenho em Android físico dependem de uma medição no aparelho.
 
@@ -53,4 +53,8 @@ A amostra usa o relógio de quadros do navegador durante cenas com quatro inimig
 - `scripts/preview-mage-area.ts` e `scripts/preview-mage-area.html` disponibilizam as técnicas restantes e a opção de começar ferido em um banco isolado.
 - `tests/mage-remaining.test.ts`, `tests/mage-remaining-browser.test.ts`, `tests/battle-vfx.test.ts` e `tests/multiplayer.test.ts` exercitam a integridade dos 34 exports, o contato individual, a ausência de cura sem autorização, o cancelamento e a entrega de dano e cura na cooperação e no duelo.
 
-O escopo está aberto para revisão visual no [PR #83](https://github.com/ErickjrMartins/TRIBO-/pull/83).
+A verificação TypeScript e a build passaram. A build mantém o aviso de tamanho do pacote do mapa. A primeira execução completa de `npm test` passou com 193 testes e 56 cenários condicionais ignorados. Na execução paralela seguinte, três cenários de multiplayer atingiram o limite de inicialização do servidor. A repetição direcionada passou nos 13 testes, incluindo os cenários de multiplayer antigos e o novo de Drenagem.
+
+Os dois testes de navegador das novas magias passaram em Chromium. Os cenários cobriram PC, emulação de Pixel 7 nos dois formatos, quatro cajados, alvo único em grupo, dano antes da resposta, cura na chegada, movimento reduzido e cancelamento. Os nove efeitos anteriores do Mago, o redimensionamento e o fallback passaram na regressão. Os dez efeitos do Guerreiro e a coexistência das duas auras passaram na repetição dedicada. Os onze efeitos do Arqueiro passaram na verificação de contatos em arco, besta, disparos múltiplos e Fúria. As regressões de navegador cobriram os 30 efeitos anteriores.
+
+As regras compartilhadas e o servidor permanecem byte a byte iguais à revisão da `main` usada como base. O escopo está aberto para revisão visual. [PR #83](https://github.com/ErickjrMartins/TRIBO-/pull/83) · [Commits da branch](https://github.com/ErickjrMartins/TRIBO-/commits/feat/vfx-i05-2-efeitos-restantes)
