@@ -112,7 +112,7 @@ test('seis técnicas regionais reaproveitam defesa, resistência e efeitos tempo
       assert.equal(stats(p)[6],originalAgi);
     }
     if(kind==='harden'){
-      assert.equal(last.feedback.length,0);
+      assert.deepEqual(last.feedback,[{target:'foe',enemy:id,kind:'status',amount:0,phase:'response',statuses:['guard']}]);
       const withoutBuff=structuredClone(p);
       delete withoutBuff.battle!.hardened;
       const attack={action:'attack'};

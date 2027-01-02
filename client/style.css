@@ -692,6 +692,7 @@ body.in-world #world[data-walking=true]~#controls:has(.tracked-quest) .explorati
 .fighter-ally small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem}
 .fighter-ally .meter{height:10px;font-size:.48rem}
 .fighter-ally .meter progress{height:10px}
+.fighter-ally .shared-shield{grid-column:2}
 .pvp-foe:not(.guerreiro) .fighter-art{scale:-1 1}
 .shared-reconnect{padding:20px;text-align:center}
 [data-layout=landscape] .shared-allies{position:absolute;top:40px;left:3px;width:44%;pointer-events:none}

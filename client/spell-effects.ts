@@ -25,13 +25,14 @@ export function visiblePoint(image:HTMLImageElement,x:number,y:number,stage:DOMR
   };
 }
 
-export async function animateSpell(stage:Element,element:Effect,target:number|undefined,miss:boolean,cue?:{release:()=>void;impact:()=>void}){
+export async function animateSpell(stage:Element,element:Effect,target:HTMLElement,miss:boolean,cue:{release:()=>void;impact:()=>void},body:HTMLElement){
   const spell=element==='bola_fogo'?spells[0]:element==='projetil_gelo'?spells[1]:{name:element,sprite:effectURL(element),duration:290};
-  const caster=stage.querySelector<HTMLImageElement>('.hero .fighter-art');
-  const enemy=stage.querySelector<HTMLImageElement>(target===undefined?'.foe .fighter-art':`.foe[data-enemy="${target}"] .fighter-art`);
+  const caster=body.querySelector<HTMLImageElement>('.fighter-art');
+  const enemy=target.querySelector<HTMLImageElement>('.fighter-art');
   if(!spell||!caster||!enemy) return false;
   const area=stage.getBoundingClientRect();
-  const start=visiblePoint(caster,.83,.22,area);
+  const left=enemy.getBoundingClientRect().left<caster.getBoundingClientRect().left;
+  const start=visiblePoint(caster,left?.17:.83,.22,area);
   const end=visiblePoint(enemy,miss?.85:.44,miss?.25:.48,area);
   const ball=new Image();
   ball.src=spell.sprite;
@@ -69,6 +70,6 @@ export async function animateSpell(stage:Element,element:Effect,target:number|un
   const animation=impact.animate([
     {scale:.3,opacity:1,offset:0},{scale:1.05,opacity:1,offset:.29},{scale:1.4,opacity:0},
   ],{duration:325,easing:'ease-out',fill:'both'});
-  void animation.finished.catch(()=>{}).finally(()=>impact.remove());
+  await animation.finished.catch(()=>{}).finally(()=>impact.remove());
   return true;
 }

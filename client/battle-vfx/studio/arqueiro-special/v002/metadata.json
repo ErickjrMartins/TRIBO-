@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:special",
+  "name": "Chuva Mortal",
+  "version": 2,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:special",
+  "custom": false,
+  "category": "Fúria",
+  "kind": "Fúria",
+  "status": "Aprovado",
+  "updated": "2026-12-31T14:54:54.733Z",
+  "folder": "effects/arqueiro/arqueiro%3Aspecial/v002/",
+  "dependencies": []
+}

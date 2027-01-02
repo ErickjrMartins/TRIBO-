@@ -571,13 +571,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "354f9fd798b1c27b5df2cac133bccaf60184567c",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Aattack/v001/config.json",
         "module": "effects/arqueiro/arqueiro%3Aattack/v001/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Aattack/v001/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-attack/v001",
+      "originBlobs": {
+        "config": "cc8296c72394983cf757e36a688d55f84e6b53a5",
+        "module": "2652bf829e9db831e529bfbe811051f50f5c9ead",
+        "metadata": "0098cb2215a42df7096c26cefe0c239398511890"
       }
     },
     {
@@ -588,13 +594,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "aa634d83635eca5f68f1ca7186c5e2668c531584",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/config.json",
         "module": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-chuva-flechas/v001",
+      "originBlobs": {
+        "config": "ad053391dc629431ce31636e62bf638b8bc949c6",
+        "module": "4f1ad8a7be795ed3ca9cf49d8621f68d98148559",
+        "metadata": "3031897ae798b7896dd4337d353f77fcc0c97016"
       }
     },
     {
@@ -605,13 +617,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "1ceaa07b9e5692cca7a1863c7e5b27ebd9a0e2ac",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/config.json",
         "module": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-disparo-fatal/v001",
+      "originBlobs": {
+        "config": "fce28316daad6f5280ab1f8f30202cf7e1633043",
+        "module": "e89580caa3f8b6881bdb6a49b886f2c72c825c5e",
+        "metadata": "3571093da8f7274beeb94e8c7212fcb65aff7b3d"
       }
     },
     {
@@ -622,13 +640,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "073596ebd06b7e88110b960e4e70d15bc5d495da",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/config.json",
         "module": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Aflecha_congelante/v001/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-flecha-congelante/v001",
+      "originBlobs": {
+        "config": "c6f58fb105f30eb6b403d1e53b672ed3449adacb",
+        "module": "3d1f0a2f3edeb0c2285c62af34ac549fb9afe7e1",
+        "metadata": "b61ece11b8041abf6ddc2a3d9bc2be8febf6b904"
       }
     },
     {
@@ -639,13 +663,19 @@
       "phase": "cast",
       "version": 1,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "a9aae05bab2765ba0cfe847e2e10cd4411860d85",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/config.json",
         "module": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-flecha-flamejante/v001",
+      "originBlobs": {
+        "config": "418d6c507890cbc335e5c164ad67e5c2cc986bb5",
+        "module": "ec04b51991bf82ea09f6063df598ce72dcb6c291",
+        "metadata": "627dbd24cad8839837c76053df5321a6a377ed82"
       }
     },
     {
@@ -673,13 +703,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "2928fb830c723313c13e6bd3977b36a1af164efc",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/config.json",
         "module": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Aflecha_venenosa/v002/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-flecha-venenosa/v002",
+      "originBlobs": {
+        "config": "011f845462142812714059e962ee19ba8dfa4fc6",
+        "module": "080af7edbc34f804fa32497dd465f021d1a6ee5c",
+        "metadata": "503b6d5b06cd92be521d8df71fa1ad8c16f47d0f"
       }
     },
     {
@@ -707,13 +743,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "24f0c054bce6d5f04892a1c6685a88e14f0feedc",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Aspecial/v002/config.json",
         "module": "effects/arqueiro/arqueiro%3Aspecial/v002/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Aspecial/v002/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-special/v002",
+      "originBlobs": {
+        "config": "44c8bfdeb1b94776e2c54248a062a572a08f1d73",
+        "module": "1955404104ef840c44fde3729d01cc0b9abb4344",
+        "metadata": "512248337489265ac6963a09ed3908cb95ec2132"
       }
     },
     {
@@ -724,13 +766,19 @@
       "phase": "activation",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "8469d5dab49ecfa78ac2f4b2144190cda62e5b5c",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/config.json",
         "module": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-special-activation/v002",
+      "originBlobs": {
+        "config": "f90955cf01b764e600f286a0e5c0094d303ee50d",
+        "module": "bf58daef2dc011f512d59fd32b98ae0369fe4830",
+        "metadata": "9c44bdd72e542457516e472a5944b9a6afcc023a"
       }
     },
     {
@@ -758,13 +806,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "9e2bed577ef9c15f2c6aad0a8bfb161071bf066b",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Atiro_duplo/v002/config.json",
         "module": "effects/arqueiro/arqueiro%3Atiro_duplo/v002/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Atiro_duplo/v002/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-tiro-duplo/v002",
+      "originBlobs": {
+        "config": "91a4670b3a769fdba56d30819b3f5027f5058756",
+        "module": "c89ffa39cef89c3845ce393c291cabe31fccdc4b",
+        "metadata": "c202f221bff8b4300d7b18fe3e71fe2264ea5701"
       }
     },
     {
@@ -792,13 +846,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "f8f828d9077bf5e9db71e25d96ac3631bc6d002f",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/config.json",
         "module": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Atiro_perfurante/v002/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-tiro-perfurante/v002",
+      "originBlobs": {
+        "config": "c7a48990593d799bce5827debaf04b565ea542ed",
+        "module": "f5f1c897832673b9056bd902dfb67c5fc1cd1555",
+        "metadata": "1776e132bd15b40c75f513cfda4b6cb2f616edec"
       }
     },
     {
@@ -826,13 +886,19 @@
       "phase": "cast",
       "version": 2,
       "approved": true,
-      "status": "adapter-required",
+      "status": "integrated",
       "originCommit": "d8369e7858f8fe3d8a376770bd9f29b23b5e1437",
       "dependencies": [],
       "files": {
         "config": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/config.json",
         "module": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/effect.ts",
         "metadata": "effects/arqueiro/arqueiro%3Atiro_preciso/v002/metadata.json"
+      },
+      "localDirectory": "studio/arqueiro-tiro-preciso/v002",
+      "originBlobs": {
+        "config": "7ee70ecd0cb653dc486d4cc7de2baebc078e99bf",
+        "module": "a48b6b68797a7fcac8c4fd07aa5153785460b6de",
+        "metadata": "c4d75ccf3ef87c0431b9a6e5d0eb789d22782f2d"
       }
     }
   ]

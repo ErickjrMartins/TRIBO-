@@ -1,0 +1,125 @@
+{
+  "id": "arqueiro:attack",
+  "name": "Ataque",
+  "technique": {
+    "id": "arqueiro:attack",
+    "role": "arqueiro",
+    "action": "attack",
+    "name": "Ataque",
+    "category": "Ataque básico",
+    "filters": [
+      "Ataque básico"
+    ],
+    "element": "Físico",
+    "target": "single",
+    "icon": "",
+    "hits": 1,
+    "cost": 0,
+    "description": "Ataque básico da classe.",
+    "shot": "attack"
+  },
+  "parameters": {
+    "readyMs": 350,
+    "flightSpeed": 100,
+    "trajectory": "auto",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 145,
+    "tip": "broad",
+    "launchX": 0,
+    "launchY": 0,
+    "trail": 26,
+    "trailWidth": 2,
+    "primary": "#bdcfdf",
+    "secondary": "#ffffff",
+    "glow": 25,
+    "flashPower": 43,
+    "particles": 28,
+    "seed": 48398,
+    "limit": 640,
+    "resolution": "1",
+    "force": 105,
+    "burst": 65,
+    "recoil": true,
+    "shake": 1,
+    "travelMs": 300,
+    "impactMs": 710,
+    "fadeMs": 309,
+    "recoverMs": 372,
+    "shot": "attack",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.732
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T10:13:57.770Z",
+  "updated": "2026-12-31T10:14:03.816Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:attack",
+  "category": "Ataque básico",
+  "skillType": "Básico",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:attack",
+  "mode": "direct",
+  "module": "tribo:arqueiro:attack:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 350
+    },
+    {
+      "phase": "Execução",
+      "start": 350,
+      "end": 650
+    },
+    {
+      "phase": "Impacto",
+      "start": 650,
+      "end": 1051
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1051,
+      "end": 1360
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1360,
+      "end": 1732
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 350
+    },
+    {
+      "phase": "Execução",
+      "start": 350,
+      "end": 650
+    },
+    {
+      "phase": "Impacto",
+      "start": 650,
+      "end": 1051
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1051,
+      "end": 1360
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1360,
+      "end": 1732
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

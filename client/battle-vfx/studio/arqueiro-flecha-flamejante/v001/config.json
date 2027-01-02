@@ -1,0 +1,134 @@
+{
+  "id": "arqueiro:flecha_flamejante",
+  "name": "Flecha Flamejante",
+  "technique": {
+    "id": "arqueiro:flecha_flamejante",
+    "name": "Flecha Flamejante",
+    "mode": "book",
+    "index": 3,
+    "level": 15,
+    "cost": 20,
+    "hits": 1,
+    "description": "Disparo que causa queimadura por três turnos.",
+    "effect": "burn",
+    "icon": "/reference/skill-art/arqueiro/flecha_flamejante.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Debuffs"
+    ],
+    "action": "skill",
+    "element": "Fogo",
+    "target": "single",
+    "shot": "flecha_flamejante"
+  },
+  "parameters": {
+    "readyMs": 620,
+    "flightSpeed": 176,
+    "trajectory": "auto",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 141,
+    "tip": "barbed",
+    "launchX": 0,
+    "launchY": 0,
+    "trail": 78,
+    "trailWidth": 9,
+    "primary": "#ff5210",
+    "secondary": "#ffda46",
+    "glow": 92,
+    "flashPower": 85,
+    "flames": 96,
+    "embers": 25,
+    "smoke": 47,
+    "particles": 30,
+    "seed": 819,
+    "limit": 640,
+    "resolution": "1",
+    "force": 113,
+    "burst": 109,
+    "waves": true,
+    "recoil": true,
+    "shake": 5,
+    "travelMs": 391,
+    "impactMs": 512,
+    "fadeMs": 305,
+    "recoverMs": 304,
+    "shot": "flecha_flamejante",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.658159090909091
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T10:11:18.834Z",
+  "updated": "2026-12-31T10:11:28.972Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:flecha_flamejante",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:flecha_flamejante",
+  "mode": "direct",
+  "module": "tribo:arqueiro:flecha_flamejante:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 620
+    },
+    {
+      "phase": "Execução",
+      "start": 620,
+      "end": 842.1590909090909
+    },
+    {
+      "phase": "Impacto",
+      "start": 842.1590909090909,
+      "end": 1049.159090909091
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1049.159090909091,
+      "end": 1354.159090909091
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1354.159090909091,
+      "end": 1658.159090909091
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 620
+    },
+    {
+      "phase": "Execução",
+      "start": 620,
+      "end": 842.1590909090909
+    },
+    {
+      "phase": "Impacto",
+      "start": 842.1590909090909,
+      "end": 1049.159090909091
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1049.159090909091,
+      "end": 1354.159090909091
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1354.159090909091,
+      "end": 1658.159090909091
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

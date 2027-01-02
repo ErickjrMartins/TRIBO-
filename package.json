@@ -13,7 +13,8 @@
     "check": "tsc --noEmit",
     "start": "tsx server/index.ts",
     "preview:mago": "npm run build && tsx scripts/preview-mage-area.ts",
-    "preview:guerreiro": "npm run build && tsx scripts/preview-mage-area.ts guerreiro"
+    "preview:guerreiro": "npm run build && tsx scripts/preview-mage-area.ts guerreiro",
+    "preview:arqueiro": "npm run build && tsx scripts/preview-mage-area.ts arqueiro"
   },
   "repository": {
     "type": "git",

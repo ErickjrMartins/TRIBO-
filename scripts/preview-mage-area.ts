@@ -13,9 +13,11 @@ import {weaponCatalog} from '../shared/weapons.js';
 import {skillsFor} from '../shared/skills.js';
 
 const warrior=process.argv.includes('guerreiro');
-const role=warrior?'guerreiro':'mago';
-const label=warrior?'Guerreiro e da Guerreira':'Mago e da Maga';
-const port=Number(warrior?process.env.TRIBO_WARRIOR_PREVIEW_PORT??45326:process.env.TRIBO_MAGE_PREVIEW_PORT??45323);
+const archer=process.argv.includes('arqueiro');
+const role=warrior?'guerreiro':archer?'arqueiro':'mago';
+const label=warrior?'Guerreiro e da Guerreira':archer?'Arqueiro e da Arqueira':'Mago e da Maga';
+const port=Number(warrior?process.env.TRIBO_WARRIOR_PREVIEW_PORT??45326:
+  archer?process.env.TRIBO_ARCHER_PREVIEW_PORT??45327:process.env.TRIBO_MAGE_PREVIEW_PORT??45323);
 if(!Number.isSafeInteger(port)||port<1024||port>65535) throw new Error('Porta de prévia inválida.');
 if(!existsSync('dist/index.html')) throw new Error('Gere a build com npm run build.');
 const reservation=reservePort().listen(0,'127.0.0.1');
@@ -50,12 +52,13 @@ const encounters=[
   spawns.findIndex(spawn=>spawn.region==='gelo'&&spawn.groupSize===4),
   spawns.findIndex(spawn=>spawn.challenge?.id==='dragao-glacial'),
 ];
-const loadouts=warrior?[[0,2,3,4],[1,5,6,7]]:[[0,5,7,11],[8,9,10,7],[11,5,0,10]];
-const kits=(warrior?['Guerreiro','Guerreira']:['Mago','Maga']).map((name,index)=>({
+encounters.push(encounters[1]);
+const loadouts=warrior?[[0,2,3,4],[1,5,6,7]]:archer?[[0,1,2,5],[3,4,6,7]]:[[0,5,7,11],[8,9,10,7],[11,5,0,10]];
+const kits=(warrior?['Guerreiro','Guerreira']:archer?['Arqueiro','Arqueira']:['Mago','Maga']).map((name,index)=>({
   email:name.toLowerCase()+'@tribo.test',name:name+' da prévia',female:index===1,
 }));
 const availableStaffs=warrior?weaponCatalog.filter(weapon=>weapon.gear.class==='guerreiro'&&weapon.type!=='shield'):
-  [...staffs,...legendaryStaffs];
+  archer?weaponCatalog.filter(weapon=>weapon.gear.class==='arqueiro'):[...staffs,...legendaryStaffs];
 const shields=warrior?weaponCatalog.filter(weapon=>weapon.type==='shield'):[];
 
 async function post(path:string,data:object,token?:string){
@@ -93,6 +96,7 @@ function reset(email:string,encounter:number,loadout:number,staff:string,shield?
     return foe;
   });
   state.battle={...foes[0],companions:foes.slice(1)};
+  if(encounter===3) state.battle.hp=1;
   const db=new DatabaseSync(file);
   try{
     db.prepare('UPDATE characters SET state=?, revision=revision+1 WHERE owner=(SELECT owner FROM accounts WHERE email=?)')
@@ -112,14 +116,20 @@ const panel=warrior?panels
   .replace(/<label>Cajado.*?<\/label>/s,`<label>Arma<select name="staff">
     <option value="">Inicial</option>${gearOptions(availableStaffs)}</select></label>
     <label>Escudo<select name="shield"><option value="">Inicial</option><option value="none">Sem escudo</option>
-    ${gearOptions(shields)}</select></label>`):panels;
+    ${gearOptions(shields)}</select></label>`):archer?panels
+  .replace('Mago e da Maga',label).replace('>Mago<','>Arqueiro<').replace('>Maga<','>Arqueira<')
+  .replace(/<select name="loadout">.*?<\/select>/s,`<select name="loadout">
+    <option value="0">Tiro Preciso, Tiro Duplo, Venenosa e Chuva de Flechas</option>
+    <option value="1">Flamejante, Congelante, Perfurante e Disparo Fatal</option></select>`)
+  .replace(/<label>Cajado.*?<\/label>/s,`<label>Arma<select name="staff">
+    <option value="">Inicial</option>${gearOptions(availableStaffs)}</select></label>`):panels;
 const gateway=createServer(async(incoming,outgoing)=>{
   if(incoming.url==='/laboratorio'&&incoming.method==='GET'){
     outgoing.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(panel);
     return;
   }
   if(incoming.url==='/__preview/reset'){
-    if(incoming.method!=='POST'||incoming.headers.origin!==base&&(!warrior||incoming.headers.origin!=='http://localhost:'+port)){
+    if(incoming.method!=='POST'||incoming.headers.origin!==base&&incoming.headers.origin!=='http://localhost:'+port){
       outgoing.writeHead(403).end();return;
     }
     try{
@@ -164,7 +174,7 @@ try{
     state.level=50;
     state.learnedSkills=skillsFor[role].filter(skill=>skill.mode==='book').map(skill=>skill.id);
     seeds.set(kit.email,{player:state,token});
-    reset(kit.email,index+1,warrior?index:index+1,warrior?'':index?'staff-glacial':'staff-ice');
+    reset(kit.email,index+1,role==='mago'?index+1:index,role==='mago'?index?'staff-glacial':'staff-ice':'');
   }
   gateway.listen(port,'127.0.0.1');
   await once(gateway,'listening');

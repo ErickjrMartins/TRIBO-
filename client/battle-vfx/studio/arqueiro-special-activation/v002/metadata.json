@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:special@activation",
+  "name": "Ativação da Fúria",
+  "version": 2,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:special",
+  "custom": false,
+  "category": "Ativação de fúria",
+  "kind": "Fúria",
+  "status": "Aprovado",
+  "updated": "2026-12-31T15:04:52.203Z",
+  "folder": "effects/arqueiro/arqueiro%3Aspecial%40activation/v002/",
+  "dependencies": []
+}

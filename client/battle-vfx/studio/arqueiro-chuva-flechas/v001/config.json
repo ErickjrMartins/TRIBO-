@@ -1,0 +1,171 @@
+{
+  "id": "arqueiro:chuva_flechas",
+  "name": "Chuva de Flechas",
+  "technique": {
+    "id": "arqueiro:chuva_flechas",
+    "name": "Chuva de Flechas",
+    "mode": "book",
+    "index": 5,
+    "level": 25,
+    "cost": 25,
+    "hits": 3,
+    "description": "Três disparos contra o alvo selecionado.",
+    "effect": "",
+    "icon": "/reference/skill-art/arqueiro/chuva_flechas.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Físico",
+    "target": "single",
+    "shot": "chuva_flechas"
+  },
+  "parameters": {
+    "readyMs": 440,
+    "flightSpeed": 159,
+    "interval": 280,
+    "trajectory": "direct",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 141,
+    "tip": "needle",
+    "launchX": 2,
+    "launchY": 2,
+    "trail": 59,
+    "trailWidth": 4,
+    "primary": "#35dbb4",
+    "secondary": "#fff4ab",
+    "glow": 92,
+    "flashPower": 85,
+    "particles": 30,
+    "seed": 28825,
+    "limit": 606,
+    "resolution": "1",
+    "force": 151,
+    "burst": 108,
+    "waves": true,
+    "recoil": true,
+    "shake": 4,
+    "travelMs": 260,
+    "impactMs": 448,
+    "fadeMs": 237,
+    "recoverMs": 297,
+    "shot": "chuva_flechas",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.9085220125786164
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T14:09:58.786Z",
+  "updated": "2026-12-31T14:10:09.461Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:chuva_flechas",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:chuva_flechas",
+  "mode": "direct",
+  "module": "tribo:arqueiro:chuva_flechas:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 440
+    },
+    {
+      "phase": "Execução",
+      "start": 440,
+      "end": 603.5220125786163
+    },
+    {
+      "phase": "Impacto",
+      "start": 603.5220125786163,
+      "end": 720
+    },
+    {
+      "phase": "Execução",
+      "start": 720,
+      "end": 883.5220125786163
+    },
+    {
+      "phase": "Impacto",
+      "start": 883.5220125786163,
+      "end": 1000
+    },
+    {
+      "phase": "Execução",
+      "start": 1000,
+      "end": 1163.5220125786163
+    },
+    {
+      "phase": "Impacto",
+      "start": 1163.5220125786163,
+      "end": 1374.5220125786163
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1374.5220125786163,
+      "end": 1611.5220125786163
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1611.5220125786163,
+      "end": 1908.5220125786163
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 440
+    },
+    {
+      "phase": "Execução",
+      "start": 440,
+      "end": 603.5220125786163
+    },
+    {
+      "phase": "Impacto",
+      "start": 603.5220125786163,
+      "end": 720
+    },
+    {
+      "phase": "Execução",
+      "start": 720,
+      "end": 883.5220125786163
+    },
+    {
+      "phase": "Impacto",
+      "start": 883.5220125786163,
+      "end": 1000
+    },
+    {
+      "phase": "Execução",
+      "start": 1000,
+      "end": 1163.5220125786163
+    },
+    {
+      "phase": "Impacto",
+      "start": 1163.5220125786163,
+      "end": 1374.5220125786163
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1374.5220125786163,
+      "end": 1611.5220125786163
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1611.5220125786163,
+      "end": 1908.5220125786163
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:flecha_flamejante",
+  "name": "Flecha Flamejante",
+  "version": 1,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:flecha_flamejante",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T10:11:28.972Z",
+  "folder": "effects/arqueiro/arqueiro%3Aflecha_flamejante/v001/",
+  "dependencies": []
+}

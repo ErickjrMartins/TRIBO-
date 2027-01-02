@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:chuva_flechas",
+  "name": "Chuva de Flechas",
+  "version": 1,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:chuva_flechas",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T14:10:09.461Z",
+  "folder": "effects/arqueiro/arqueiro%3Achuva_flechas/v001/",
+  "dependencies": []
+}

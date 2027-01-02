@@ -1,0 +1,14 @@
+{
+  "id": "arqueiro:disparo_fatal",
+  "name": "Disparo Fatal",
+  "version": 1,
+  "championId": "arqueiro",
+  "gameSkillId": "arqueiro:disparo_fatal",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2026-12-31T14:14:18.567Z",
+  "folder": "effects/arqueiro/arqueiro%3Adisparo_fatal/v001/",
+  "dependencies": []
+}

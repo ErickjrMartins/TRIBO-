@@ -15,7 +15,7 @@ export function preloadFury(role:Class){
 }
 
 export function animateFury(stage:Element,role:Class,targets:Element[],
-  start:()=>void,impact:()=>void,progress:(ratio:number)=>void){
+  start:()=>void,impact:()=>void){
   let began=false;
   const begin=()=>{
     if(began) return;
@@ -64,22 +64,17 @@ export function animateFury(stage:Element,role:Class,targets:Element[],
           ctx.globalAlpha=Math.min(1,Math.max(0,(total-elapsed)/200));
           ctx.drawImage(image,frame%data.columns*effect.width,Math.floor(frame/data.columns)*effect.height,
             effect.width,effect.height,0,0,effect.width,effect.height);
-          if(elapsed>=impactAt){
-            cue();
-            progress(Math.min(1,(elapsed-impactAt)/(total-impactAt)));
-          }
+          if(elapsed>=impactAt) cue();
           if(elapsed>=total){clearTimeout(timeout);resolve();}
           else requestAnimationFrame(draw);
         };
         requestAnimationFrame(draw);
       });
     }finally{
-      progress(1);
       effect.remove();
     }
   })().catch(()=>{ /* An unavailable sprite still releases the impact feedback. */ }).finally(()=>{
     begin();
     cue();
-    progress(1);
   });
 }

@@ -612,6 +612,7 @@ const levels=gainXp(p,quest.xp);
   };
   const enemyTurn=(guard=false,opening=false,stunned?:ReadonlyMap<number,string>)=>{
     const battle=p.battle!;
+    let finalContact:TurnFeedback|undefined;
     for(const unit of battleUnits(battle)){
       const m=battleEncounter(unit);
       if(!unit.hp||opening&&m.agi<=a[6]) continue;
@@ -627,11 +628,12 @@ const levels=gainXp(p,quest.xp);
       const healFoe=(amount:number)=>{
         if(!amount) return;
         result.events.push(m.name+' recuperou '+amount+' HP.');
-        result.feedback.push({target:'foe',enemy:unit.spawn,kind:'heal',amount});
+        result.feedback.push({target:'foe',enemy:unit.spawn,kind:'heal',amount,phase:'response'});
       };
       if(move?.kind==='guard'){
         unit.hardened=challengeEffects.persistentTurns;
         result.events.push(m.name+' usou '+move.name+' e aumentou a proteção.');
+        result.feedback.push({target:'foe',enemy:unit.spawn,kind:'status',amount:0,phase:'response',statuses:['guard']});
         continue;
       }
       if(move?.kind==='heal'){
@@ -646,6 +648,7 @@ const levels=gainXp(p,quest.xp);
       if(technique&&skillId==='harden'){
         unit.hardened=regionalStatus.harden.turns;
         result.events.push(m.name+' usou '+technique.name+' e aumentou a defesa.');
+        result.feedback.push({target:'foe',enemy:unit.spawn,kind:'status',amount:0,phase:'response',statuses:['guard']});
         continue;
       }
       const enemyPhaseStats=stats(p,now);
@@ -661,6 +664,7 @@ const levels=gainXp(p,quest.xp);
       const attacker=label?m.name+' · '+label:m.name;
       let landed=false;
       let dealt=0;
+      let statusContact:TurnFeedback|undefined;
       for(let hit=0;hit<(move?.hits??1)&&p.hp>0;hit++){
         const strike=rollStrike(power,multiplier,mitigation,chances,random,guard);
         if(strike.kind==='hit'&&battle.guard) strike.amount=Math.max(1,Math.round(strike.amount*(1-battle.guard.ratio)));
@@ -669,9 +673,12 @@ const levels=gainXp(p,quest.xp);
         landed||=strike.kind==='hit';
         result.events.push(strike.kind==='miss'?attacker+' errou o ataque.':
           attacker+' causou '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
-        result.feedback.push({target:'hero',enemy:unit.spawn,...strike,attackStyle:style,strikeStart:hit===0,
-          ...(blocked&&strike.kind==='hit'?{blocked}:{}),
-        });
+        const contact:TurnFeedback={target:'hero',enemy:unit.spawn,...strike,attackStyle:style,strikeStart:hit===0,
+          phase:'response',...(blocked&&strike.kind==='hit'?{blocked}:{}),
+        };
+        result.feedback.push(contact);
+        finalContact=contact;
+        if(strike.kind==='hit') statusContact=contact;
       }
       if(warned&&guard&&move?.charged&&m.tier==='boss'&&p.hp>0) unit.recovering=2;
       const defense=battle.potionEffects?.defense;
@@ -681,24 +688,33 @@ const levels=gainXp(p,quest.xp);
         break;
       }
       if(!landed) continue;
+      const markStatus=(status:NonNullable<TurnFeedback['statuses']>[number])=>{
+        if(statusContact) (statusContact.statuses??=[]).push(status);
+      };
       const newVenom=move?.kind==='poison'||technique&&skillId==='venom';
       const legacyVenom=entry.creature===creatures.monsterSnake&&!battle.heroPoison&&random()<poisonBite.chance;
       if(!battle.heroPoison&&(newVenom||legacyVenom)){
+        markStatus('poison');
         battle.heroPoison={turns:newVenom?regionalStatus.venom.turns:poisonBite.turns,damage:Math.max(1,Math.round(m.atk*poisonBite.damageRatio))};
         result.events.push((newVenom?m.name:'A mordida da Cobra Monstro')+' envenenou o campeão.');
       }
       if(move?.kind==='chill'||technique&&skillId==='chill'){
+        markStatus('chill');
         battle.heroChill=regionalStatus.chill.turns;
         result.events.push('O frio reduziu a agilidade do campeão por dois turnos.');
       }
       if(move?.kind==='curse'){
+        markStatus('curse');
         battle.heroCurse=challengeEffects.persistentTurns;
         result.events.push('A maldição reduziu o poder do campeão por dois turnos.');
       }
       if(move?.kind==='drain') healFoe(restoreBoss(unit,challengeEffects.drainRatio,dealt));
 
     }
-    if(battle.guard&&--battle.guard.turns===0) delete battle.guard;
+    if(battle.guard){
+      if(--battle.guard.turns===0) delete battle.guard;
+      if(finalContact) finalContact.guardTurns=battle.guard?.turns??0;
+    }
   };
   if(input.action==='fight'){
     const id=input.spawn;
@@ -817,7 +833,7 @@ const levels=gainXp(p,quest.xp);
       const bonus=magic&&(useSkill||rage)?1+a[magicSkillStat]/100:1;
       const power=a[magic?3:2];
       const landed:BattleEnemy[]=[];
-      const warriorContacts=new Map<number,TurnFeedback>();
+      const outgoingContacts=new Map<number,TurnFeedback>();
       let dealt=0;
       for(const victim of victims){
         let hit=false;
@@ -843,12 +859,14 @@ const levels=gainXp(p,quest.xp);
           areaCast?.impactIndices.push(result.feedback.length);
           const feedback:TurnFeedback={target:'foe',enemy:victim.spawn,...strike};
           result.feedback.push(feedback);
-          if(p.class==='guerreiro'&&strike.kind==='hit'&&(shieldSkill||effect?.kind==='bleed')){
-            warriorContacts.set(victim.spawn,feedback);
+          if(strike.kind==='hit'){
+            outgoingContacts.set(victim.spawn,feedback);
+            if(rivalGuard||rival?.guarding) feedback.blocked=rivalGuard&&rival?.player.class==='mago'?'magic':'physical';
           }
           result.events.push(strike.kind==='miss'?spell.name+' errou '+enemy.name+'.':
             spell.name+' atingiu '+enemy.name+' por '+strike.amount+(strike.critical?' de dano crítico.':' de dano.'));
           if(rage&&magic&&strike.kind==='hit'&&victim.hp>0&&random()<furyBurn.chance){
+            feedback.statuses=['burn'];
             victim.burn={turns:furyBurn.turns,damage:Math.max(1,Math.round(a[3]*furyBurn.magicRatio))};
             newlyPeriodic.add('burn'+victim.spawn);
             result.events.push(enemy.name+' está em chamas!');
@@ -860,15 +878,15 @@ const levels=gainXp(p,quest.xp);
       if(landed.length&&!rage) p.fury=Math.min(maxFury,furyCharge(p)+furyPerAttack);
       for(const victim of landed){
         if(victim.hp<=0) continue;
-        const contact=warriorContacts.get(victim.spawn);
+        const contact=outgoingContacts.get(victim.spawn);
         if((effect?.kind==='burn'||effect?.kind==='bleed')&&(effect.chance===undefined||random()<effect.chance)){
           period(victim,effect.kind,effect.turns,power);
-          if(effect.kind==='bleed'&&contact) contact.appliedStatus='bleed';
+          if(contact) (contact.statuses??=[]).push(effect.kind);
         }
         const chance=shieldSkill ? .2 : effect?.kind==='stun'||effect?.kind==='freeze' ? effect.chance : 0;
         if(chance&&!rival&&!victim.mustRespond&&random()<chance){
           stunned.set(victim.spawn,effect?.kind==='freeze'?'congelado':'atordoado');
-          if(shieldSkill&&contact) contact.appliedStatus='stun';
+          if(contact) (contact.statuses??=[]).push(effect?.kind==='freeze'?'freeze':'stun');
         }
       }
       if(effect?.kind==='drain'){
@@ -879,7 +897,11 @@ const levels=gainXp(p,quest.xp);
           result.events.push(spell.name+' recuperou '+healed+' HP.');
         }
       }
-      if(target&&landed.length&&!rage&&useSkill&&p.class==='arqueiro'&&index===2) target.poison=3;
+      if(target&&landed.length&&!rage&&useSkill&&p.class==='arqueiro'&&index===2){
+        target.poison=3;
+        const contact=outgoingContacts.get(target.spawn);
+        if(contact) (contact.statuses??=[]).push('poison');
+      }
       break;
     }
     default: throw new Error('Ação inválida.');

@@ -1,0 +1,132 @@
+{
+  "id": "arqueiro:flecha_congelante",
+  "name": "Flecha Congelante",
+  "technique": {
+    "id": "arqueiro:flecha_congelante",
+    "name": "Flecha Congelante",
+    "mode": "book",
+    "index": 4,
+    "level": 20,
+    "cost": 22,
+    "hits": 1,
+    "description": "Disparo com 25% de chance de congelar por uma ação.",
+    "effect": "freeze",
+    "icon": "/reference/skill-art/arqueiro/flecha_congelante.png",
+    "role": "arqueiro",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Debuffs"
+    ],
+    "action": "skill",
+    "element": "Gelo",
+    "target": "single",
+    "shot": "flecha_congelante"
+  },
+  "parameters": {
+    "readyMs": 565,
+    "flightSpeed": 100,
+    "trajectory": "direct",
+    "incline": 0,
+    "arrowSize": 65,
+    "shaft": 139,
+    "tip": "needle",
+    "launchX": 3,
+    "launchY": 5,
+    "trail": 59,
+    "trailWidth": 8,
+    "primary": "#31c5ff",
+    "secondary": "#ebffff",
+    "glow": 92,
+    "flashPower": 85,
+    "frost": 107,
+    "particles": 45,
+    "seed": 18861,
+    "limit": 640,
+    "resolution": "1",
+    "force": 135,
+    "burst": 116,
+    "waves": true,
+    "recoil": true,
+    "shake": 3,
+    "travelMs": 259,
+    "impactMs": 667,
+    "fadeMs": 399,
+    "recoverMs": 336,
+    "shot": "flecha_congelante",
+    "target": "single",
+    "sealEnabled": false,
+    "shakeTime": 142,
+    "duration": 1.827
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2026-12-31T14:07:01.081Z",
+  "updated": "2026-12-31T14:07:30.491Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "championId": "arqueiro",
+  "skillId": "arqueiro:flecha_congelante",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "arqueiro:flecha_congelante",
+  "mode": "direct",
+  "module": "tribo:arqueiro:flecha_congelante:1",
+  "events": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 565
+    },
+    {
+      "phase": "Execução",
+      "start": 565,
+      "end": 824
+    },
+    {
+      "phase": "Impacto",
+      "start": 824,
+      "end": 1092
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1092,
+      "end": 1491
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1491,
+      "end": 1827
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Preparação",
+      "start": 0,
+      "end": 565
+    },
+    {
+      "phase": "Execução",
+      "start": 565,
+      "end": 824
+    },
+    {
+      "phase": "Impacto",
+      "start": 824,
+      "end": 1092
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1092,
+      "end": 1491
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1491,
+      "end": 1827
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}
