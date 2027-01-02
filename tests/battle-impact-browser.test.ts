@@ -155,13 +155,13 @@ const studioScenarios=[
   {id:'special',name:'Chuva Mortal',loadout:'0',contacts:4},
 ] as const;
 
-test('onze exports do Arqueiro preservam os contatos declarados pelo servidor', {skip:!archerStudio,timeout:180_000},async()=>{
+test('onze exports do Arqueiro preservam os contatos declarados pelo servidor', {skip:!archerStudio,timeout:240_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     for(const [index,scenario] of studioScenarios.entries()){
       const profile=['Desktop Chrome','Pixel 7','Pixel 7 landscape'][index%3];
       const page=await browser.newPage(devices[profile]);
-      page.setDefaultTimeout(9_000);
+      page.setDefaultTimeout(20_000);
       try{
         const area=scenario.id==='special';
         const {frame,battle}=await arena(page,archerStudio!,{

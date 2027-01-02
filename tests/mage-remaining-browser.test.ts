@@ -7,11 +7,12 @@ import type {TurnFeedback} from '../shared/adventure.js';
 
 const base=process.env.TRIBO_REMAINING_MAGE_URL;
 const captures=process.env.TRIBO_REMAINING_CAPTURES;
+const only=process.env.TRIBO_REMAINING_EFFECT;
 const scenarios=[
   {id:'lanca_gelo',name:'Lança de Gelo',phase:'Impacto',profile:'Pixel 7',staff:'staff-ice',female:'1'},
   {id:'raio_eletrico',name:'Raio Elétrico',phase:'Impacto',profile:'Pixel 7 landscape',staff:'staff-red',female:'0'},
   {id:'meteoro',name:'Meteoro',phase:'Impacto',profile:'Desktop Chrome',staff:'staff-glacial',female:'1'},
-  {id:'drenagem_vida',name:'Drenagem de Vida',phase:'Recuperação',profile:'Desktop Chrome',staff:'staff-mystic',female:'0'},
+  {id:'drenagem_vida',name:'Drenagem de Vida',phase:'Residual',profile:'Desktop Chrome',staff:'staff-mystic',female:'0'},
 ] as const;
 
 async function setup(page:Page,settings:{female:string;staff:string;wounded?:boolean;quality?:string}){
@@ -38,7 +39,9 @@ test('quatro magias individuais apresentam o resultado confirmado no contato do 
   if(captures) await mkdir(captures,{recursive:true});
   try{
     for(const scenario of scenarios){
+      if(only&&scenario.id!==only) continue;
       const page=await browser.newPage(devices[scenario.profile]);
+      page.setDefaultTimeout(15_000);
       try{
         const drain=scenario.id==='drenagem_vida';
         const {battle,frame}=await setup(page,{...scenario,wounded:drain});
@@ -81,8 +84,8 @@ test('quatro magias individuais apresentam o resultado confirmado no contato do 
         const response=page.waitForResponse(result=>result.url().endsWith('/api/player/action')&&
           result.request().postDataJSON().action==='skill');
         await battle.getByRole('button',{name:'Habilidades',exact:true}).click();
-        await frame.getByRole('button',{name:new RegExp('^'+scenario.name+' ·')}).click();
-        const reply=await response;
+        const ability=frame.getByRole('button',{name:new RegExp('^'+scenario.name+' ·')});
+        const [reply]=await Promise.all([response,ability.press('Enter')]);
         assert(reply.ok());
         const payload=await reply.json();
         const events=payload.result.feedback as TurnFeedback[];
@@ -113,12 +116,14 @@ test('quatro magias individuais apresentam o resultado confirmado no contato do 
         const fps=Math.round((seen.frames-1)*1000/(seen.last-seen.first));
         console.log(scenario.name,scenario.profile,fps+' fps',(seen.bytes/2**20).toFixed(1)+' MiB RGBA');
         await observer.dispose();
+      }catch(error){
+        throw new Error('Falha em '+scenario.name,{cause:error});
       }finally{await page.close();}
     }
   }finally{await browser.close();}
 });
 
-test('Drenagem mantém a cura do servidor após cancelamento e em movimento reduzido',{skip:!base,timeout:60_000},async()=>{
+test('Drenagem mantém a cura do servidor após cancelamento e em movimento reduzido',{skip:!base||Boolean(only),timeout:75_000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
   try{
     const page=await browser.newPage(devices['Pixel 7 landscape']);

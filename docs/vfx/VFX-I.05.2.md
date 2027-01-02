@@ -32,3 +32,25 @@ Use Node.js 24 e execute `npm ci` na pasta do jogo. Inicie um dos ambientes loca
 | Arqueiro e Arqueira | `npm run preview:arqueiro` | [Abrir no mesmo computador](http://127.0.0.1:45327/laboratorio) |
 
 Em **Cenários de teste**, os conjuntos de habilidades cobrem o catálogo das três classes, dentro do limite normal de quatro habilidades ativas. Escolha o campeão, a arma e o encontro. **Reiniciar batalha** recupera mana e preenche a Fúria. Para testar Drenagem de Vida, selecione o conjunto com as quatro novas técnicas e marque **Iniciar com metade da vida**. O servidor de teste usa SQLite temporário, separado da produção.
+
+## Comparação visual e desempenho
+
+A comparação mostra a fragmentação da lança, a descarga individual, a explosão do Meteoro e a transferência da Drenagem. Os quadros do Studio foram renderizados com o arquivo original e o mesmo tipo de encontro. O enquadramento e a interface das duas arenas têm pequenas diferenças. [Comparação lado a lado](VFX-I.05.2-comparacao.jpg)
+
+| Efeito | Perfil | FPS aproximados | Buffers Canvas (RGBA) |
+| --- | --- | ---: | ---: |
+| Lança de Gelo | Pixel 7 vertical emulado | 38 | 20,8 MiB |
+| Raio Elétrico | Pixel 7 horizontal emulado | 38 | 18,7 MiB |
+| Meteoro | Chromium em PC | 28 | 22,2 MiB |
+| Drenagem de Vida | Chromium em PC | 43 | 22,2 MiB |
+
+A amostra usa o relógio de quadros do navegador durante cenas com quatro inimigos. A tabela conta as superfícies do efeito. O uso total de memória e o desempenho em Android físico dependem de uma medição no aparelho.
+
+## Arquivos e verificação
+
+- `client/battle-vfx/manifest.json` e `studio/mago-*/v001/` registram e armazenam as quatro versões.
+- `client/battle-vfx/studio-mage.ts` e `client/main.ts` ligam os contatos originais ao fluxo confirmado da VFX-I.04.
+- `scripts/preview-mage-area.ts` e `scripts/preview-mage-area.html` disponibilizam as técnicas restantes e a opção de começar ferido em um banco isolado.
+- `tests/mage-remaining.test.ts`, `tests/mage-remaining-browser.test.ts`, `tests/battle-vfx.test.ts` e `tests/multiplayer.test.ts` exercitam a integridade dos 34 exports, o contato individual, a ausência de cura sem autorização, o cancelamento e a entrega de dano e cura na cooperação e no duelo.
+
+O escopo está aberto para revisão visual no [PR #83](https://github.com/ErickjrMartins/TRIBO-/pull/83).
