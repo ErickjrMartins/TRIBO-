@@ -1,0 +1,163 @@
+{
+  "id": "mago:meteoro",
+  "name": "Meteoro",
+  "technique": {
+    "id": "mago:meteoro",
+    "name": "Meteoro",
+    "mode": "book",
+    "index": 4,
+    "level": 20,
+    "cost": 35,
+    "hits": 1,
+    "description": "Dano mágico e queimadura no alvo por três turnos.",
+    "effect": "burn",
+    "icon": "/reference/skill-art/mago/meteoro.png",
+    "role": "mago",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Debuffs"
+    ],
+    "action": "skill",
+    "element": "Fogo",
+    "target": "single",
+    "visual": "meteor"
+  },
+  "parameters": {
+    "formMs": 525,
+    "travelMs": 920,
+    "flightSpeed": 193,
+    "impactMs": 325,
+    "fadeMs": 1465,
+    "intensity": 127,
+    "opacity": 100,
+    "orbSize": 37,
+    "dropHeight": 115,
+    "slant": 12,
+    "smoke": 93,
+    "staffX": 0,
+    "staffY": 0,
+    "trail": 90,
+    "primary": "#ff4915",
+    "secondary": "#ffce51",
+    "glow": 96,
+    "flashPower": 56,
+    "force": 130,
+    "burst": 69,
+    "recoil": true,
+    "shake": 6,
+    "particles": 75,
+    "seed": 39146,
+    "limit": 640,
+    "resolution": "auto",
+    "sound": false,
+    "volume": 42,
+    "releaseSound": "magia_fogo",
+    "hitSound": "pedra_impacto",
+    "mage": "meteor",
+    "target": "single",
+    "duration": 2.791683937823834,
+    "shakeTime": 160,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2027-01-02T09:51:01.918Z",
+  "updated": "2027-01-02T09:51:17.791Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "presentation": {
+    "contract": "VFX-I.04",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "cues": [
+      {
+        "at": 1001.6839378238342,
+        "channel": "direct",
+        "ordinal": 0
+      }
+    ]
+  },
+  "championId": "mago",
+  "skillId": "mago:meteoro",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "mago:meteoro",
+  "mode": "direct",
+  "module": "tribo:mago:meteoro:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Execução",
+      "start": 525,
+      "end": 1001.6839378238342
+    },
+    {
+      "phase": "Impacto",
+      "start": 1001.6839378238342,
+      "end": 1326.6839378238342
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1326.6839378238342,
+      "end": 2791.683937823834
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 525
+    },
+    {
+      "phase": "Liberação",
+      "start": 525,
+      "end": 2791.683937823834
+    },
+    {
+      "phase": "Formação",
+      "start": 525,
+      "end": 2791.683937823834
+    },
+    {
+      "phase": "Formação",
+      "start": 525,
+      "end": 2791.683937823834
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

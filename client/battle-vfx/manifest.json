@@ -900,6 +900,102 @@
         "module": "a48b6b68797a7fcac8c4fd07aa5153785460b6de",
         "metadata": "c4d75ccf3ef87c0431b9a6e5d0eb789d22782f2d"
       }
+    },
+    {
+      "effectId": "mago:lanca_gelo",
+      "name": "Lança de Gelo",
+      "champion": "mago",
+      "gameSkillId": "mago:lanca_gelo",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "eca4425f58f043078386716cdd42e4f0ffa057b3",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Alanca_gelo/v001/config.json",
+        "module": "effects/mago/mago%3Alanca_gelo/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Alanca_gelo/v001/metadata.json"
+      },
+      "localDirectory": "studio/mago-lanca-gelo/v001",
+      "originBlobs": {
+        "config": "3ea4ed5d97fe7fa59f17a97fa021519525a0a709",
+        "module": "2929a4f8e36c6621cb9d159211faacaf6064f1a0",
+        "metadata": "4d52bdb566bea671a5dc6e050c4352a9aa1d5ecc"
+      },
+      "sourceSnapshot": "61149c97e2f1bd77b0b7c4489407a5ba8d134ba5"
+    },
+    {
+      "effectId": "mago:raio_eletrico",
+      "name": "Raio Elétrico",
+      "champion": "mago",
+      "gameSkillId": "mago:raio_eletrico",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "2fabcb3524a636b0744a631adc042cbf88d1ee28",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Araio_eletrico/v001/config.json",
+        "module": "effects/mago/mago%3Araio_eletrico/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Araio_eletrico/v001/metadata.json"
+      },
+      "localDirectory": "studio/mago-raio-eletrico/v001",
+      "originBlobs": {
+        "config": "b08a0097f200726954c66d26e504f9e6b3635859",
+        "module": "6bd537e3f57e9032d4538358ad2a15096b3aed26",
+        "metadata": "9df612d4e8a4e997ebc316c97331984f9c91a5a3"
+      },
+      "sourceSnapshot": "61149c97e2f1bd77b0b7c4489407a5ba8d134ba5"
+    },
+    {
+      "effectId": "mago:meteoro",
+      "name": "Meteoro",
+      "champion": "mago",
+      "gameSkillId": "mago:meteoro",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "a0c127c8c028b1ca211e730ec0d4b9256b7796a7",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Ameteoro/v001/config.json",
+        "module": "effects/mago/mago%3Ameteoro/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Ameteoro/v001/metadata.json"
+      },
+      "localDirectory": "studio/mago-meteoro/v001",
+      "originBlobs": {
+        "config": "ea12577de56db11af6b53055c6d2abe4aa63d9ca",
+        "module": "5ab82ce55668c3eda09312a942e75d62551d59f9",
+        "metadata": "cfa1caed2d8baeaf5d26a0b55a3dbb8b98dc6895"
+      },
+      "sourceSnapshot": "61149c97e2f1bd77b0b7c4489407a5ba8d134ba5"
+    },
+    {
+      "effectId": "mago:drenagem_vida",
+      "name": "Drenagem de Vida",
+      "champion": "mago",
+      "gameSkillId": "mago:drenagem_vida",
+      "phase": "cast",
+      "version": 1,
+      "approved": true,
+      "status": "integrated",
+      "originCommit": "95fd002676ce84f5791ca9777988db7d2f1806ff",
+      "dependencies": [],
+      "files": {
+        "config": "effects/mago/mago%3Adrenagem_vida/v001/config.json",
+        "module": "effects/mago/mago%3Adrenagem_vida/v001/effect.ts",
+        "metadata": "effects/mago/mago%3Adrenagem_vida/v001/metadata.json"
+      },
+      "localDirectory": "studio/mago-drenagem-vida/v001",
+      "originBlobs": {
+        "config": "5469796f1b4a27ca4f2cac03bff48b0e7ac256bf",
+        "module": "ab7b87febf89f90ed478fa34623a39f9804ac425",
+        "metadata": "7a320fb916ebfac692f000c3cb8346e9974cc9c3"
+      },
+      "sourceSnapshot": "61149c97e2f1bd77b0b7c4489407a5ba8d134ba5"
     }
   ]
 }

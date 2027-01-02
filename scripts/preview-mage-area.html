@@ -29,9 +29,11 @@
     <option value="0">Bola de Fogo, Escudo, Tempestade de Gelo e Ira de Thor</option>
     <option value="1" selected>Chuva de Meteoros, Nevasca e as duas Tempestades</option>
     <option value="2">Ira de Thor, Escudo, Bola de Fogo e Tempestade Elétrica</option>
+    <option value="3">Lança de Gelo, Raio Elétrico, Meteoro e Drenagem de Vida</option>
   </select></label>
   <label>Cajado<select name="staff"><option value="">Inicial</option><option value="staff-ice" selected>Gelo</option><option value="staff-red">Brasa</option><option value="staff-gold">Dourado</option><option value="staff-glacial">Cristal Gélido</option><option value="staff-mystic">Cristal Roxo</option></select></label>
   <label>Qualidade<select name="quality"><option value="">Auto</option><option value="high">Alta</option><option value="standard">Padrão</option><option value="legacy">Visual anterior</option></select></label>
+  <label><span><input type="checkbox" name="wounded"> Iniciar com metade da vida</span></label>
   <button>Reiniciar batalha</button>
   <output aria-live="polite"></output>
 </form>
@@ -44,12 +46,13 @@ const frame=document.querySelector('iframe');
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   const {hero,encounter,loadout,staff,shield,quality}=Object.fromEntries(new FormData(form));
+  const wounded=form.elements.wounded.checked;
   const submit=form.querySelector('button');
   submit.disabled=true;
   output.value='Carregando arena…';
   try{
     const response=await fetch('/__preview/reset',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({hero:Number(hero),encounter:Number(encounter),loadout:Number(loadout),staff,shield})});
+      body:JSON.stringify({hero:Number(hero),encounter:Number(encounter),loadout:Number(loadout),staff,shield,wounded})});
     if(!response.ok) throw new Error();
     sessionStorage.setItem('tribo.session',(await response.json()).token);
     frame.src='/?'+new URLSearchParams(quality==='legacy'?{'battle-vfx':'legacy'}:{'battle-vfx-quality':quality});

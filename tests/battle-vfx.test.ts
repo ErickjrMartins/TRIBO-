@@ -32,13 +32,13 @@ test('o manifesto fixa versões aprovadas e associa somente IDs reais do combate
     assert(!selected.has(binding));
     selected.add(binding);
   }
-  assert.equal(selected.size,30);
+  assert.equal(selected.size,34);
   assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,0);
 });
 
-test('os 30 exports incorporados mantêm os mesmos bytes do Studio',async()=>{
+test('os 34 exports incorporados mantêm os mesmos bytes do Studio',async()=>{
   const entries=battleVfxManifest.versions.filter(entry=>entry.status==='integrated');
-  assert.equal(entries.filter(entry=>entry.champion==='mago').length,9);
+  assert.equal(entries.filter(entry=>entry.champion==='mago').length,13);
   assert.equal(entries.filter(entry=>entry.champion==='guerreiro').length,10);
   assert.equal(entries.filter(entry=>entry.champion==='arqueiro').length,11);
   for(const entry of entries){

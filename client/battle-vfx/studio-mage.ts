@@ -9,9 +9,11 @@ type Parameters=Record<string,string|number|boolean>;
 type MagePose={staff:VfxPoint;rightHand:VfxPoint;leftHand:VfxPoint;head:VfxPoint;body:VfxPoint;feet:VfxPoint};
 type Plan={plan:{target:number|null;hit:number}[]};
 type StudioCommand='activate'|'hit'|'destroy'|'deactivate';
+type AuthorizedContacts={direct:readonly number[];heal?:number};
 type StudioRenderer={
+  playback?:{present:(from:number,to:number,authorized:AuthorizedContacts,show:(index:number)=>void)=>void};
   command?:(action:StudioCommand,time:number,contact?:VfxPoint)=>void;
-  render:(time:number,hero:VfxBox,enemies:VfxBox[],selected?:VfxBox[],allies?:VfxBox[],pose?:MagePose)=>
+  render:(time:number,hero:VfxBox,enemies:VfxBox[],selected?:VfxBox[],allies?:VfxBox[],pose?:MagePose,authorized?:{heal?:number})=>
     {count:number;offset:VfxPoint};
 };
 type Geometry=(hero:VfxBox,foes:VfxBox[],allies:VfxBox[],w:number,h:number,params:Parameters,rows:StageTime[])=>Plan|undefined;
@@ -52,7 +54,7 @@ type Setup={
   quality:VfxQuality;allies:readonly HTMLElement[];opponents:readonly HTMLElement[];
 };
 type Cast=Setup&{
-  actionId:string;phase:VfxPhase;impacts:readonly VfxImpact[];
+  actionId:string;phase:VfxPhase;impacts:readonly VfxImpact[];recovery?:VfxImpact;
   body:(target:VfxTarget)=>HTMLElement|undefined;
   release:()=>void;impact:(index:number)=>void;
 };
@@ -197,31 +199,37 @@ export async function playStudioMage(input:Cast):Promise<boolean>{
   const {scope,renderer,rect,bounds,scene}=view;
   const pose=animatePose(view,source,scope.signal);
   const {release,end}=timing(source.config);
+  const contacts={direct:targets.map(({impact})=>impact.feedbackIndex),heal:input.recovery?.feedbackIndex};
+  const impacts=input.recovery?[...input.impacts,input.recovery]:input.impacts;
+  const projectile=source.config.parameters.mage==='fireball'||source.config.parameters.mage==='iceLance';
   await runBattleVfx(scope,{
     role:'mago',female:input.female,weaponId:input.staff,actionId:input.actionId,phase:input.phase,
-    quality:input.quality,impacts:input.impacts,rig:()=>undefined,release:input.release,impact:input.impact,
+    quality:input.quality,impacts,rig:()=>undefined,release:input.release,impact:input.impact,
   },context=>{
     let hitAt:number[]=[];
-    let width=0,height=0;
+    let width=0,height=0,previous=-1;
     return frameLoop(scope,time=>{
       const area=rect();
       const {body,pose:anchors}=pose(time,area);
       const enemies=bounds(targets.map(target=>target.body),area);
       const allies=bounds(input.allies,area);
       let selected=enemies;
-      if(source.config.parameters.mage==='fireball'&&targets[0]?.impact.kind==='miss'){
+      if(projectile&&targets[0]?.impact.kind==='miss'){
         const target=enemies[0];
         selected=[{...target,x:target.x+.14*target.width,y:target.y-.25*target.height}];
       }
-      if(width!==area.width||height!==area.height){
+      if(!renderer.playback&&(width!==area.width||height!==area.height)){
         hitAt=impactTimes(source,body,enemies,allies,area);
         width=area.width;
         height=area.height;
       }
       if(time>=release) context.release();
-      for(const [index,target] of targets.entries()) if(time>=hitAt[index]) context.impact(target.impact.feedbackIndex);
-      const frame=renderer.render(time,body,source.config.parameters.mage==='fireball'?
-        bounds(input.opponents,area):enemies,selected,allies,anchors);
+      const frame=renderer.render(time,body,projectile?bounds(input.opponents,area):enemies,selected,allies,anchors,contacts);
+      if(renderer.playback) renderer.playback.present(previous,time,contacts,context.impact);
+      else for(const [index,target] of targets.entries()){
+        if(time>=hitAt[index]) context.impact(target.impact.feedbackIndex);
+      }
+      previous=time;
       scene.style.translate=(view.mirror?-frame.offset.x:frame.offset.x)+'px '+frame.offset.y+'px';
       return time<end;
     });

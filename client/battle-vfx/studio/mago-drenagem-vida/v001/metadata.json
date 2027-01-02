@@ -1,0 +1,14 @@
+{
+  "id": "mago:drenagem_vida",
+  "name": "Drenagem de Vida",
+  "version": 1,
+  "championId": "mago",
+  "gameSkillId": "mago:drenagem_vida",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2027-01-02T09:53:54.663Z",
+  "folder": "effects/mago/mago%3Adrenagem_vida/v001/",
+  "dependencies": []
+}

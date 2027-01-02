@@ -1,0 +1,181 @@
+{
+  "id": "mago:drenagem_vida",
+  "name": "Drenagem de Vida",
+  "technique": {
+    "id": "mago:drenagem_vida",
+    "name": "Drenagem de Vida",
+    "mode": "book",
+    "index": 6,
+    "level": 35,
+    "cost": 40,
+    "hits": 1,
+    "description": "Recupera 30% do dano efetivamente causado como vida.",
+    "effect": "drain",
+    "icon": "/reference/skill-art/mago/drenagem_vida.png",
+    "role": "mago",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas",
+      "Cura"
+    ],
+    "action": "skill",
+    "element": "Sombras",
+    "target": "single",
+    "visual": "drain"
+  },
+  "parameters": {
+    "formMs": 475,
+    "travelMs": 260,
+    "flightSpeed": 100,
+    "impactMs": 160,
+    "flowMs": 760,
+    "pulseMs": 250,
+    "previewHeal": true,
+    "fadeMs": 355,
+    "intensity": 94,
+    "opacity": 100,
+    "orbSize": 18,
+    "staffX": 0,
+    "staffY": 0,
+    "trail": 87,
+    "bend": 28,
+    "primary": "#ff2424",
+    "secondary": "#6fff47",
+    "blood": "#aa0909",
+    "glow": 96,
+    "flashPower": 56,
+    "force": 95,
+    "burst": 39,
+    "recoil": true,
+    "shake": 0,
+    "particles": 46,
+    "seed": 751,
+    "limit": 640,
+    "resolution": "auto",
+    "sound": false,
+    "volume": 42,
+    "releaseSound": "magia_arcana",
+    "hitSound": "magia_arcana",
+    "healSound": "magia_cura",
+    "mage": "drain",
+    "target": "single",
+    "duration": 2.26,
+    "shakeTime": 160,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2027-01-02T09:53:30.086Z",
+  "updated": "2027-01-02T09:53:54.663Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "presentation": {
+    "contract": "VFX-I.04",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "cues": [
+      {
+        "at": 735,
+        "channel": "direct",
+        "ordinal": 0
+      },
+      {
+        "at": 1655,
+        "channel": "heal",
+        "ordinal": 0
+      }
+    ]
+  },
+  "championId": "mago",
+  "skillId": "mago:drenagem_vida",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "mago:drenagem_vida",
+  "mode": "direct",
+  "module": "tribo:mago:drenagem-de-vida:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Execução",
+      "start": 475,
+      "end": 735
+    },
+    {
+      "phase": "Impacto",
+      "start": 735,
+      "end": 895
+    },
+    {
+      "phase": "Residual",
+      "start": 895,
+      "end": 1655
+    },
+    {
+      "phase": "Recuperação",
+      "start": 1655,
+      "end": 1905
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1905,
+      "end": 2260
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 475
+    },
+    {
+      "phase": "Liberação",
+      "start": 475,
+      "end": 2260
+    },
+    {
+      "phase": "Formação",
+      "start": 475,
+      "end": 2260
+    },
+    {
+      "phase": "Formação",
+      "start": 475,
+      "end": 2260
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

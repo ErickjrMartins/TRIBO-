@@ -1,0 +1,160 @@
+{
+  "id": "mago:lanca_gelo",
+  "name": "Lança de Gelo",
+  "technique": {
+    "id": "mago:lanca_gelo",
+    "name": "Lança de Gelo",
+    "mode": "basic",
+    "index": 1,
+    "level": 5,
+    "cost": 18,
+    "hits": 1,
+    "description": "Projétil de gelo que causa dano mágico.",
+    "effect": "",
+    "icon": "/reference/skill-art/mago/lanca_gelo.png",
+    "role": "mago",
+    "category": "Habilidades ofensivas",
+    "filters": [
+      "Habilidades ofensivas"
+    ],
+    "action": "skill",
+    "element": "Gelo",
+    "target": "single",
+    "visual": "iceLance"
+  },
+  "parameters": {
+    "formMs": 335,
+    "travelMs": 410,
+    "flightSpeed": 155,
+    "impactMs": 350,
+    "fadeMs": 555,
+    "intensity": 139,
+    "opacity": 100,
+    "orbSize": 15,
+    "staffX": 4,
+    "staffY": 2,
+    "trail": 114,
+    "bend": 8,
+    "primary": "#248cff",
+    "secondary": "#95fbff",
+    "glow": 96,
+    "flashPower": 56,
+    "force": 122,
+    "burst": 57,
+    "recoil": true,
+    "shake": 4,
+    "particles": 68,
+    "seed": 22420,
+    "limit": 640,
+    "resolution": "auto",
+    "sound": false,
+    "volume": 42,
+    "releaseSound": "magia_arcana",
+    "hitSound": "magia_arcana",
+    "mage": "iceLance",
+    "target": "single",
+    "duration": 1.504516129032258,
+    "shakeTime": 160,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2027-01-01T17:40:13.405Z",
+  "updated": "2027-01-02T09:42:41.925Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "presentation": {
+    "contract": "VFX-I.04",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "cues": [
+      {
+        "at": 599.516129032258,
+        "channel": "direct",
+        "ordinal": 0
+      }
+    ]
+  },
+  "championId": "mago",
+  "skillId": "mago:lanca_gelo",
+  "category": "Habilidades ofensivas",
+  "skillType": "Normal",
+  "targetType": "single",
+  "gameSkillId": "mago:lanca_gelo",
+  "mode": "direct",
+  "module": "tribo:mago:lanca-de-gelo:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Execução",
+      "start": 335,
+      "end": 599.516129032258
+    },
+    {
+      "phase": "Impacto",
+      "start": 599.516129032258,
+      "end": 949.516129032258
+    },
+    {
+      "phase": "Dissipação",
+      "start": 949.516129032258,
+      "end": 1504.516129032258
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 335
+    },
+    {
+      "phase": "Liberação",
+      "start": 335,
+      "end": 1504.516129032258
+    },
+    {
+      "phase": "Formação",
+      "start": 335,
+      "end": 1504.516129032258
+    },
+    {
+      "phase": "Formação",
+      "start": 335,
+      "end": 1504.516129032258
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}
