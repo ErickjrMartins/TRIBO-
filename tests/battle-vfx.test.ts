@@ -78,6 +78,7 @@ test('o carregador registra versões integradas também na build e ignora versõ
   assert.equal(registry.renderer('arqueiro:special','activation',dev),undefined);
   assert.equal(await registry.renderer('guerreiro:golpe_giratorio','cast',dev),visual);
   assert.equal(registry.renderer('guerreiro:corte_duplo','cast',dev),undefined);
+  assert.equal(registry.renderer('mago:attack','cast',dev),undefined);
   assert.equal(registry.renderer('local-mago-nevasca','cast',dev),undefined);
   assert.equal(calls,1);
   const first=registry.renderer('arqueiro:special','cast',dev);

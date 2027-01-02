@@ -362,3 +362,66 @@ test('turno expirado defende sem gastar poções e reconexão preserva a sessão
   assert.ok(rejoined.turn>=after.turn);
   await api.action(b,'turn',{id:initial.id,turn:0,action:'potion'},400);
 });
+
+test('Drenagem de Vida transmite dano e cura separados na cooperação e no duelo',{timeout:40_000},async t=>{
+  const api=await start(t);
+  const caster=await api.register('Alva','mago');
+  const ally=await api.register('Nilo','arqueiro');
+  const drain=skillDefinition('mago:drenagem_vida')!;
+  const spawn=spawns.findIndex(entry=>!entry.region&&entry.groupSize===4);
+  api.place(caster,home,50);
+  const position=spawnPosition((await api.get(caster)).state,spawn);
+  for(const player of [caster,ally]) api.place(player,{x:position.x,y:position.y+1},50);
+  api.update(caster,p=>{
+    p.hp=Math.floor(p.hp/2);
+    p.learnedSkills=[drain.id];
+    p.activeSkills=[drain.id];
+  });
+  const activate=async(mode:'coop'|'duel')=>{
+    for(let attempt=0;attempt<4;attempt++){
+      const current=(await api.view(caster)).combat!;
+      if(current.actor===ally.id){
+        await api.action(ally,'turn',{id:current.id,turn:current.turn,action:mode==='duel'?'attack':'defend'});
+      }
+      const before=(await api.view(caster)).combat!;
+      assert.equal(before.actor,caster.id);
+      const own=before.fighters.find(fighter=>fighter.id===caster.id)!;
+      const turn=await api.action(caster,'turn',{id:before.id,turn:before.turn,action:'skill',skill:drain.index});
+      const observation=(await api.view(ally)).combat?.last??(await api.view(ally)).result?.last;
+      assert.equal(observation?.actor,caster.id);
+      const timeline=observation!.feedback;
+      const damage=timeline.find(event=>event.target==='foe'&&event.kind==='hit'&&!event.effect);
+      const heals=timeline.filter(event=>event.target==='hero'&&event.kind==='heal');
+      assert(heals.length<=1);
+      if(!damage?.amount||!heals.length) continue;
+      const [heal]=heals;
+      assert(timeline.indexOf(damage)<timeline.indexOf(heal));
+      assert(heal.amount<=Math.max(1,Math.round(damage.amount*.30)));
+      assert.equal(turn.combat?.fighters.find(fighter=>fighter.id===caster.id)?.mp,own.mp-drain.cost);
+      if(mode==='duel'){
+        assert.equal(turn.combat?.selfBattle?.hp,own.hp+heal.amount);
+        assert.equal(turn.combat?.enemy?.hp,before.enemy!.hp-damage.amount);
+      }else{
+        const response=timeline.findIndex(event=>event.phase==='response');
+        if(response>=0) assert(response>timeline.indexOf(heal));
+      }
+      return;
+    }
+    assert.fail('A Drenagem deve produzir dano e cura autorizados em '+mode);
+  };
+  await api.action(caster,'team-create');
+  await api.invite(caster,ally,'team');
+  const proposed=await api.action(caster,'propose-fight',{spawn});
+  await api.action(ally,'proposal-accept',{id:proposed.proposal!.id});
+  await activate('coop');
+  for(const player of [caster,ally]){
+    const match=(await api.view(player)).combat;
+    if(!match) break;
+    const actor=match.actor===caster.id?caster:ally;
+    await api.action(actor,'turn',{id:match.id,turn:match.turn,action:'flee'});
+  }
+
+  for(const player of [caster,ally]) api.place(player,home,50);
+  await api.invite(caster,ally,'duel');
+  await activate('duel');
+});

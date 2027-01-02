@@ -118,7 +118,7 @@ function createScene(setup:Setup,source:StudioExport){
       // The starter sprite's crystal extends farther than the generic Studio anchor.
       return equippedStaff?pose:{...pose,staff:fallback.staff};
     };
-    return {scope,rect,bounds,hero,poseFor,orient,image,mirror,renderer,scene};
+    return {scope,rect,bounds,hero,poseFor,orient,image,mirror,renderer,scene,surface:layers.projectile.canvas};
   }catch{
     scope.cancel();
   }
@@ -196,7 +196,7 @@ export async function playStudioMage(input:Cast):Promise<boolean>{
   if(input.phase==='cast'&&!targets.length) return false;
   const view=createScene(input,source);
   if(!view) return false;
-  const {scope,renderer,rect,bounds,scene}=view;
+  const {scope,renderer,rect,bounds,scene,surface}=view;
   const pose=animatePose(view,source,scope.signal);
   const {release,end}=timing(source.config);
   const contacts={direct:targets.map(({impact})=>impact.feedbackIndex),heal:input.recovery?.feedbackIndex};
@@ -208,6 +208,7 @@ export async function playStudioMage(input:Cast):Promise<boolean>{
   },context=>{
     let hitAt:number[]=[];
     let width=0,height=0,previous=-1;
+    let phase:string|undefined;
     return frameLoop(scope,time=>{
       const area=rect();
       const {body,pose:anchors}=pose(time,area);
@@ -230,6 +231,11 @@ export async function playStudioMage(input:Cast):Promise<boolean>{
         if(time>=hitAt[index]) context.impact(target.impact.feedbackIndex);
       }
       previous=time;
+      const current=source.config.events.find(row=>time<row.end)?.phase;
+      if(current&&phase!==current){
+        surface.dataset.studioFrame=current;
+        phase=current;
+      }
       scene.style.translate=(view.mirror?-frame.offset.x:frame.offset.x)+'px '+frame.offset.y+'px';
       return time<end;
     });
