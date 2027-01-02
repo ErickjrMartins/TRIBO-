@@ -1,0 +1,14 @@
+{
+  "id": "guerreiro:corte_duplo",
+  "name": "Corte Duplo",
+  "version": 1,
+  "championId": "guerreiro",
+  "gameSkillId": "guerreiro:corte_duplo",
+  "custom": false,
+  "category": "Habilidades ofensivas",
+  "kind": "Normal",
+  "status": "Aprovado",
+  "updated": "2027-01-02T11:09:17.916Z",
+  "folder": "effects/guerreiro/guerreiro%3Acorte_duplo/v001/",
+  "dependencies": []
+}

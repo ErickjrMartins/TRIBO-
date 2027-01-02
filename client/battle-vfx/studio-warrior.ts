@@ -10,6 +10,7 @@ type Pose={body:VfxPoint;sword:VfxPoint;swordGrip:VfxPoint;leftHand:VfxPoint};
 type State={female:boolean;weapon?:string;hasShield:boolean;bleeding:boolean;guard:HTMLImageElement};
 type Frame={box:VfxBox;offset:VfxPoint;hideOriginal?:boolean;arrivals?:number[];contacts?:{index:number;at:number}[]};
 type Renderer={
+  playback?:{present:(from:number,to:number,authorized:{direct:readonly number[]},show:(index:number)=>void)=>void};
   render:(time:number,hero:VfxBox,foes:VfxBox[],selected:VfxBox[],state:State,
     anchors:(box:VfxBox,time:number)=>Pose)=>Frame;
   command?:(action:'activate'|'hit'|'deactivate',time:number)=>void;
@@ -36,7 +37,7 @@ type Setup={
 };
 type Cast=Setup&{
   actionId:string;phase:VfxPhase;impacts:readonly VfxImpact[];bleeding?:boolean;
-  body:(target:VfxTarget)=>HTMLElement|undefined;release:()=>void;impact:(index:number)=>void;
+  body:(target:VfxTarget)=>HTMLElement|undefined;release:()=>void;repeatRelease?:()=>void;impact:(index:number)=>void;
 };
 export const warriorGuard='guerreiro:postura_defensiva';
 export const warriorPower='guerreiro:furia_guerreiro';
@@ -82,6 +83,7 @@ function createScene(setup:Setup,source:Source,aura?:AuraId){
     for(const {canvas} of Object.values(layers)){
       if(mirror) canvas.style.scale='-1 1';
       canvas.dataset.studioEffect=source.config.id;
+      canvas.dataset.studioVersion=String(source.config.version);
     }
     const surface=layers.projectile.canvas;
     const art=image.parentElement instanceof HTMLPictureElement?image.parentElement:image;
@@ -132,13 +134,16 @@ export async function playStudioWarrior(input:Cast):Promise<boolean>{
     delete caster.dataset.studioPose;
   },{once:true});
   const rows=source.config.events;
-  const release=rows.find(row=>row.phase==='Execução')!.start;
+  const releases=rows.filter(row=>row.phase==='Execução').map(row=>row.start);
+  const release=releases[0];
   const hit=rows.find(row=>row.phase==='Impacto')?.start??release;
   const end=rows.at(-1)!.end;
   const spin=input.actionId==='guerreiro:golpe_giratorio';
   const sky=input.actionId==='guerreiro:special'&&input.phase==='cast';
   const moving=!sky&&input.phase==='cast';
   state.bleeding=Boolean(input.bleeding);
+  const contacts={direct:targets.map(({impact})=>impact.feedbackIndex)};
+  let previous=-1;
   let bounds:{hero:VfxBox;selected:VfxBox[];foes:VfxBox[];width:number;height:number}|undefined;
   await runBattleVfx(scope,{
     role:'guerreiro',female:input.female,weaponId:input.weapon,actionId:input.actionId,phase:input.phase,
@@ -163,15 +168,22 @@ export async function playStudioWarrior(input:Cast):Promise<boolean>{
     const {hero,selected,foes}=bounds;
     const frame=renderer.render(time,hero,foes,selected,state,poseFor);
     if(time>=release) cues.release();
-    for(const [index,target] of targets.entries()){
+    if(renderer.playback&&!spin&&!sky){
+      renderer.playback.present(previous,time,contacts,cues.impact);
+      for(const [index,at] of releases.entries()){
+        if(index>0&&index<contacts.direct.length&&previous<at&&time>=at) input.repeatRelease?.();
+      }
+    }else for(const [index,target] of targets.entries()){
       const at=spin?frame.contacts?.find(contact=>contact.index===index)?.at:
         sky?frame.arrivals?.[index]:hit;
       if(at!==undefined&&time>=at) cues.impact(target.impact.feedbackIndex);
     }
+    previous=time;
     const phase=rows.find(row=>time<row.end)?.phase??'Retorno';
     const dx=moving?(mirror?-1:1)*(frame.box.x-hero.x):0;
     const dy=moving?frame.box.y-hero.y:0;
-    const pose:PhysicalPose=phase==='Arma'||phase==='Conjuração'?'mira':
+    const windingSecond=input.actionId==='guerreiro:corte_duplo'&&time>=releases[1]&&time<releases[1]+70;
+    const pose:PhysicalPose=phase==='Arma'||phase==='Conjuração'||windingSecond?'mira':
       phase==='Execução'||phase==='Queda'||phase==='Impacto'?'golpe':
       phase==='Preparação'||phase==='Avanço'?'preparo':'guarda';
     const useFrame=alternate&&frames&&!spin&&pose!=='guarda';

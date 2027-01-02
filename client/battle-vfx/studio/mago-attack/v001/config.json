@@ -1,0 +1,156 @@
+{
+  "id": "mago:attack",
+  "name": "Ataque básico do Mago",
+  "technique": {
+    "id": "mago:attack",
+    "role": "mago",
+    "action": "attack",
+    "name": "Ataque básico do Mago",
+    "category": "Ataque básico",
+    "filters": [
+      "Ataque básico"
+    ],
+    "element": "Arcano",
+    "target": "single",
+    "icon": "",
+    "hits": 1,
+    "cost": 0,
+    "description": "Ataque básico da classe.",
+    "visual": "arcane"
+  },
+  "parameters": {
+    "formMs": 280,
+    "travelMs": 545,
+    "flightSpeed": 100,
+    "impactMs": 495,
+    "fadeMs": 1035,
+    "intensity": 101,
+    "opacity": 100,
+    "orbSize": 16,
+    "staffX": 0,
+    "staffY": 0,
+    "trail": 82,
+    "bend": 3,
+    "primary": "#8155ff",
+    "secondary": "#baeaff",
+    "glow": 76,
+    "flashPower": 22,
+    "force": 74,
+    "burst": 45,
+    "recoil": true,
+    "shake": 2,
+    "particles": 22,
+    "seed": 21352,
+    "limit": 640,
+    "resolution": "auto",
+    "sound": false,
+    "volume": 42,
+    "releaseSound": "magia_arcana",
+    "hitSound": "magia_arcana",
+    "mage": "arcane",
+    "target": "single",
+    "duration": 2.355,
+    "shakeTime": 160,
+    "sealEnabled": false,
+    "shape": "individual",
+    "auto": true,
+    "padding": 2
+  },
+  "quality": "Alta",
+  "version": 1,
+  "status": "Aprovado",
+  "created": "2027-01-02T11:07:48.316Z",
+  "updated": "2027-01-02T11:08:05.771Z",
+  "source": "94cd9f5e247f5ffa0ab56578c831f6dc9b599047",
+  "presentation": {
+    "contract": "VFX-I.04",
+    "authority": "combat-engine",
+    "visualContactsDealDamage": false,
+    "cues": [
+      {
+        "at": 825,
+        "channel": "direct",
+        "ordinal": 0
+      }
+    ]
+  },
+  "championId": "mago",
+  "skillId": "mago:attack",
+  "category": "Ataque básico",
+  "skillType": "Básico",
+  "targetType": "single",
+  "gameSkillId": "mago:attack",
+  "mode": "direct",
+  "module": "tribo:mago:ataque-basico-mago:1",
+  "events": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Execução",
+      "start": 280,
+      "end": 825
+    },
+    {
+      "phase": "Impacto",
+      "start": 825,
+      "end": 1320
+    },
+    {
+      "phase": "Dissipação",
+      "start": 1320,
+      "end": 2355
+    }
+  ],
+  "casting": [
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Formação",
+      "start": 0,
+      "end": 280
+    },
+    {
+      "phase": "Liberação",
+      "start": 280,
+      "end": 2355
+    },
+    {
+      "phase": "Formação",
+      "start": 280,
+      "end": 2355
+    },
+    {
+      "phase": "Formação",
+      "start": 280,
+      "end": 2355
+    }
+  ],
+  "scope": "local",
+  "schema": 3
+}

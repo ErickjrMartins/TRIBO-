@@ -93,6 +93,7 @@ export async function playStudioArcher(input:Cast):Promise<boolean>{
   if(config.mode==='sky') layers.ground=scope.surface('ground');
   for(const {canvas} of Object.values(layers) as CanvasRenderingContext2D[]){
     canvas.dataset.studioEffect=config.id;
+    canvas.dataset.studioVersion=String(config.version);
     if(mirror) canvas.style.scale='-1 1';
   }
   if(config.mode==='aura') layers.silhouette=document.createElement('canvas');

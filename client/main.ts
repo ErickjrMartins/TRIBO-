@@ -2257,7 +2257,7 @@ async function animateTurn(action:string,feedback:TurnFeedback[],skillIndex?:num
         }else if(skillId===warriorGuard) burst(studioOptions.caster,'bloqueio_escudo');
       }else if((offensive||rage)&&impacts.length){
         if(rage) await playStudioWarrior({...warrior,...activation});
-        studioPresented=await playStudioWarrior({...warrior,...visual,phase:'cast',
+        studioPresented=await playStudioWarrior({...warrior,...visual,phase:'cast',repeatRelease,
           bleeding:impacts.some(event=>feedback[event.feedbackIndex].statuses?.includes('bleed')||
             feedback[event.feedbackIndex].appliedStatus==='bleed')});
       }

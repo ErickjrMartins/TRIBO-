@@ -32,16 +32,18 @@ test('o manifesto fixa versões aprovadas e associa somente IDs reais do combate
     assert(!selected.has(binding));
     selected.add(binding);
   }
-  assert.equal(selected.size,34);
+  assert.equal(selected.size,36);
   assert.equal(battleVfxManifest.versions.filter(entry=>entry.status==='adapter-required').length,0);
 });
 
-test('os 34 exports incorporados mantêm os mesmos bytes do Studio',async()=>{
+test('os 39 exports integrados ou preservados mantêm os mesmos bytes do Studio',async()=>{
   const entries=battleVfxManifest.versions.filter(entry=>entry.status==='integrated');
-  assert.equal(entries.filter(entry=>entry.champion==='mago').length,13);
-  assert.equal(entries.filter(entry=>entry.champion==='guerreiro').length,10);
+  assert.equal(entries.filter(entry=>entry.champion==='mago').length,14);
+  assert.equal(entries.filter(entry=>entry.champion==='guerreiro').length,11);
   assert.equal(entries.filter(entry=>entry.champion==='arqueiro').length,11);
-  for(const entry of entries){
+  const local=battleVfxManifest.versions.filter(entry=>entry.localDirectory);
+  assert.equal(local.length,39);
+  for(const entry of local){
     assert(entry.localDirectory&&entry.originBlobs);
     for(const [key,file] of Object.entries(entry.files)){
       const filename=file.split('/').at(-1);
@@ -55,7 +57,7 @@ test('os 34 exports incorporados mantêm os mesmos bytes do Studio',async()=>{
 
 test('exports incorporados funcionam no build e respeitam movimento reduzido e fallback clássico',async()=>{
   const visual=async()=>{};
-  const registry=createVfxRegistry({'mago:bola_fogo@1':async()=>visual});
+  const registry=createVfxRegistry({'mago:bola_fogo@3':async()=>visual});
   const setting={development:false,search:'',quality:'high'} as const;
   assert.equal(await registry.renderer('mago:bola_fogo','cast',setting),visual);
   assert.equal(registry.renderer('mago:bola_fogo','cast',{...setting,search:'?battle-vfx=legacy'}),undefined);
@@ -71,14 +73,24 @@ test('o carregador registra versões integradas também na build e ignora versõ
     'arqueiro:special@2':async()=>{calls++;return visual;},
     'guerreiro:golpe_giratorio@2':async()=>visual,
     'local-mago-nevasca@1':async()=>assert.fail('sem habilidade vinculada'),
+    'mago:bola_fogo@1':async()=>assert.fail('Bola de Fogo substituída'),
+    'mago:bola_fogo@3':async()=>visual,
+    'mago:explosao_arcana@1':async()=>assert.fail('Ira dos Deuses substituída'),
+    'mago:explosao_arcana@2':async()=>visual,
+    'arqueiro:special@activation@2':async()=>assert.fail('Ativação substituída'),
+    'arqueiro:special@activation@3':async()=>visual,
+    'guerreiro:corte_duplo@1':async()=>visual,
+    'mago:attack@1':async()=>visual,
   });
   assert.equal(await registry.renderer('arqueiro:special','cast',{...dev,development:false}),visual);
   assert.equal(await registry.renderer('arqueiro:special','cast',{...dev,search:''}),visual);
   assert.equal(registry.renderer('arqueiro:special','cast',{...dev,quality:'reduced'}),undefined);
-  assert.equal(registry.renderer('arqueiro:special','activation',dev),undefined);
+  assert.equal(await registry.renderer('arqueiro:special','activation',dev),visual);
   assert.equal(await registry.renderer('guerreiro:golpe_giratorio','cast',dev),visual);
-  assert.equal(registry.renderer('guerreiro:corte_duplo','cast',dev),undefined);
-  assert.equal(registry.renderer('mago:attack','cast',dev),undefined);
+  assert.equal(await registry.renderer('mago:bola_fogo','cast',dev),visual);
+  assert.equal(await registry.renderer('mago:explosao_arcana','cast',dev),visual);
+  assert.equal(await registry.renderer('guerreiro:corte_duplo','cast',dev),visual);
+  assert.equal(await registry.renderer('mago:attack','cast',dev),visual);
   assert.equal(registry.renderer('local-mago-nevasca','cast',dev),undefined);
   assert.equal(calls,1);
   const first=registry.renderer('arqueiro:special','cast',dev);

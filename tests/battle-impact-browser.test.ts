@@ -7,7 +7,8 @@ const archer=process.env.TRIBO_IMPACT_ARCHER_URL;
 const mage=process.env.TRIBO_IMPACT_MAGE_URL;
 const warrior=process.env.TRIBO_IMPACT_WARRIOR_URL;
 
-async function arena(page:Page,url:string,{encounter='1',female=false,quality='',loadout='0'}={}){
+async function arena(page:Page,url:string,{encounter='1',female=false,quality='',loadout='0',staff}:
+  {encounter?:string;female?:boolean;quality?:string;loadout?:string;staff?:string}={}){
   await page.addInitScript('globalThis.__name = value => value');
   await page.goto(url+'/laboratorio');
   const frame=page.frameLocator('iframe');
@@ -18,6 +19,7 @@ async function arena(page:Page,url:string,{encounter='1',female=false,quality=''
   await page.locator('select[name=hero]').selectOption(female?'1':'0');
   await page.locator('select[name=quality]').selectOption(quality);
   await page.locator('select[name=loadout]').selectOption(loadout);
+  if(staff) await page.locator('select[name=staff]').selectOption(staff);
   const ready=page.waitForEvent('framenavigated',{predicate:child=>Boolean(child.parentFrame())});
   await page.getByRole('button',{name:'Reiniciar batalha'}).click();
   await ready;
@@ -29,7 +31,7 @@ async function monitor(battle:Locator){
   return battle.locator('.battle-stage').evaluateHandle(stage=>{
     const initial=new Map([...stage.querySelectorAll<HTMLElement>('.fighter')].map(fighter=>
       [fighter.dataset.enemy??'hero',Number(fighter.querySelector<HTMLProgressElement>('.hp progress')?.value)]));
-    const report={initial,impacts:[] as {target:string;bar:number;label:string;incoming:boolean;periodic:boolean}[]};
+    const report={initial,impacts:[] as {target:string;bar:number;label:string;incoming:boolean;periodic:boolean;at:number}[]};
     const observer=new MutationObserver(records=>{
       for(const record of records) for(const node of record.addedNodes){
         if(!(node instanceof HTMLElement)||!node.classList.contains('damage-number')) continue;
@@ -37,7 +39,7 @@ async function monitor(battle:Locator){
         if(!fighter) continue;
         report.impacts.push({target:fighter.dataset.enemy??'hero',
           bar:Number(fighter.querySelector<HTMLProgressElement>('.hp progress')?.value),
-          label:node.textContent??'',incoming:node.classList.contains('incoming'),periodic:node.classList.contains('periodic-damage')});
+          label:node.textContent??'',incoming:node.classList.contains('incoming'),periodic:node.classList.contains('periodic-damage'),at:performance.now()});
       }
     });
     observer.observe(stage,{childList:true,subtree:true});
@@ -268,3 +270,65 @@ test('duelo mostra o mesmo dano e reduz a vida nos dois navegadores', {skip:!soc
     assert(confirmedDamage);
   }finally{await browser.close();}
 });
+
+const syncScenarios=[
+  {id:'mago:attack',version:1,name:'Atacar',url:mage,profile:'Desktop Chrome'},
+  {id:'mago:bola_fogo',version:3,name:'Bola de Fogo',url:mage,profile:'Pixel 7',staff:'staff-red'},
+  {id:'mago:explosao_arcana',version:2,name:'Ira dos Deuses',url:mage,profile:'Pixel 7 landscape',fury:true,contacts:4},
+  {id:'guerreiro:corte_duplo',version:1,name:'Corte Duplo',url:warrior,profile:'Pixel 7',loadout:'1',contacts:2},
+  {id:'guerreiro:corte_duplo',version:1,name:'Corte Duplo',url:warrior,profile:'Desktop Chrome',loadout:'1',staff:'armas03-machado-batalha',lethal:true},
+  {id:'arqueiro:special',version:2,name:'Chuva Mortal',url:archer,profile:'Desktop Chrome',fury:true,contacts:4,activation:3},
+] as const;
+
+test('VFX-I.05.3 usa as cinco versões aprovadas e reduz HP em cada contato autorizado',
+  {skip:!mage||!warrior||!archer,timeout:200_000},async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+    try{
+      for(const scenario of syncScenarios){
+        const page=await browser.newPage(devices[scenario.profile]);
+        page.setDefaultTimeout(20_000);
+        try{
+          const {battle,frame}=await arena(page,scenario.url!,{
+            loadout:'loadout' in scenario?scenario.loadout:'0',female:scenario.profile!=='Desktop Chrome',
+            encounter:'lethal' in scenario?'3':'1',
+            ...('staff' in scenario?{staff:scenario.staff}:{}),
+          });
+          const version=battle.locator(`canvas[data-studio-effect="${scenario.id}"][data-studio-version="${scenario.version}"]`).first();
+          const result=await check(page,battle,async()=>{
+            if('fury' in scenario){
+              await battle.getByRole('button',{name:new RegExp('^'+scenario.name+' · Fúria 100%')}).click();
+            }else if(scenario.name==='Atacar'){
+              await battle.getByRole('button',{name:'Atacar',exact:true}).click();
+            }else{
+              await battle.getByRole('button',{name:'Habilidades',exact:true}).click();
+              await frame.getByRole('button',{name:new RegExp('^'+scenario.name+' ·')}).press('Enter');
+            }
+          },async()=>{
+            if('activation' in scenario){
+              await battle.locator('canvas[data-studio-effect="arqueiro:special@activation"][data-studio-version="3"]').first().waitFor();
+              assert.equal(await battle.locator('.damage-number.outgoing').count(),0);
+            }
+            await version.waitFor();
+            await version.waitFor({state:'detached',timeout:12_000});
+          });
+          const expected='lethal' in scenario?(result.direct[0].kind==='hit'?1:2):'contacts' in scenario?scenario.contacts:1;
+          const outgoing=result.seen.impacts.filter(event=>!event.incoming&&!event.periodic);
+          assert.equal(result.direct.length,expected,scenario.name);
+          assert.equal(outgoing.length,expected,scenario.name);
+          const hp=new Map(result.seen.initial);
+          for(const [index,impact] of outgoing.entries()){
+            const feedback='fury' in scenario?
+              result.direct.find(event=>String(event.enemy)===impact.target)!:result.direct[index];
+            const value=Math.max(0,hp.get(impact.target)!-feedback.amount);
+            assert.equal(impact.bar,value,scenario.name);
+            hp.set(impact.target,value);
+            if(value===0) assert(!result.incoming.some(event=>String(event.enemy)===impact.target),scenario.name);
+          }
+          if(expected>1) assert(outgoing.at(-1)!.at-outgoing[0].at>50,scenario.name);
+          const counter=result.seen.impacts.findIndex(event=>event.incoming&&!event.periodic);
+          assert(counter<0||counter>=expected,scenario.name);
+        }catch(error){throw new Error('Falha em '+scenario.name,{cause:error});}
+        finally{await page.close();}
+      }
+    }finally{await browser.close();}
+  });
